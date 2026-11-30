@@ -11,6 +11,7 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         var wristShots = true       // accelerometer recoil detection
         var sensitivity = 1         // 0 low, 1 normal, 2 high
         var indoor = false          // indoor game: one rough fix for the name, then GPS off
+        var fishing = false         // (1.14.0) count casts and reeling from the wrist
     }
 
     var writer: LogWriter?
@@ -20,6 +21,12 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
     var onRouteLocations: (([CLLocation]) -> Void)?
     /// Main queue. (time, peak g)
     var onRecoil: ((Double, Double) -> Void)?
+    /// (1.14.0) Main queue. Fishing: a cast (time, peak g); reeling started / stopped; a finished reeling spell.
+    var onCast: ((Double, Double) -> Void)?
+    var onReeling: ((Bool, Double) -> Void)?
+    var onReelEnd: ((ReelSpell) -> Void)?
+    private var fishing: FishingDetector?
+    private var fishingMode = false
 
     private let locationManager = CLLocationManager()
     private let altimeter = CMAltimeter()
@@ -116,6 +123,10 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         if CMPedometer.isStepCountingAvailable() {
             pedometer.startUpdates(from: stepsSince) { [weak self] data, _ in
                 guard let self, let data else { return }
+                if let fd = self.fishing {
+                    let cad = data.currentCadence?.doubleValue ?? 0
+                    self.motionQueue.addOperation { fd.stepsPerSecond = cad }
+                }
                 self.writer?.write(JSONLine("ped", t: data.endDate.timeIntervalSince1970)
                     .num("steps", data.numberOfSteps.doubleValue, 0)
                     .num("dist", data.distance?.doubleValue, 1)
@@ -125,7 +136,23 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         }
 
         // (indoors the wrist motion is also the action finder, so it runs even without wrist shots)
-        if options.wristShots || options.indoor {
+        fishingMode = options.fishing
+        if options.fishing {
+            let fd = FishingDetector(config: .forSensitivity(options.sensitivity))
+            fd.onCast = { [weak self] t, g in
+                self?.writer?.write(JSONLine("cast", t: t).num("g", g, 2))
+                DispatchQueue.main.async { self?.onCast?(t, g) }
+            }
+            fd.onReeling = { [weak self] on, t in DispatchQueue.main.async { self?.onReeling?(on, t) } }
+            fd.onReelEnd = { [weak self] r in
+                self?.writer?.write(JSONLine("reel", t: r.start).num("d", r.duration, 1).num("turns", r.turns, 0))
+                DispatchQueue.main.async { self?.onReelEnd?(r) }
+            }
+            fishing = fd
+        } else {
+            fishing = nil
+        }
+        if options.wristShots || options.indoor || options.fishing {
             startMotion(sensitivity: options.sensitivity)
         }
     }
@@ -141,7 +168,10 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         batchedManager?.stopAccelerometerUpdates()
         batchedManager = nil
         if motionManager.isAccelerometerActive { motionManager.stopAccelerometerUpdates() }
-        motionQueue.addOperation { [weak self] in self?.flushMotion() }
+        motionQueue.addOperation { [weak self] in
+            self?.fishing?.finish(at: Date().timeIntervalSince1970)
+            self?.flushMotion()
+        }
         motionQueue.waitUntilAllOperationsAreFinished()
         flushRouteBatch()
     }
@@ -176,8 +206,12 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
 
     private func makeDetector(hz: Double, sensitivity: Int) -> RecoilDetector {
         let det = RecoilDetector(config: .forRate(hz, sensitivity: sensitivity))
+        det.onBody = { [weak self] t, rms, x, y, z in
+            self?.fishing?.process(t: t, rms: rms, x: x, y: y, z: z)
+        }
         det.onRecoil = { [weak self] t, g in
             guard let self else { return }
+            if self.fishingMode { return }          // (a cast is not a shot)
             self.writer?.write(JSONLine("rec", t: t).num("g", g, 2))
             DispatchQueue.main.async { self.onRecoil?(t, g) }
         }

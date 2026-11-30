@@ -26,6 +26,11 @@ struct SummaryView: View {
                         row("Rounds", "\(s.rounds)")
                         row("Markers", "\(s.markers.values.reduce(0, +))")
                         if s.wristShots > 0 { row("Wrist shots", "\(s.wristShotsInGame) in game") }
+                        if manager.activity == .fishing {
+                            row("Casts", "\(manager.casts)")
+                            row("Reeling", Fmt.duration(manager.reelSeconds))
+                            row("Fish", "\(s.markers[MarkerType.fish.rawValue] ?? 0)")
+                        }
                     }
                     .padding(8)
                     .background { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)) }
@@ -126,7 +131,7 @@ struct WatchSettingsView: View {
             }
 
             Picker(selection: $quick) {
-                ForEach(MarkerType.allCases) { t in Text(t.title).tag(t.rawValue) }
+                ForEach(MarkerType.list(for: .airsoft)) { t in Text(t.title).tag(t.rawValue) }
             } label: {
                 Label { Text("Quick button / double tap") } icon: { Image(systemName: "star.fill").foregroundStyle(.yellow) }
             }

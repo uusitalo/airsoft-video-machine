@@ -40,6 +40,12 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var liveRounds: [LiveRound] = []
     @Published private(set) var team: Team = .none
     @Published private(set) var roundUndo: RoundUndo?
+    // (1.14.0) fishing
+    @Published private(set) var casts = 0
+    @Published private(set) var lastCast: Date?
+    @Published private(set) var reelSeconds = 0.0          // finished reeling spells
+    @Published private(set) var reelTurns = 0.0
+    @Published private(set) var reelingSince: Date?        // reeling right now
 
     /// One round as the watch shows it.
     struct LiveRound: Identifiable, Equatable {
@@ -84,6 +90,17 @@ final class WorkoutManager: NSObject, ObservableObject {
         team = WatchSettings.team
         sensors.onLocation = { [weak self] loc in self?.handleLocation(loc) }
         sensors.onRouteLocations = { [weak self] locs in self?.addRouteLocations(locs) }
+        sensors.onCast = { [weak self] t, _ in
+            guard let self else { return }
+            self.casts += 1
+            self.lastCast = Date(timeIntervalSince1970: t)
+            WKInterfaceDevice.current().play(.click)
+        }
+        sensors.onReeling = { [weak self] on, t in self?.reelingSince = on ? Date(timeIntervalSince1970: t) : nil }
+        sensors.onReelEnd = { [weak self] r in
+            self?.reelSeconds += r.duration
+            self?.reelTurns += r.turns
+        }
         sensors.onRecoil = { [weak self] _, _ in
             guard let self else { return }
             self.wristShots += 1
@@ -157,7 +174,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         h.maxHR = maxHR
         h.source = "watch"
         if kind.isIndoor { h.indoor = true }
-        if WatchSettings.wristShots || kind.isIndoor {
+        if WatchSettings.wristShots || kind.isIndoor || kind == .fishing {
             h.motion = CMBatchedSensorManager.isAccelerometerSupported ? "batched800" : "motion100"
         } else {
             h.motion = "off"
@@ -218,6 +235,11 @@ final class WorkoutManager: NSObject, ObservableObject {
         lastMarkerText = nil
         liveRounds = []
         roundUndo = nil
+        casts = 0
+        lastCast = nil
+        reelSeconds = 0
+        reelTurns = 0
+        reelingSince = nil
         summary = nil
         lastStatLog = Date()
     }
@@ -226,7 +248,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         SensorHub.Options(gpsBest: WatchSettings.gpsBest,
                           wristShots: WatchSettings.wristShots,
                           sensitivity: WatchSettings.shotSensitivity,
-                          indoor: activity.isIndoor)
+                          indoor: activity.isIndoor,
+                          fishing: activity == .fishing)
     }
 
     // MARK: Live controls
@@ -285,6 +308,21 @@ final class WorkoutManager: NSObject, ObservableObject {
             WidgetBridge.update { $0.inRound = true; $0.roundNumber = n; $0.roundStart = now.timeIntervalSince1970 }
             WKInterfaceDevice.current().play(.start)
         }
+    }
+
+    /// (1.14.0) Fishing: a cast the watch missed (+1) or counted wrongly (−1, the newest one).
+    func adjustCasts(_ delta: Int) {
+        guard phase == .running || phase == .paused else { return }
+        let now = Date()
+        if delta > 0 {
+            writer?.write(JSONLine("cast", t: now.timeIntervalSince1970).num("g", 0, 2).str("by", "manual"))
+            casts += 1
+            lastCast = now
+        } else if casts > 0 {
+            writer?.write(JSONLine("cast", t: now.timeIntervalSince1970).num("g", 0, 2).str("by", "undo"))
+            casts -= 1
+        }
+        WKInterfaceDevice.current().play(.click)
     }
 
     /// (1.10.0) Takes back the last round button press (a wrong tap): the round never started, or it goes on.
@@ -495,6 +533,10 @@ final class WorkoutManager: NSObject, ObservableObject {
                 }
                 for m in s.markers { markerCounts[m.type, default: 0] += 1 }
                 wristShots = s.recoils.count
+                casts = s.casts.count
+                lastCast = s.casts.last.map { Date(timeIntervalSince1970: $0.t) }
+                reelSeconds = s.reels.reduce(0) { $0 + $1.duration }
+                reelTurns = s.reels.reduce(0) { $0 + $1.turns }
             }
         } else {
             let newID = UUID().uuidString

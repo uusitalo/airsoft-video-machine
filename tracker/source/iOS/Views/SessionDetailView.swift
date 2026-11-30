@@ -49,6 +49,24 @@ struct SessionDetailView: View {
                     }
                 }
 
+                if s.isFishing {
+                    Section("Fishing") {
+                        let f = s.fishing
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                            StatTile(icon: "figure.fishing", title: "Casts", value: "\(f.casts)", color: .teal)
+                            StatTile(icon: "fish.fill", title: "Fish", value: "\(f.fish)", color: .green)
+                            StatTile(icon: "water.waves", title: "Bites", value: "\(f.bites)", color: .cyan)
+                            StatTile(icon: "arrow.triangle.2.circlepath", title: "Reeling", value: Fmt.duration(f.reelSeconds), color: .orange)
+                            StatTile(icon: "dial.medium", title: "Reel turns", value: "≈ \(Int(f.reelTurns.rounded()))", color: .orange)
+                            StatTile(icon: "divide", title: "Casts per fish", value: f.castsPerFish.map { String(format: "%.0f", $0) } ?? "–", color: .gray)
+                        }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        Text("Casts come from the swing of your arm, reeling from the steady turning of your hand. Wear the watch on the casting arm for casts, on the reel hand for reeling.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+
                 if indoorPath.count > 1 {
                     Section(s.isIndoor ? "Indoor path (steps × facing)" : "Path from steps") {
                         IndoorPathView(points: indoorPath)

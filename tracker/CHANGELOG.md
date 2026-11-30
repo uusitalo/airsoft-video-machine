@@ -4,6 +4,17 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.14.0 – 2026-11-30
+
+- **Fishing is its own mode now** (it was the airsoft screens with another name).
+  - **Casts are counted** from the swing of your arm (a tick on the wrist for each), with the time since the last one.
+  - **Reeling is timed** from the steady turning of your hand: “● REELING 0:07” live, the total reeling time, and about how many turns of the handle. Walking is not counted as reeling.
+  - The big button is **Fish!** (a fish caught); the second page has Fish, Bite, Highlight and Note, a − / + to fix the cast count, reel turns and casts per fish. Holding the big button still ends and saves.
+  - No rounds, teams or wrist shots while fishing.
+- iPhone: a Fishing section on the trip's page (casts, fish, bites, reeling time, turns, casts per fish). The package has `fishing.csv` with every cast, reeling spell, fish and bite.
+- Where to wear it: on the casting arm the casts are best; on the hand that turns the reel the reeling is best. The limits are first guesses from simulated movement – the sensitivity setting (Settings › Shot sensitivity) moves them.
+- Log format: `cast` and `reel` lines (FORMAT.md).
+
 ## 1.13.0 – 2026-11-30
 
 - **Watch start screen redone.** The yellow and orange cards are gone: every activity is a calm, clear glass row on one line, with a small play arrow. The only colour is the round icon – your team's colour when one is chosen, neutral otherwise. “Airsoft indoor” no longer wraps over four lines.

@@ -300,6 +300,15 @@ public enum Exporter {
         return o
     }
 
+    /// Fishing: casts, reeling spells, fish and bites, in time order.
+    public static func fishingCSV(_ s: Session) -> String {
+        var rows: [(Double, String)] = []
+        for c in s.casts { rows.append((c.t, "\(iso(c.t)),\(n(c.t, 2)),cast,,\(n(c.g, 2)),")) }
+        for r in s.reels { rows.append((r.start, "\(iso(r.start)),\(n(r.start, 2)),reel,\(n(r.duration, 1)),,\(n(r.turns, 0))")) }
+        for m in s.markers where m.type == "fish" || m.type == "bite" { rows.append((m.t, "\(iso(m.t)),\(n(m.t, 2)),\(m.type),,,")) }
+        return "time_utc,unix,kind,duration_s,peak_g,turns\n" + rows.sorted { $0.0 < $1.0 }.map { $0.1 + "\n" }.joined()
+    }
+
     /// Moments to show (and quiet spells to cut), found without GPS.
     public static func actionsCSV(_ s: Session, actions: [ActionMoment]? = nil) -> String {
         var o = "start_utc,start_unix,end_unix,duration_s,kind,score,in_game\n"
@@ -346,6 +355,7 @@ public enum Exporter {
             var kuulaportti: EventInfo?
             var indoor: Bool
             var actions: [String: Int]
+            var fishing: [String: Double]?
         }
         let hi = heading.map { HeadingInfo(sources: $0.shares, phoneCalibrated: $0.phoneCalibrated, phoneFit: $0.phoneFit, phoneDevice: s.phoneDevice) }
         let w = Wrapper(app: appName, format: AVMLogFormat.version, summary: summary,
@@ -354,7 +364,10 @@ public enum Exporter {
                         kuulaportti: s.event.map { EventInfo(id: $0.id, name: $0.name, place: $0.place, organizer: $0.organizer,
                                                              url: $0.url, side: $0.side, color: $0.color, signedUp: $0.signedUp) },
                         indoor: s.isIndoor,
-                        actions: Dictionary(grouping: s.actionMoments(), by: \.kind).mapValues(\.count))
+                        actions: Dictionary(grouping: s.actionMoments(), by: \.kind).mapValues(\.count),
+                        fishing: s.isFishing ? ["casts": Double(s.fishing.casts), "reel_seconds": s.fishing.reelSeconds,
+                                                "reel_turns": s.fishing.reelTurns.rounded(), "fish": Double(s.fishing.fish),
+                                                "bites": Double(s.fishing.bites)] : nil)
         return (try? enc.encode(w)) ?? Data()
     }
 
@@ -509,6 +522,8 @@ public enum Exporter {
         if options.includeMotion && !s.motion.isEmpty { try write("motion.csv", motionCSV(s)) }
         if !heading.points.isEmpty { try write("heading.csv", headingCSV(heading)) }
         // (1.5.0) action moments (sprints, pushes, shot bursts, heart-rate spikes, quiet spells) and the indoor step path
+        // (1.14.0) fishing: every cast and reeling spell
+        if !s.casts.isEmpty || !s.reels.isEmpty { try write("fishing.csv", fishingCSV(s)) }
         let actions = s.actionMoments()
         if !actions.isEmpty { try write("actions.csv", actionsCSV(s, actions: actions)) }
         if s.isIndoor || s.locations.filter({ $0.ha >= 0 && $0.ha <= 50 }).count < 30 {

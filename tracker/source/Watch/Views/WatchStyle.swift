@@ -19,6 +19,8 @@ extension MarkerType {
         case .kill: return .orange
         case .highlight: return .yellow
         case .note: return .teal
+        case .fish: return .green
+        case .bite: return .cyan
         }
     }
 }

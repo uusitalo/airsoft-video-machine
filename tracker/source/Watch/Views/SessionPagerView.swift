@@ -9,8 +9,14 @@ struct SessionPagerView: View {
 
     var body: some View {
         TabView(selection: $page) {
-            MetricsPage().tag(0)
-            MarkersPage().tag(1)
+            // (1.14.0) fishing has its own pages: casts and reeling, fish and bites
+            if manager.activity == .fishing {
+                FishingPage().tag(0)
+                FishingMarkersPage().tag(1)
+            } else {
+                MetricsPage().tag(0)
+                MarkersPage().tag(1)
+            }
             MapPage().tag(2)
             SyncClockPage(isVisible: page == 3).tag(3)
             ControlsPage().tag(4)
@@ -346,7 +352,7 @@ struct MarkersPage: View {
 
                 GlassGroup(spacing: 4) {
                     LazyVGrid(columns: columns, spacing: 6) {
-                        ForEach(MarkerType.allCases) { type in
+                        ForEach(MarkerType.list(for: manager.activity)) { type in
                             MarkerTile(type: type, count: manager.markerCounts[type.rawValue] ?? 0) { manager.mark(type) }
                         }
                     }
@@ -498,6 +504,142 @@ struct RoundHistory: View {
 
     private func badgeColor(_ r: String?) -> Color {
         switch r { case "won": return .green; case "lost": return .red; case "draw": return .gray; default: return Color.white.opacity(0.25) }
+    }
+}
+
+// MARK: - Fishing (1.14.0)
+
+/// The recording page while fishing: casts, reeling, fish.
+struct FishingPage: View {
+    @EnvironmentObject private var manager: WorkoutManager
+    @Environment(\.isLuminanceReduced) private var dimmed
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            ZStack {
+                if !dimmed {
+                    WatchLook.backdrop(.teal)
+                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: LiveFeed.shared.recentHR(300))
+                        .ignoresSafeArea()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(dimmed ? shortTime(manager.elapsed(at: ctx.date)) : Fmt.duration(manager.elapsed(at: ctx.date)))
+                            .font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit()
+                            .foregroundStyle(manager.phase == .paused ? Color.orange : Color.white)
+                        Spacer(minLength: 2)
+                        Label(manager.heartRate > 0 ? Fmt.bpm(manager.heartRate) : "--", systemImage: "heart.fill")
+                            .font(.system(size: 14, weight: .semibold, design: .rounded)).monospacedDigit()
+                            .foregroundStyle(ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR))
+                    }
+
+                    Spacer(minLength: 0)
+
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("\(manager.casts)")
+                            .font(.system(size: 52, weight: .bold, design: .rounded)).monospacedDigit()
+                            .contentTransition(.numericText())
+                            .shadow(color: .black.opacity(0.6), radius: 3)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("CASTS").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
+                            Text(statusText(ctx.date))
+                                .font(.system(size: 12, weight: .bold)).monospacedDigit()
+                                .foregroundStyle(manager.reelingSince != nil ? Color.green : Color.primary.opacity(0.8))
+                        }
+                        Spacer(minLength: 0)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    GlassGroup(spacing: 2) {
+                        VStack(spacing: 4) {
+                            HStack(spacing: 4) {
+                                GlassStat(icon: "arrow.triangle.2.circlepath", value: Fmt.duration(reelTotal(ctx.date)), color: .green)
+                                GlassStat(icon: "fish.fill", value: "\(manager.markerCounts[MarkerType.fish.rawValue] ?? 0)", color: .cyan)
+                            }
+                            if !dimmed {
+                                MainActionButton(quick: .fish, teamColor: nil)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+
+    private func shortTime(_ e: TimeInterval) -> String {
+        let m = Int(e) / 60
+        return String(format: "%d:%02d", m / 60, m % 60)
+    }
+
+    private func reelTotal(_ now: Date) -> Double {
+        manager.reelSeconds + (manager.reelingSince.map { max(0, now.timeIntervalSince($0)) } ?? 0)
+    }
+
+    private func statusText(_ now: Date) -> String {
+        if let r = manager.reelingSince { return "● REELING " + Fmt.duration(max(0, now.timeIntervalSince(r))) }
+        if let c = manager.lastCast { return "last " + Fmt.duration(max(0, now.timeIntervalSince(c))) + " ago" }
+        return "cast to start"
+    }
+}
+
+/// Fish, bites and fixing the cast count.
+struct FishingMarkersPage: View {
+    @EnvironmentObject private var manager: WorkoutManager
+    private let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 6) {
+                GlassGroup(spacing: 4) {
+                    LazyVGrid(columns: columns, spacing: 6) {
+                        ForEach(MarkerType.list(for: .fishing)) { type in
+                            MarkerTile(type: type, count: manager.markerCounts[type.rawValue] ?? 0) { manager.mark(type) }
+                        }
+                    }
+                }
+                if let last = manager.lastMarkerText {
+                    Text(last).font(.caption2).foregroundStyle(.secondary)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("CASTS").font(.system(size: 10, weight: .heavy)).foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        Button { manager.adjustCasts(-1) } label: { Image(systemName: "minus").frame(maxWidth: .infinity) }
+                            .secondaryGlassButton()
+                        Text("\(manager.casts)").font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit()
+                            .frame(minWidth: 44)
+                        Button { manager.adjustCasts(1) } label: { Image(systemName: "plus").frame(maxWidth: .infinity) }
+                            .secondaryGlassButton()
+                    }
+                    Text("The watch counts a cast from the swing of your arm. Fix it here if it missed one or counted a wave.")
+                        .font(.system(size: 10)).foregroundStyle(.secondary)
+                }
+                .padding(8)
+                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
+
+                VStack(spacing: 3) {
+                    row("Reeling", Fmt.duration(manager.reelSeconds))
+                    row("Reel turns (about)", "\(Int(manager.reelTurns.rounded()))")
+                    let fish = manager.markerCounts[MarkerType.fish.rawValue] ?? 0
+                    row("Casts per fish", fish > 0 ? String(format: "%.0f", Double(manager.casts) / Double(fish)) : "–")
+                }
+                .padding(8)
+                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
+            }
+        }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text(value).monospacedDigit()
+        }
+        .font(.footnote)
     }
 }
 
