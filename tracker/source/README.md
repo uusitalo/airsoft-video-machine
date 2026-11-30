@@ -1,0 +1,106 @@
+# AVM Tracker (Apple Watch + iPhone)
+
+<p align="center"><img src="docs/screenshots/watch-metrics.png" height="260"> <img src="docs/screenshots/watch-markers.png" height="260"> <img src="docs/screenshots/iphone-live.png" height="420"></p>
+
+**Web page:** https://uusitalo.github.io/avm-tracker/ · **Download:** [latest release](../../releases/latest) · **Version history:** [CHANGELOG.md](CHANGELOG.md)
+
+
+Records heart rate, GPS route, facing direction and game events during airsoft
+games, for the Automatic Airsoft Video Machine HUD.
+
+| App | What it does |
+|---|---|
+| **AVM Tracker** on Apple Watch | Records the game: every heart-rate reading, GPS every second, barometric height, steps, wrist shots (recoil), markers, rounds (Peli käy / Peli ohi), sync clock. Sends the session to the iPhone when you end it. |
+| **AVM Tracker** on iPhone | iPhone compass for a steady facing direction, session list with map and heart-rate chart, imports older workouts from Health, makes the files for the video editor. |
+
+## Why it's better than the Health export
+
+- **Heart rate:** all readings, including the individual values inside Health's series samples, with millisecond times. Also a once-per-second file (`heartrate_1hz.csv`) for a smooth HUD graph.
+- **GPS:** every fix with its accuracy; the route is cleaned (jumps removed) and smoothed by accuracy, timestamps untouched. Distance is no longer inflated by GPS jitter.
+- **Facing direction:** iPhone gyro + compass in a chest pouch (turns with your body, not your arm), auto-aligned to your walking direction; GPS course and the watch compass fill gaps.
+- **Height:** barometer (±10 cm changes) instead of GPS height (±10 m).
+- **Game events:** rounds, hit/kill/highlight markers, wrist shots – with times and places.
+- **Sync clock:** film the watch for a second and the video lines up to one frame.
+- **No more “Export All Health Data”:** a small file per game instead of a huge zip. Older games can be imported from Health on the phone.
+
+## Build and install (Xcode 26, Mac)
+
+1. Open `AVMTracker.xcodeproj`.
+2. Select the project › each target (**AVMTracker** and **AVMTrackerWatch**) › *Signing & Capabilities* › choose your Team. A free Apple ID works (apps then need re-installing every 7 days); a paid account doesn't expire. If Xcode says the bundle id is taken, change `fi.osku.avmtracker` in both targets (the watch one must stay `<iPhone id>.watchkitapp`, and update `WKCompanionAppBundleIdentifier` in the watch target's build settings).
+3. Scheme **AVMTracker** › your iPhone › Run. The watch app installs with it (or run scheme **AVMTrackerWatch** on the watch directly).
+4. First start on the watch asks for Health, location and motion. On the iPhone, allow Health, and location **Always** (so the watch can start the iPhone compass with the app closed).
+
+If the project won't open, `brew install xcodegen` and run `xcodegen` in this folder (it rebuilds the project from `project.yml`).
+
+## On the watch
+
+Start screen: **Airsoft** (team colour from Settings), Fishing, Walk. While recording, swipe up/down (or turn the crown):
+
+1. **Main** – time, heart rate (colour = zone), round, distance, wrist shots, and the quick marker button (default Highlight; double tap presses it).
+2. **Markers** – PELI KÄY / PELI OHI (start/end round) and Hit, Kill, Highlight, Note.
+3. **Map** – your route.
+4. **Sync clock** – before or after filming, point the camera at it for a second.
+5. **Controls** – Pause, End, Lock screen (water lock: stops rain/gear taps; turn the crown to unlock).
+
+Ending saves the workout and route to Health and sends the session to the iPhone. **Settings:** team, max HR, GPS (every second / battery saver), iPhone compass on/off, wrist shot detection and sensitivity, quick-button marker.
+
+## On the iPhone
+
+- **iPhone compass** card on top. It starts with the watch. Put the phone **upright in a chest pouch** (screen in or out, either works). Walk normally at the start so it learns its forward direction. If it asks, move the phone in a figure 8 to calibrate the compass.
+- Sessions arrive by themselves. Tap one for the map, chart, rounds and markers.
+- **Export for the video editor** (share sheet / AirDrop):
+  - **Apple Health style export.zip** – AirDrop it to the Mac: AVM Swift picks up `export.zip` in Downloads by itself (heart rate, route, steps, energy). Works with the Windows/Linux and Python apps too, like a normal Health export.
+  - **GPX with heart rate** – for AVM's “Choose GPX” (it reads the heart rate from the GPX), and other tools.
+  - **AVM package (.zip)** – everything (see FORMAT.md), including facing direction, markers, rounds and wrist shots for a future AVM import.
+- **Statistics** (chart button): totals, kills and hits, records, fields and months over all your games.
+- ⋯ › **Import from Health** turns older Workout-app games into sessions. **Refresh heart rate from Health** re-reads a session's heart rate.
+
+## Shortcuts and widgets
+
+**Shortcuts app (iPhone):** *Export AVM Session* (choose the type; gives the file, so add *AirDrop* or *Save File* after it), *Get Last Game*, *Find kuulaportti Game*, *Start / Stop iPhone Compass*. Example after-game shortcut: Export AVM Session (Apple Health style export.zip) → AirDrop to your Mac – AVM Swift picks it up from Downloads.
+
+**Shortcuts on the watch:** *Start Airsoft*, *Add Marker*, *Start or End Round*. On an Ultra: Settings › Action Button › Shortcut › pick one (e.g. Add Marker = Highlight). Siri works too: “Mark it in AVM Tracker”.
+
+**Widgets:** on the iPhone home or lock screen add *Last game* and *iPhone compass*. On the watch face (or Smart Stack) add *AVM Tracker*: it opens the app and shows the running game and round time.
+
+If Xcode shows a signing error about App Groups the first time: select the target › Signing & Capabilities › App Groups and tick `group.fi.osku.avmtracker`.
+
+## kuulaportti.fi names
+
+When a session reaches the iPhone, the game you played is looked up on kuulaportti.fi from where (GPS) and when you recorded, and the session is named after it – “Häämäki – Häämäen lauantaipelit”. If you were on the sign-up list your side is saved too. A day without a listed game gets the field's name. Change or turn this off in Settings (⋯ › Settings › kuulaportti.fi); “Find the game again” is on each session's page. Your own rename (pencil) always wins.
+
+## Straight to AVM Swift (iCloud Drive)
+
+On the iPhone: Settings › AVM Swift on the Mac › Folder – make a folder called **AVM Tracker** in iCloud Drive and choose it (once). Each finished game is saved there as a zip. AVM Swift on the Mac watches iCloud Drive › AVM Tracker and uses the game whose time matches your clips. No iCloud capability is needed, so a free Apple developer account works.
+
+## Live view
+
+Open the iPhone app during a game (heart-line button, or tap the “Recording now” banner): heart rate with a 15-minute line, game and round time, wrist shots, energy, distance, GPS accuracy, markers, the route and the iPhone compass – live from the watch while the phone app is open and nearby.
+
+## Indoor games
+
+Pick **Airsoft indoor** on the watch. GPS takes one rough fix for the game's name and then turns off. The path is worked out from your steps and the direction you face (the iPhone, if it records, gives the steadiest direction), with floors from the barometer. It drifts a few metres a minute, so it works for a mini-map on the hall's floor plan but isn't exact to the metre. Action moments (sprints, pushes, shot bursts, heart-rate spikes, quiet spells) need no GPS and work indoors and outdoors.
+
+## Faster GPS
+
+Apple Watch and iPhone GPS give one position per second – there is no setting for more. Exports fill in 10 points per second between fixes along a smooth curve (`track_10hz.csv`, and the GPX by default), so the map moves smoothly on video; points marked `fix = 1` are real GPS fixes.
+
+For more real fixes per second, pair an external Bluetooth GPS receiver (e.g. Garmin GLO 2) with the iPhone and keep the iPhone compass recording on (it starts with the watch); every fix it gets is saved and used for the route.
+
+## Tips
+
+- **Even better heart rate:** pair a chest strap (Polar H10 / Garmin HRM) with the watch (Settings › Bluetooth). Workouts then use the strap: a reading every second and no lag when you sprint with a rifle.
+- Battery: a 4-hour game with GPS every second uses most of a Series watch's battery; Ultra lasts much longer. Use *Battery saver* GPS for long days on a Series watch.
+- Wrist shots only see recoil: good with gas blowback rifles, weak with HPA/AEG.
+- Watch on the support-hand wrist catches more recoil than on the trigger hand.
+
+## Project layout
+
+```
+Shared/   log format + parser, analysis, route smoothing, heading fusion, recoil detector, exporters (Foundation only)
+Watch/    watchOS app
+iOS/      iPhone app
+Config/   entitlements and Info.plist keys
+```
+
+Version shows in both apps. Bump `MARKETING_VERSION` and add a CHANGELOG entry for every change.

@@ -1,0 +1,109 @@
+import Foundation
+import Combine
+import WatchConnectivity
+
+/// Sends finished session logs to the iPhone app. Transfers are queued by the
+/// system and continue in the background, also if the phone is out of range
+/// for a while.
+final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
+    static let shared = PhoneLink()
+
+    @Published private(set) var pendingTransfers = 0
+    @Published private(set) var sentIDs: Set<String> = []
+    @Published private(set) var lastError: String?
+
+    private var waitingForActivation: [(URL, String, String)] = []
+    private let sentKey = "sentIDs"
+
+    override init() {
+        super.init()
+        sentIDs = Set(UserDefaults.standard.stringArray(forKey: sentKey) ?? [])
+    }
+
+    func activate() {
+        guard WCSession.isSupported() else { return }
+        let s = WCSession.default
+        s.delegate = self
+        s.activate()
+    }
+
+    func send(_ url: URL, id: String, name: String) {
+        guard WCSession.isSupported() else { return }
+        let s = WCSession.default
+        guard s.activationState == .activated else {
+            waitingForActivation.append((url, id, name))
+            activate()
+            return
+        }
+        // don't queue the same session twice
+        if s.outstandingFileTransfers.contains(where: { ($0.file.metadata?["id"] as? String) == id }) { return }
+        s.transferFile(url, metadata: ["id": id, "name": name, "kind": AVMLogFormat.fileExtension])
+        refresh()
+    }
+
+    /// Tells the iPhone a session started/ended so its compass recording follows.
+    /// sendMessage wakes the iPhone app in the background; if the phone isn't
+    /// reachable the message is queued instead.
+    func sendCommand(_ cmd: String, id: String, name: String, indoor: Bool = false) {
+        guard WCSession.isSupported() else { return }
+        let s = WCSession.default
+        guard s.activationState == .activated else { return }
+        var msg: [String: Any] = ["cmd": cmd, "id": id, "name": name, "t": Date().timeIntervalSince1970]
+        if indoor { msg["indoor"] = true }
+        // (1.9.0) also as the "state now": it reaches the phone even when the message above was missed, and the phone
+        // app reads it whenever it opens – so the iPhone compass starts with the recording however late the phone wakes
+        try? s.updateApplicationContext(["cmd": cmd, "id": id, "name": name, "t": Date().timeIntervalSince1970, "indoor": indoor])
+        if s.isReachable {
+            s.sendMessage(msg, replyHandler: nil) { _ in
+                WCSession.default.transferUserInfo(msg)
+            }
+        } else {
+            s.transferUserInfo(msg)
+        }
+    }
+
+    func isSent(_ id: String) -> Bool { sentIDs.contains(id) }
+
+    func isSending(_ id: String) -> Bool {
+        guard WCSession.isSupported() else { return false }
+        return WCSession.default.outstandingFileTransfers.contains { ($0.file.metadata?["id"] as? String) == id }
+    }
+
+    func forget(_ id: String) {
+        sentIDs.remove(id)
+        UserDefaults.standard.set(Array(sentIDs), forKey: sentKey)
+    }
+
+    private func refresh() {
+        let count = WCSession.isSupported() ? WCSession.default.outstandingFileTransfers.count : 0
+        DispatchQueue.main.async { self.pendingTransfers = count }
+    }
+
+    // MARK: WCSessionDelegate
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        DispatchQueue.main.async {
+            let waiting = self.waitingForActivation
+            self.waitingForActivation.removeAll()
+            if activationState == .activated {
+                for (url, id, name) in waiting { self.send(url, id: id, name: name) }
+            }
+            if let error { self.lastError = error.localizedDescription }
+        }
+        refresh()
+    }
+
+    func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        let id = fileTransfer.file.metadata?["id"] as? String
+        DispatchQueue.main.async {
+            if let error {
+                self.lastError = error.localizedDescription
+            } else if let id {
+                self.sentIDs.insert(id)
+                UserDefaults.standard.set(Array(self.sentIDs), forKey: self.sentKey)
+                self.lastError = nil
+            }
+        }
+        refresh()
+    }
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sessions and Exports folders show up in the Files app (On My iPhone › AVM Tracker) -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<!-- avmtracker:// links from the widgets -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>fi.osku.avmtracker</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>avmtracker</string>
+			</array>
+		</dict>
+	</array>
+	<!-- iPhone compass + GPS keep recording with the screen off -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
+</dict>
+</plist>

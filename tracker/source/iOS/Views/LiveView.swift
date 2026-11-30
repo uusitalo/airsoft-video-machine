@@ -1,0 +1,230 @@
+import SwiftUI
+import Charts
+import MapKit
+
+/// (1.6.0) What the watch and the iPhone are recording right now.
+struct LiveView: View {
+    @ObservedObject private var live = LiveSession.shared
+    @ObservedObject private var recorder = PhoneRecorder.shared
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            ScrollView {
+                VStack(spacing: 14) {
+                    header(ctx.date)
+                    heartCard(ctx.date)
+                    statGrid(ctx.date)
+                    if live.route.count > 1 { routeCard }
+                    phoneCard
+                    if !live.isLive(at: ctx.date) { offlineNote(ctx.date) }
+                }
+                .padding()
+            }
+            .background(Color(.systemGroupedBackground))
+        }
+        .navigationTitle("Live")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    // MARK: parts
+
+    private func header(_ now: Date) -> some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(live.name.isEmpty ? "Waiting for the watch…" : live.name).font(.headline).lineLimit(1)
+                HStack(spacing: 6) {
+                    Circle().fill(live.isLive(at: now) ? (live.paused ? Color.orange : Color.red) : Color.gray)
+                        .frame(width: 8, height: 8)
+                    Text(live.ended ? "Ended" : live.isLive(at: now) ? (live.paused ? "Paused" : "Recording") : "Not connected")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if let s = live.start {
+                Text(Fmt.duration(now.timeIntervalSince(s)))
+                    .font(.system(.title, design: .rounded).weight(.semibold).monospacedDigit())
+            }
+        }
+        .padding()
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    private func heartCard(_ now: Date) -> some View {
+        let color = PhoneColors.zone(live.zone)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "heart.fill").foregroundStyle(color)
+                    .symbolEffect(.pulse, isActive: live.isLive(at: now))
+                Text(live.bpm > 0 ? "\(Int(live.bpm))" : "--")
+                    .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(color)
+                    .contentTransition(.numericText())
+                Text("bpm").font(.title3).foregroundStyle(.secondary)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(HRZones.name(live.zone)).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+                    if let t = live.bpmTime {
+                        Text("\(Int(max(0, now.timeIntervalSince(t)))) s ago").font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if live.heartRate.count > 1 {
+                Chart {
+                    ForEach(Array(HRZones.bounds.enumerated()), id: \.offset) { item in
+                        RuleMark(y: .value("Zone", item.element * live.maxHR))
+                            .foregroundStyle(PhoneColors.zone(item.offset + 1).opacity(0.35))
+                            .lineStyle(StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
+                    }
+                    ForEach(live.heartRate) { p in
+                        LineMark(x: .value("Time", Date(timeIntervalSince1970: p.t)), y: .value("bpm", p.bpm))
+                            .interpolationMethod(.monotone)
+                            .foregroundStyle(color.gradient)
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        AreaMark(x: .value("Time", Date(timeIntervalSince1970: p.t)), yStart: .value("low", (live.minHR ?? 60) - 10), yEnd: .value("bpm", p.bpm))
+                            .interpolationMethod(.monotone)
+                            .foregroundStyle(LinearGradient(colors: [color.opacity(0.35), color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    }
+                }
+                .chartYScale(domain: ((live.minHR ?? 60) - 10)...max((live.topHR ?? 150) + 10, (live.minHR ?? 60) + 30))
+                .chartXAxis { AxisMarks(values: .stride(by: .minute, count: 5)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.hour().minute()) } }
+                .frame(height: 170)
+                HStack {
+                    miniStat("Low", live.minHR.map { "\(Int($0))" } ?? "--")
+                    Spacer()
+                    miniStat("Avg", live.avgHR.map { "\(Int($0.rounded()))" } ?? "--")
+                    Spacer()
+                    miniStat("High", live.topHR.map { "\(Int($0))" } ?? "--")
+                    Spacer()
+                    Text("last 15 min").font(.caption2).foregroundStyle(.secondary)
+                }
+            } else {
+                Text("The heart-rate line appears after the first readings.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding()
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    private func statGrid(_ now: Date) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            tile("flag.checkered", live.inRound ? "Round \(live.round)" : (live.round > 0 ? "Between rounds" : "No round yet"),
+                 live.inRound ? (live.roundStart.map { Fmt.duration(now.timeIntervalSince($0)) } ?? "--") : "\(live.round) played",
+                 live.inRound ? .green : .secondary)
+            tile("scope", "Wrist shots", live.inRound ? "\(live.roundShots) / \(live.shots)" : "\(live.shots)", .red)
+            tile("flame.fill", "Energy", "\(Int(live.kcal)) kcal", .orange)
+            tile("figure.walk", "Distance", Fmt.km(live.distance), .cyan)
+            tile("location.fill", "Watch GPS",
+                 live.activity == ActivityKind.indoor.rawValue ? "Indoor (off)" : (live.gpsAccuracy.map { "±\(Int($0)) m" } ?? "No fix"),
+                 gpsColor)
+            tile("star.fill", "Markers", markerText, .yellow)
+        }
+    }
+
+    private var routeCard: some View {
+        Map {
+            MapPolyline(coordinates: live.route).stroke(PhoneColors.zone(live.zone), lineWidth: 4)
+            if let last = live.route.last {
+                Annotation("", coordinate: last) {
+                    Circle().fill(.white).frame(width: 14, height: 14).overlay(Circle().stroke(.blue, lineWidth: 4))
+                }
+            }
+        }
+        .mapStyle(.hybrid(elevation: .flat))
+        .frame(height: 240)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
+    private var phoneCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "location.north.line.fill")
+                .font(.title2)
+                .rotationEffect(.degrees(recorder.liveHeading ?? 0))
+                .foregroundStyle(recorder.isRecording ? .blue : .secondary)
+                .frame(width: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("iPhone compass").font(.subheadline.weight(.semibold))
+                if recorder.isRecording {
+                    Text(recorder.liveHeading.map { "Facing \(Int($0))° · \(recorder.calibration)" } ?? "Starting…")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Not recording – turn on “Record with the watch” to save the facing direction too.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+        }
+        .padding()
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    private func offlineNote(_ now: Date) -> some View {
+        Text(live.ended ? "The game has ended. It appears in the list when the watch sends it."
+             : "Start Airsoft on the watch. Live data comes while this screen is open and the watch is near the phone.")
+            .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .padding(.horizontal)
+    }
+
+    // MARK: helpers
+
+    private var gpsColor: Color {
+        guard let a = live.gpsAccuracy else { return .secondary }
+        return a <= 10 ? .green : a <= 25 ? .yellow : .orange
+    }
+
+    private var markerText: String {
+        let order = MarkerType.allCases
+        let parts = order.compactMap { t -> String? in
+            guard let n = live.markers[t.rawValue], n > 0 else { return nil }
+            return "\(n) \(t.title.lowercased())"
+        }
+        return parts.isEmpty ? "None" : parts.joined(separator: " · ")
+    }
+
+    private func miniStat(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(.subheadline.weight(.semibold).monospacedDigit())
+        }
+    }
+
+    private func tile(_ icon: String, _ title: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon).font(.caption).foregroundStyle(color).lineLimit(1)
+            Text(value).font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+    }
+}
+
+/// The banner at the top of the list while a game is being recorded.
+struct LiveBanner: View {
+    @ObservedObject private var live = LiveSession.shared
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            HStack(spacing: 12) {
+                Image(systemName: "heart.fill")
+                    .font(.title2)
+                    .foregroundStyle(PhoneColors.zone(live.zone))
+                    .symbolEffect(.pulse, isActive: live.isLive(at: ctx.date))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(live.name).font(.headline).lineLimit(1)
+                    Text(live.isLive(at: ctx.date) ? "Recording now – tap for live view" : "Watch not connected")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(live.bpm > 0 ? "\(Int(live.bpm))" : "--").font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
+                    if let s = live.start {
+                        Text(Fmt.duration(ctx.date.timeIntervalSince(s))).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+}

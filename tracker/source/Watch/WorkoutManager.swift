@@ -1,0 +1,756 @@
+import Foundation
+import Combine
+import HealthKit
+import CoreLocation
+import CoreMotion
+import WatchKit
+
+/// Runs one recording ("game day"): the HealthKit workout session that keeps the
+/// app alive and the heart-rate sensor in workout mode, plus every other sensor,
+/// all written to one crash-safe log file.
+final class WorkoutManager: NSObject, ObservableObject {
+    static let shared = WorkoutManager()
+
+    enum Phase: Equatable { case idle, starting, running, paused, ending, summary }
+
+    // MARK: Published state for the UI
+
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var activity: ActivityKind = .airsoft
+    @Published private(set) var sessionName = ""
+    @Published private(set) var sessionID: String?
+    @Published private(set) var startDate: Date?
+    @Published private(set) var heartRate: Double = 0
+    @Published private(set) var heartRateDate: Date?
+    @Published private(set) var activeEnergy: Double = 0
+    @Published private(set) var healthDistance: Double = 0
+    @Published private(set) var gpsAccuracy: Double?
+    @Published private(set) var lastFixDate: Date?
+    @Published private(set) var track: [CLLocationCoordinate2D] = []
+    @Published private(set) var inRound = false
+    @Published private(set) var roundNumber = 0
+    @Published private(set) var roundStart: Date?
+    @Published private(set) var wristShots = 0
+    @Published private(set) var roundWristShots = 0
+    @Published private(set) var markerCounts: [String: Int] = [:]
+    @Published private(set) var lastMarkerText: String?
+    @Published private(set) var summary: SessionSummary?
+    @Published var errorMessage: String?
+    // (1.10.0) rounds and team while recording
+    @Published private(set) var liveRounds: [LiveRound] = []
+    @Published private(set) var team: Team = .none
+    @Published private(set) var roundUndo: RoundUndo?
+
+    /// One round as the watch shows it.
+    struct LiveRound: Identifiable, Equatable {
+        var n: Int
+        var start: Date
+        var end: Date?
+        var team: Team
+        var result: String?         // won, lost, draw
+        var kills = 0
+        var hits = 0
+        var shots = 0
+        var id: Int { n }
+    }
+
+    /// The last round button press, for "Undo" (15 s).
+    struct RoundUndo: Equatable {
+        var started: Bool           // true: a round was started; false: one was ended
+        var n: Int
+        var at: Date
+    }
+
+    var maxHR: Double { Double(WatchSettings.maxHR) }
+
+    // MARK: Internals
+
+    let healthStore = HKHealthStore()
+    private var session: HKWorkoutSession?
+    private var builder: HKLiveWorkoutBuilder?
+    private var routeBuilder: HKWorkoutRouteBuilder?
+    private let routeGroup = DispatchGroup()
+    private var hrQuery: HKAnchoredObjectQuery?
+    private let sensors = SensorHub()
+    private var writer: LogWriter?
+    private var timer: Timer?
+    private var lastStatLog = Date.distantPast
+    private var lastTrackFix: CLLocation?
+    private var housekeepingDone = false
+    private let bpmUnit = HKUnit.count().unitDivided(by: .minute())
+
+    override init() {
+        super.init()
+        team = WatchSettings.team
+        sensors.onLocation = { [weak self] loc in self?.handleLocation(loc) }
+        sensors.onRouteLocations = { [weak self] locs in self?.addRouteLocations(locs) }
+        sensors.onRecoil = { [weak self] _, _ in
+            guard let self else { return }
+            self.wristShots += 1
+            if self.inRound { self.roundWristShots += 1 }
+        }
+    }
+
+    // MARK: Authorization
+
+    private func requestAuthorization() async {
+        let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
+        let read: Set<HKObjectType> = [
+            HKQuantityType(.heartRate),
+            HKQuantityType(.activeEnergyBurned),
+            HKQuantityType(.distanceWalkingRunning),
+            HKObjectType.workoutType(),
+            HKSeriesType.workoutRoute(),
+        ]
+        do {
+            try await healthStore.requestAuthorization(toShare: share, read: read)
+        } catch {
+            await MainActor.run { self.errorMessage = "Health access: \(error.localizedDescription)" }
+        }
+    }
+
+    // MARK: Start
+
+    func start(_ kind: ActivityKind) {
+        guard phase == .idle || phase == .summary else { return }
+        phase = .starting
+        errorMessage = nil
+        summary = nil
+        sensors.requestLocationPermission()
+        Task { @MainActor in
+            await self.requestAuthorization()
+            do {
+                try self.beginSession(kind)
+            } catch {
+                self.errorMessage = error.localizedDescription
+                self.phase = .idle
+            }
+        }
+    }
+
+    private func beginSession(_ kind: ActivityKind) throws {
+        let config = HKWorkoutConfiguration()
+        config.activityType = Self.healthType(kind)
+        config.locationType = kind.isIndoor ? .indoor : .outdoor
+
+        let session = try HKWorkoutSession(healthStore: healthStore, configuration: config)
+        let builder = session.associatedWorkoutBuilder()
+        builder.dataSource = HKLiveWorkoutDataSource(healthStore: healthStore, workoutConfiguration: config)
+        session.delegate = self
+        builder.delegate = self
+
+        let start = Date()
+        let id = UUID().uuidString
+        let writer = try LogWriter(url: SessionFiles.url(for: id))
+        let name = Self.defaultName(kind, start)
+
+        var h = SessionHeader(id: id, activity: kind.rawValue, name: name, start: start.timeIntervalSince1970)
+        let device = WKInterfaceDevice.current()
+        h.app = "\(AppInfo.name) \(AppInfo.versionWithBuild)"
+        h.device = device.name
+        h.model = Self.hardwareModel()
+        h.os = "watchOS \(device.systemVersion)"
+        let team = WatchSettings.team
+        h.team = team == .none ? nil : team.rawValue
+        h.tz = TimeZone.current.identifier
+        h.tzOffset = TimeZone.current.secondsFromGMT(for: start)
+        h.maxHR = maxHR
+        h.source = "watch"
+        if kind.isIndoor { h.indoor = true }
+        if WatchSettings.wristShots || kind.isIndoor {
+            h.motion = CMBatchedSensorManager.isAccelerometerSupported ? "batched800" : "motion100"
+        } else {
+            h.motion = "off"
+        }
+        writer.write(h.line)
+        writer.flush()
+
+        self.session = session
+        self.builder = builder
+        self.writer = writer
+        sensors.writer = writer
+        UserDefaults.standard.set(id, forKey: WatchSettings.Keys.activeSession)
+
+        resetLiveState()
+        self.team = WatchSettings.team
+        sessionID = id
+        sessionName = name
+        activity = kind
+        startDate = start
+
+        session.startActivity(with: start)
+        builder.beginCollection(withStart: start) { [weak self] ok, error in
+            if !ok, let error {
+                DispatchQueue.main.async { self?.errorMessage = error.localizedDescription }
+            }
+        }
+        routeBuilder = HKWorkoutRouteBuilder(healthStore: healthStore, device: nil)
+        startHeartRateQuery(from: start)
+        startTimer()
+        if WatchSettings.phoneCompass { PhoneLink.shared.sendCommand("start", id: id, name: name, indoor: kind.isIndoor) }
+        WidgetBridge.update {
+            $0.recording = true
+            $0.recordingStart = start.timeIntervalSince1970
+            $0.recordingName = name
+            $0.inRound = false
+            $0.roundNumber = 0
+            $0.roundStart = nil
+        }
+        WKInterfaceDevice.current().play(.start)
+    }
+
+    private func resetLiveState() {
+        LiveFeed.shared.reset()
+        heartRate = 0
+        heartRateDate = nil
+        activeEnergy = 0
+        healthDistance = 0
+        gpsAccuracy = nil
+        lastFixDate = nil
+        track = []
+        lastTrackFix = nil
+        inRound = false
+        roundNumber = 0
+        roundStart = nil
+        wristShots = 0
+        roundWristShots = 0
+        markerCounts = [:]
+        lastMarkerText = nil
+        liveRounds = []
+        roundUndo = nil
+        summary = nil
+        lastStatLog = Date()
+    }
+
+    private func sensorOptions() -> SensorHub.Options {
+        SensorHub.Options(gpsBest: WatchSettings.gpsBest,
+                          wristShots: WatchSettings.wristShots,
+                          sensitivity: WatchSettings.shotSensitivity,
+                          indoor: activity.isIndoor)
+    }
+
+    // MARK: Live controls
+
+    func elapsed(at date: Date) -> TimeInterval {
+        builder?.elapsedTime(at: date) ?? 0
+    }
+
+    func pause() { session?.pause() }
+    func resume() { session?.resume() }
+
+    func mark(_ type: MarkerType, by: String = "button") {
+        guard phase == .running || phase == .paused else { return }
+        let now = Date()
+        writer?.write(JSONLine("mark", t: now.timeIntervalSince1970).str("type", type.rawValue).str("by", by))
+        markerCounts[type.rawValue, default: 0] += 1
+        if inRound, let i = liveRounds.indices.last, liveRounds[i].end == nil {
+            if type == .kill { liveRounds[i].kills += 1 }
+            if type == .hit { liveRounds[i].hits += 1 }
+        }
+        lastMarkerText = "\(type.title) · \(Self.clock.string(from: now))"
+        WKInterfaceDevice.current().play(type == .hit ? .failure : .click)
+        let event = HKWorkoutEvent(type: .marker, dateInterval: DateInterval(start: now, duration: 0),
+                                   metadata: ["AVMMarker": type.rawValue])
+        builder?.addWorkoutEvents([event]) { _, _ in }
+    }
+
+    /// "Peli käy" / "Peli ohi".
+    func toggleRound() {
+        guard phase == .running || phase == .paused else { return }
+        let now = Date()
+        if inRound, let start = roundStart {
+            writer?.write(JSONLine("round", t: now.timeIntervalSince1970).str("state", "end").int("n", roundNumber))
+            let event = HKWorkoutEvent(type: .segment, dateInterval: DateInterval(start: start, end: max(start, now)),
+                                       metadata: ["AVMRound": roundNumber])
+            builder?.addWorkoutEvents([event]) { _, _ in }
+            inRound = false
+            roundStart = nil
+            if let i = liveRounds.indices.last, liveRounds[i].end == nil {
+                liveRounds[i].end = now
+                liveRounds[i].shots = roundWristShots
+            }
+            roundUndo = RoundUndo(started: false, n: roundNumber, at: now)
+            WidgetBridge.update { $0.inRound = false; $0.roundStart = nil }
+            WKInterfaceDevice.current().play(.stop)
+        } else {
+            roundNumber += 1
+            roundStart = now
+            inRound = true
+            roundWristShots = 0
+            writer?.write(JSONLine("round", t: now.timeIntervalSince1970).str("state", "start").int("n", roundNumber)
+                .str("team", team.rawValue))
+            liveRounds.append(LiveRound(n: roundNumber, start: now, end: nil, team: team, result: nil))
+            roundUndo = RoundUndo(started: true, n: roundNumber, at: now)
+            let n = roundNumber
+            WidgetBridge.update { $0.inRound = true; $0.roundNumber = n; $0.roundStart = now.timeIntervalSince1970 }
+            WKInterfaceDevice.current().play(.start)
+        }
+    }
+
+    /// (1.10.0) Takes back the last round button press (a wrong tap): the round never started, or it goes on.
+    func undoRound() {
+        guard let u = roundUndo, phase == .running || phase == .paused, Date().timeIntervalSince(u.at) <= 15 else { roundUndo = nil; return }
+        let now = Date().timeIntervalSince1970
+        if u.started, inRound, roundNumber == u.n {
+            writer?.write(JSONLine("round", t: now).str("state", "cancel-start").int("n", u.n))
+            if liveRounds.last?.n == u.n { liveRounds.removeLast() }
+            roundNumber = max(0, u.n - 1)
+            inRound = false
+            roundStart = nil
+            let n = roundNumber
+            WidgetBridge.update { $0.inRound = false; $0.roundStart = nil; $0.roundNumber = n }
+        } else if !u.started, !inRound, let i = liveRounds.indices.last, liveRounds[i].n == u.n {
+            writer?.write(JSONLine("round", t: now).str("state", "cancel-end").int("n", u.n))
+            liveRounds[i].end = nil
+            liveRounds[i].result = nil
+            let start = liveRounds[i].start
+            inRound = true
+            roundStart = start
+            WidgetBridge.update { $0.inRound = true; $0.roundNumber = u.n; $0.roundStart = start.timeIntervalSince1970 }
+        }
+        roundUndo = nil
+        WKInterfaceDevice.current().play(.retry)
+    }
+
+    /// (1.10.0) How a round went: "won", "lost" or "draw" (the same again takes it away).
+    func setRoundResult(_ n: Int, _ result: String) {
+        guard phase == .running || phase == .paused, let i = liveRounds.firstIndex(where: { $0.n == n }) else { return }
+        let new: String? = liveRounds[i].result == result ? nil : result
+        liveRounds[i].result = new
+        writer?.write(JSONLine("round", t: Date().timeIntervalSince1970).str("state", "result").int("n", n).str("result", new ?? ""))
+        WKInterfaceDevice.current().play(.click)
+    }
+
+    /// (1.10.0) Change team while recording (teams are often mixed between rounds). Also the team for next time.
+    func setTeam(_ t: Team) {
+        guard t != team else { return }
+        team = t
+        UserDefaults.standard.set(t.rawValue, forKey: WatchSettings.Keys.team)
+        if phase == .running || phase == .paused {
+            writer?.write(JSONLine("team", t: Date().timeIntervalSince1970).str("team", t.rawValue))
+            // a round already going is played for the new team from now on
+            if inRound, let i = liveRounds.indices.last, liveRounds[i].end == nil { liveRounds[i].team = t }
+        }
+        WKInterfaceDevice.current().play(.click)
+    }
+
+    /// Logged when the sync clock page is shown/hidden, so the editor knows
+    /// where to look for the flashes in the footage.
+    func logSync(open: Bool) {
+        guard phase == .running || phase == .paused else { return }
+        writer?.write(JSONLine("state", t: Date().timeIntervalSince1970).str("state", open ? "sync-open" : "sync-close"))
+    }
+
+    // MARK: End
+
+    func end() {
+        guard session != nil, phase == .running || phase == .paused else { return }
+        if inRound { toggleRound() }
+        phase = .ending
+        sensors.stop()
+        if let id = sessionID { PhoneLink.shared.sendCommand("stop", id: id, name: sessionName) }
+        LiveFeed.shared.sendEnded(id: sessionID)
+        session?.end()
+    }
+
+    func dismissSummary() {
+        phase = .idle
+        summary = nil
+    }
+
+    private func finish(endDate: Date) {
+        guard let builder else { return }
+        stopTimer()
+        if let q = hrQuery { healthStore.stop(q); hrQuery = nil }
+        let start = startDate ?? endDate
+        builder.endCollection(withEnd: endDate) { [weak self] _, _ in
+            builder.finishWorkout { workout, error in
+                guard let self else { return }
+                if let error {
+                    DispatchQueue.main.async { self.errorMessage = "Workout not saved to Health: \(error.localizedDescription)" }
+                }
+                self.finishRoute(workout: workout) {
+                    self.fetchFinalHeartRate(from: start, to: endDate) {
+                        DispatchQueue.main.async { self.closeLog(endDate: endDate, workout: workout) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func finishRoute(workout: HKWorkout?, then: @escaping () -> Void) {
+        guard let workout, let rb = routeBuilder else { then(); return }
+        routeGroup.notify(queue: .main) {
+            rb.finishRoute(with: workout, metadata: nil) { _, _ in then() }
+        }
+    }
+
+    /// After the workout, read every heart-rate value Health stored for it —
+    /// including the individual values inside series samples, which the live
+    /// readings and Health's own export can miss.
+    private func fetchFinalHeartRate(from: Date, to: Date, then: @escaping () -> Void) {
+        let predicate = HKQuery.predicateForSamples(withStart: from.addingTimeInterval(-5), end: to.addingTimeInterval(5), options: [])
+        var lines: [JSONLine] = []
+        var finished = false
+        let lock = NSLock()
+        let complete: () -> Void = { [weak self] in
+            lock.lock()
+            if finished { lock.unlock(); return }
+            finished = true
+            let out = lines
+            lock.unlock()
+            for l in out { self?.writer?.write(l) }
+            then()
+        }
+        let query = HKQuantitySeriesSampleQuery(quantityType: HKQuantityType(.heartRate), predicate: predicate) {
+            [weak self] _, quantity, interval, _, done, error in
+            guard let self else { complete(); return }
+            if let quantity, let interval {
+                let bpm = quantity.doubleValue(for: self.bpmUnit)
+                lock.lock()
+                lines.append(JSONLine("hr", t: interval.start.timeIntervalSince1970)
+                    .num("e", interval.end.timeIntervalSince1970, 3)
+                    .num("bpm", bpm, 1)
+                    .str("src", "series"))
+                lock.unlock()
+            }
+            if done || error != nil { complete() }
+        }
+        healthStore.execute(query)
+        // never hang the end screen on Health
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { complete() }
+    }
+
+    private func closeLog(endDate: Date, workout: HKWorkout?) {
+        writer?.write(JSONLine("end", t: endDate.timeIntervalSince1970)
+            .num("kcal", activeEnergy > 0 ? activeEnergy : nil, 1)
+            .num("dist", healthDistance > 0 ? healthDistance : nil, 1)
+            .str("workout", workout?.uuid.uuidString))
+        writer?.close()
+        let url = writer?.url
+        writer = nil
+        sensors.writer = nil
+        session = nil
+        builder = nil
+        routeBuilder = nil
+        UserDefaults.standard.removeObject(forKey: WatchSettings.Keys.activeSession)
+        phase = .summary
+        WKInterfaceDevice.current().play(.success)
+        WidgetBridge.update { $0.recording = false; $0.inRound = false; $0.roundStart = nil }
+
+        guard let url, let id = sessionID else { return }
+        PhoneLink.shared.send(url, id: id, name: sessionName)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let s = (try? Session.load(from: url))?.summary()
+            DispatchQueue.main.async {
+                self.summary = s
+                if let s { WidgetBridge.update { $0.last = WidgetSnapshot.Game(s) } }
+            }
+        }
+    }
+
+    // MARK: Recovery after a crash / app restart during a workout
+
+    func recover() {
+        healthStore.recoverActiveWorkoutSession { [weak self] session, _ in
+            guard let self, let session else { return }
+            DispatchQueue.main.async { self.attachRecovered(session) }
+        }
+    }
+
+    private func attachRecovered(_ session: HKWorkoutSession) {
+        let builder = session.associatedWorkoutBuilder()
+        session.delegate = self
+        builder.delegate = self
+        builder.dataSource = HKLiveWorkoutDataSource(healthStore: healthStore, workoutConfiguration: session.workoutConfiguration)
+        self.session = session
+        self.builder = builder
+        resetLiveState()
+
+        let start = session.startDate ?? Date()
+        startDate = start
+        var id = UserDefaults.standard.string(forKey: WatchSettings.Keys.activeSession)
+        if let existing = id, let w = try? LogWriter(url: SessionFiles.url(for: existing)) {
+            writer = w
+            if let s = try? Session.load(from: w.url) {
+                // restore what the UI showed before the crash
+                sessionName = s.header.name
+                activity = ActivityKind(rawValue: s.header.activity) ?? .airsoft
+                // (1.10.0) rounds with undo, results and teams, as the log has them
+                let ivs = s.roundIntervals
+                let openN = Self.openRound(s.rounds)
+                roundNumber = ivs.map(\.n).max() ?? 0
+                team = Team(rawValue: s.team(at: Date().timeIntervalSince1970) ?? "") ?? Team.none
+                liveRounds = ivs.map { iv in
+                    LiveRound(n: iv.n, start: Date(timeIntervalSince1970: iv.start),
+                              end: iv.n == openN ? nil : Date(timeIntervalSince1970: iv.end),
+                              team: Team(rawValue: iv.team ?? "") ?? Team.none, result: iv.result,
+                              kills: s.markers.filter { $0.type == "kill" && $0.t >= iv.start && $0.t <= iv.end }.count,
+                              hits: s.markers.filter { $0.type == "hit" && $0.t >= iv.start && $0.t <= iv.end }.count,
+                              shots: s.recoils.filter { $0.t >= iv.start && $0.t <= iv.end }.count)
+                }
+                if let n = openN, let r = liveRounds.first(where: { $0.n == n }) {
+                    inRound = true
+                    roundStart = r.start
+                }
+                for m in s.markers { markerCounts[m.type, default: 0] += 1 }
+                wristShots = s.recoils.count
+            }
+        } else {
+            let newID = UUID().uuidString
+            id = newID
+            let w = try? LogWriter(url: SessionFiles.url(for: newID))
+            var h = SessionHeader(id: newID, activity: ActivityKind.airsoft.rawValue,
+                                  name: "Recovered \(Self.dayFormatter.string(from: start))", start: start.timeIntervalSince1970)
+            h.app = "\(AppInfo.name) \(AppInfo.versionWithBuild)"
+            h.source = "watch"
+            h.tz = TimeZone.current.identifier
+            h.tzOffset = TimeZone.current.secondsFromGMT(for: start)
+            h.maxHR = maxHR
+            w?.write(h.line)
+            writer = w
+            sessionName = h.name
+            UserDefaults.standard.set(newID, forKey: WatchSettings.Keys.activeSession)
+        }
+        sessionID = id
+        sensors.writer = writer
+        writer?.write(JSONLine("state", t: Date().timeIntervalSince1970).str("state", "recovered"))
+        routeBuilder = HKWorkoutRouteBuilder(healthStore: healthStore, device: nil)
+        startHeartRateQuery(from: start)
+        startTimer()
+        let name = sessionName, round = inRound, n = roundNumber, rs = roundStart
+        WidgetBridge.update {
+            $0.recording = true
+            $0.recordingStart = start.timeIntervalSince1970
+            $0.recordingName = name
+            $0.inRound = round
+            $0.roundNumber = n
+            $0.roundStart = rs?.timeIntervalSince1970
+        }
+        switch session.state {
+        case .running:
+            sensors.start(options: sensorOptions(), stepsSince: start)
+            phase = .running
+        case .paused:
+            sensors.start(options: sensorOptions(), stepsSince: start)
+            phase = .paused
+        default:
+            phase = .running
+        }
+    }
+
+    // MARK: Launch housekeeping
+
+    /// Closes logs left open by a dead session and (re)sends anything the
+    /// iPhone hasn't confirmed yet.
+    func launchHousekeeping() {
+        guard !housekeepingDone else { return }
+        housekeepingDone = true
+        // give workout recovery a moment to claim its log first
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { self.sendPending(closeOrphans: true) }
+    }
+
+    func sendPending(closeOrphans: Bool) {
+        let active = UserDefaults.standard.string(forKey: WatchSettings.Keys.activeSession)
+        let busy = phase == .starting || phase == .running || phase == .paused || phase == .ending
+        for url in SessionFiles.all() {
+            let id = SessionFiles.id(of: url)
+            if busy && id == sessionID { continue }
+            if !SessionFiles.isFinished(url) {
+                guard closeOrphans else { continue }
+                SessionFiles.closeOrphan(url)
+                if id == active && !busy { UserDefaults.standard.removeObject(forKey: WatchSettings.Keys.activeSession) }
+            }
+            if !PhoneLink.shared.isSent(id) && !PhoneLink.shared.isSending(id) {
+                let name = SessionFiles.headerInfo(url)?.name ?? "Session"
+                PhoneLink.shared.send(url, id: id, name: name)
+            }
+        }
+    }
+
+    // MARK: Heart rate (every sample Health stores, as it arrives)
+
+    private func startHeartRateQuery(from start: Date) {
+        let predicate = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-5), end: nil, options: [])
+        let handler: (HKAnchoredObjectQuery, [HKSample]?, [HKDeletedObject]?, HKQueryAnchor?, Error?) -> Void = {
+            [weak self] _, samples, _, _, _ in
+            guard let self, let samples else { return }
+            for case let s as HKQuantitySample in samples {
+                let bpm = s.quantity.doubleValue(for: self.bpmUnit)
+                self.writer?.write(JSONLine("hr", t: s.startDate.timeIntervalSince1970)
+                    .num("e", s.endDate.timeIntervalSince1970, 3)
+                    .num("bpm", bpm, 1)
+                    .str("src", "hk"))
+                let t = s.startDate.timeIntervalSince1970
+                DispatchQueue.main.async { LiveFeed.shared.addHeartRate(bpm, at: t) }
+            }
+        }
+        let query = HKAnchoredObjectQuery(type: HKQuantityType(.heartRate), predicate: predicate, anchor: nil,
+                                          limit: HKObjectQueryNoLimit, resultsHandler: handler)
+        query.updateHandler = handler
+        healthStore.execute(query)
+        hrQuery = query
+    }
+
+    // MARK: Location for the UI map and the Health route
+
+    private func handleLocation(_ loc: CLLocation) {
+        gpsAccuracy = loc.horizontalAccuracy >= 0 ? loc.horizontalAccuracy : nil
+        lastFixDate = loc.timestamp
+        guard loc.horizontalAccuracy >= 0, loc.horizontalAccuracy <= 25 else { return }
+        if let last = lastTrackFix, loc.distance(from: last) < 4 { return }
+        lastTrackFix = loc
+        track.append(loc.coordinate)
+        LiveFeed.shared.addFix(lat: loc.coordinate.latitude, lon: loc.coordinate.longitude, at: loc.timestamp.timeIntervalSince1970)
+        if track.count > 4000 {
+            // keep the map light: drop every second point of the older half
+            let half = track.count / 2
+            var thinned: [CLLocationCoordinate2D] = []
+            for (i, c) in track.enumerated() where i >= half || i % 2 == 0 { thinned.append(c) }
+            track = thinned
+        }
+    }
+
+    private func addRouteLocations(_ locs: [CLLocation]) {
+        guard let rb = routeBuilder, !locs.isEmpty else { return }
+        routeGroup.enter()
+        rb.insertRouteData(locs) { [weak self] _, _ in self?.routeGroup.leave() }
+    }
+
+    // MARK: Timer (flushes the log, writes totals every 30 s)
+
+    private func startTimer() {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            self.writer?.flushIfDue()
+            LiveFeed.shared.tick(self)
+            if Date().timeIntervalSince(self.lastStatLog) >= 30 {
+                self.lastStatLog = Date()
+                self.writer?.write(JSONLine("stat", t: Date().timeIntervalSince1970)
+                    .num("kcal", self.activeEnergy, 1)
+                    .num("dist", self.healthDistance, 1))
+            }
+        }
+    }
+
+    private func stopTimer() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    // MARK: Helpers
+
+    /// The number of the round still going at the end of a log (nil: none).
+    static func openRound(_ events: [RoundEvent]) -> Int? {
+        var open: Int?
+        for e in events {
+            switch e.state {
+            case "start": open = e.n
+            case "end": open = nil
+            case "cancel-start": if open == e.n { open = nil }
+            case "cancel-end": open = e.n
+            default: break
+            }
+        }
+        return open
+    }
+
+    static func healthType(_ kind: ActivityKind) -> HKWorkoutActivityType {
+        switch kind {
+        case .airsoft, .indoor: return .hiking       // distance + elevation
+        case .fishing: return .fishing
+        case .walk: return .walking
+        }
+    }
+
+    static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "d.M.yyyy"
+        return f
+    }()
+
+    static let clock: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    static func defaultName(_ kind: ActivityKind, _ date: Date) -> String {
+        "\(kind.title) \(dayFormatter.string(from: date))"
+    }
+
+    static func hardwareModel() -> String {
+        var info = utsname()
+        uname(&info)
+        let bytes = Mirror(reflecting: info.machine).children.compactMap { child -> UInt8? in
+            guard let v = child.value as? Int8, v != 0 else { return nil }
+            return UInt8(bitPattern: v)
+        }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+}
+
+// MARK: - HKWorkoutSessionDelegate
+
+extension WorkoutManager: HKWorkoutSessionDelegate {
+    func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
+                        from fromState: HKWorkoutSessionState, date: Date) {
+        DispatchQueue.main.async {
+            switch toState {
+            case .running:
+                if !self.sensors.isRunning {
+                    self.sensors.start(options: self.sensorOptions(), stepsSince: self.startDate ?? date)
+                }
+                if fromState == .paused {
+                    self.writer?.write(JSONLine("state", t: date.timeIntervalSince1970).str("state", "running"))
+                }
+                if self.phase != .ending { self.phase = .running }
+            case .paused:
+                self.writer?.write(JSONLine("state", t: date.timeIntervalSince1970).str("state", "paused"))
+                if self.phase != .ending { self.phase = .paused }
+            case .ended:
+                if self.sensors.isRunning { self.sensors.stop() }
+                self.phase = .ending
+                self.finish(endDate: date)
+            default:
+                break
+            }
+        }
+    }
+
+    func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
+        DispatchQueue.main.async { self.errorMessage = error.localizedDescription }
+    }
+}
+
+// MARK: - HKLiveWorkoutBuilderDelegate
+
+extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
+    func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
+        for type in collectedTypes {
+            guard let qt = type as? HKQuantityType, let stats = workoutBuilder.statistics(for: qt) else { continue }
+            switch qt.identifier {
+            case HKQuantityTypeIdentifier.heartRate.rawValue:
+                guard let q = stats.mostRecentQuantity(), let iv = stats.mostRecentQuantityDateInterval() else { continue }
+                let bpm = q.doubleValue(for: bpmUnit)
+                writer?.write(JSONLine("hrl", t: iv.start.timeIntervalSince1970).num("bpm", bpm, 0))
+                DispatchQueue.main.async {
+                    self.heartRate = bpm
+                    self.heartRateDate = iv.start
+                    LiveFeed.shared.addHeartRate(bpm, at: iv.start.timeIntervalSince1970)
+                }
+            case HKQuantityTypeIdentifier.activeEnergyBurned.rawValue:
+                let kcal = stats.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0
+                DispatchQueue.main.async { self.activeEnergy = kcal }
+            case HKQuantityTypeIdentifier.distanceWalkingRunning.rawValue:
+                let m = stats.sumQuantity()?.doubleValue(for: .meter()) ?? 0
+                DispatchQueue.main.async { self.healthDistance = m }
+            default:
+                break
+            }
+        }
+    }
+
+    func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
+}

@@ -1,0 +1,257 @@
+import Foundation
+import CoreLocation
+import CoreMotion
+
+/// All non-HealthKit sensors: GPS, compass, barometer, steps and wrist motion.
+/// Everything is written straight to the session log with its own timestamp.
+final class SensorHub: NSObject, CLLocationManagerDelegate {
+
+    struct Options {
+        var gpsBest = true          // every fix (≈1 s) vs. battery saver
+        var wristShots = true       // accelerometer recoil detection
+        var sensitivity = 1         // 0 low, 1 normal, 2 high
+        var indoor = false          // indoor game: one rough fix for the name, then GPS off
+    }
+
+    var writer: LogWriter?
+    /// Main queue. Every raw fix.
+    var onLocation: ((CLLocation) -> Void)?
+    /// Main queue. Fixes good enough for the Health route.
+    var onRouteLocations: (([CLLocation]) -> Void)?
+    /// Main queue. (time, peak g)
+    var onRecoil: ((Double, Double) -> Void)?
+
+    private let locationManager = CLLocationManager()
+    private let altimeter = CMAltimeter()
+    private let pedometer = CMPedometer()
+    private let motionManager = CMMotionManager()
+    private var batchedManager: CMBatchedSensorManager?
+    private let sensorQueue = OperationQueue()
+    private let motionQueue = OperationQueue()
+    private var detector: RecoilDetector?
+    private var motionRMS: [Double] = []
+    private var motionRMSStart = 0.0
+    private var motionAct: [Double] = []
+    private var indoor = false
+    private var locationStarted = 0.0
+    private var lastHeadingLog = 0.0
+    private var routeBatch: [CLLocation] = []
+    /// Converts CoreMotion timestamps (seconds since boot) to Unix time.
+    private let bootOffset = Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime
+
+    private(set) var isRunning = false
+    private(set) var motionMode = "off"
+
+    override init() {
+        super.init()
+        locationManager.delegate = self
+        sensorQueue.maxConcurrentOperationCount = 1
+        sensorQueue.qualityOfService = .utility
+        motionQueue.maxConcurrentOperationCount = 1
+        motionQueue.qualityOfService = .userInitiated
+    }
+
+    var locationAuthorized: Bool {
+        let s = locationManager.authorizationStatus
+        return s == .authorizedWhenInUse || s == .authorizedAlways
+    }
+
+    func requestLocationPermission() {
+        if locationManager.authorizationStatus == .notDetermined {
+            locationManager.requestWhenInUseAuthorization()
+        }
+    }
+
+    /// (1.8.2) The 800 Hz batched accelerometer's timestamps are not seconds since boot like the others: they can be
+    /// seconds since 2001. Use whichever reading lands near now (this put wrist shots 26 years in the future before).
+    private func batchedUnix(_ ts: TimeInterval) -> Double {
+        let now = Date().timeIntervalSince1970
+        let sinceBoot = bootOffset + ts
+        if abs(sinceBoot - now) < 3600 { return sinceBoot }
+        let since2001 = ts + Date.timeIntervalBetween1970AndReferenceDate
+        if abs(since2001 - now) < 3600 { return since2001 }
+        if ts > 1_000_000_000 && abs(ts - now) < 3600 { return ts }
+        return sinceBoot
+    }
+
+    // MARK: Start / stop
+
+    func start(options: Options, stepsSince: Date) {
+        guard !isRunning else { return }
+        isRunning = true
+
+        // GPS: every fix, no distance filter, so the route has a point per second.
+        // Indoors: only a rough fix (for the game's name), then GPS goes off to save battery.
+        indoor = options.indoor
+        locationStarted = Date().timeIntervalSince1970
+        locationManager.activityType = .fitness
+        if indoor {
+            locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+            locationManager.distanceFilter = kCLDistanceFilterNone
+        } else {
+            locationManager.desiredAccuracy = options.gpsBest ? kCLLocationAccuracyBest : kCLLocationAccuracyNearestTenMeters
+            locationManager.distanceFilter = options.gpsBest ? kCLDistanceFilterNone : 5
+        }
+        locationManager.allowsBackgroundLocationUpdates = true
+        locationManager.startUpdatingLocation()
+
+        // Compass (where the watch points; GPS course is where you move).
+        if CLLocationManager.headingAvailable() {
+            locationManager.headingFilter = 3
+            locationManager.startUpdatingHeading()
+        }
+
+        // Barometer: height changes accurate to ~10 cm, far better than GPS height.
+        if CMAltimeter.isRelativeAltitudeAvailable() {
+            altimeter.startRelativeAltitudeUpdates(to: sensorQueue) { [weak self] data, _ in
+                guard let self, let data else { return }
+                let t = self.bootOffset + data.timestamp
+                self.writer?.write(JSONLine("alt", t: t)
+                    .num("rel", data.relativeAltitude.doubleValue, 2)
+                    .num("p", data.pressure.doubleValue, 3))
+            }
+        }
+
+        // Steps and cadence.
+        if CMPedometer.isStepCountingAvailable() {
+            pedometer.startUpdates(from: stepsSince) { [weak self] data, _ in
+                guard let self, let data else { return }
+                self.writer?.write(JSONLine("ped", t: data.endDate.timeIntervalSince1970)
+                    .num("steps", data.numberOfSteps.doubleValue, 0)
+                    .num("dist", data.distance?.doubleValue, 1)
+                    .num("cad", data.currentCadence?.doubleValue, 3)
+                    .num("pace", data.currentPace?.doubleValue, 3))
+            }
+        }
+
+        // (indoors the wrist motion is also the action finder, so it runs even without wrist shots)
+        if options.wristShots || options.indoor {
+            startMotion(sensitivity: options.sensitivity)
+        }
+    }
+
+    func stop() {
+        guard isRunning else { return }
+        isRunning = false
+        locationManager.stopUpdatingLocation()
+        locationManager.stopUpdatingHeading()
+        locationManager.allowsBackgroundLocationUpdates = false
+        altimeter.stopRelativeAltitudeUpdates()
+        pedometer.stopUpdates()
+        batchedManager?.stopAccelerometerUpdates()
+        batchedManager = nil
+        if motionManager.isAccelerometerActive { motionManager.stopAccelerometerUpdates() }
+        motionQueue.addOperation { [weak self] in self?.flushMotion() }
+        motionQueue.waitUntilAllOperationsAreFinished()
+        flushRouteBatch()
+    }
+
+    // MARK: Wrist motion
+
+    private func startMotion(sensitivity: Int) {
+        // 800 Hz on Series 8 / Ultra and newer (needs a running workout session).
+        if CMBatchedSensorManager.isAccelerometerSupported {
+            let manager = CMBatchedSensorManager()
+            batchedManager = manager
+            let det = makeDetector(hz: 800, sensitivity: sensitivity)
+            motionMode = "batched800"
+            manager.startAccelerometerUpdates { [weak self] batch, _ in
+                guard let self, let batch else { return }
+                self.motionQueue.addOperation {
+                    for d in batch {
+                        det.process(t: self.batchedUnix(d.timestamp), x: d.acceleration.x, y: d.acceleration.y, z: d.acceleration.z)
+                    }
+                }
+            }
+        } else if motionManager.isAccelerometerAvailable {
+            let det = makeDetector(hz: 100, sensitivity: sensitivity)
+            motionMode = "motion100"
+            motionManager.accelerometerUpdateInterval = 1.0 / 100.0
+            motionManager.startAccelerometerUpdates(to: motionQueue) { [weak self] d, _ in
+                guard let self, let d else { return }
+                det.process(t: self.bootOffset + d.timestamp, x: d.acceleration.x, y: d.acceleration.y, z: d.acceleration.z)
+            }
+        }
+    }
+
+    private func makeDetector(hz: Double, sensitivity: Int) -> RecoilDetector {
+        let det = RecoilDetector(config: .forRate(hz, sensitivity: sensitivity))
+        det.onRecoil = { [weak self] t, g in
+            guard let self else { return }
+            self.writer?.write(JSONLine("rec", t: t).num("g", g, 2))
+            DispatchQueue.main.async { self.onRecoil?(t, g) }
+        }
+        det.onWindow = { [weak self] t, rms, act in
+            // runs on motionQueue: ten 0.1 s windows per log line
+            guard let self else { return }
+            if self.motionRMS.isEmpty { self.motionRMSStart = t; self.motionAct.removeAll(keepingCapacity: true) }
+            self.motionRMS.append(rms)
+            self.motionAct.append(act)
+            if self.motionRMS.count >= 10 { self.flushMotion() }
+        }
+        detector = det
+        return det
+    }
+
+    private func flushMotion() {
+        guard !motionRMS.isEmpty else { return }
+        writer?.write(JSONLine("mot", t: motionRMSStart).num("hz", 10, 0).nums("rms", motionRMS, 3).nums("act", motionAct, 3))
+        motionRMS.removeAll(keepingCapacity: true)
+        motionAct.removeAll(keepingCapacity: true)
+    }
+
+    // MARK: CLLocationManagerDelegate
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        for l in locations {
+            writer?.write(JSONLine("loc", t: l.timestamp.timeIntervalSince1970)
+                .num("lat", l.coordinate.latitude, 7)
+                .num("lon", l.coordinate.longitude, 7)
+                .num("alt", l.verticalAccuracy >= 0 ? l.altitude : nil, 1)
+                .num("ha", l.horizontalAccuracy, 1)
+                .num("va", l.verticalAccuracy, 1)
+                .num("spd", l.speed, 2)
+                .num("sa", l.speedAccuracy, 2)
+                .num("crs", l.course, 1)
+                .num("ca", l.courseAccuracy, 1))
+        }
+        if indoor {
+            // one usable fix (or two minutes of trying) is enough indoors
+            let usable = locations.contains { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 250 }
+            if usable || Date().timeIntervalSince1970 - locationStarted > 120 {
+                manager.stopUpdatingLocation()
+                writer?.write(JSONLine("state", t: Date().timeIntervalSince1970).str("state", "gps-off").str("note", "indoor"))
+            }
+            return
+        }
+        let good = locations.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 50 }
+        routeBatch.append(contentsOf: good)
+        if routeBatch.count >= 10 { flushRouteBatch() }
+        if let last = locations.last {
+            DispatchQueue.main.async { self.onLocation?(last) }
+        }
+    }
+
+    private func flushRouteBatch() {
+        guard !routeBatch.isEmpty else { return }
+        let batch = routeBatch
+        routeBatch.removeAll()
+        DispatchQueue.main.async { self.onRouteLocations?(batch) }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        let t = newHeading.timestamp.timeIntervalSince1970
+        guard t - lastHeadingLog >= 0.5, newHeading.headingAccuracy >= 0 else { return }
+        lastHeadingLog = t
+        writer?.write(JSONLine("hdg", t: t)
+            .num("mag", newHeading.magneticHeading, 1)
+            .num("tru", newHeading.trueHeading >= 0 ? newHeading.trueHeading : nil, 1)
+            .num("acc", newHeading.headingAccuracy, 1))
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // kCLErrorLocationUnknown is temporary; anything else is logged
+        if let e = error as? CLError, e.code == .locationUnknown { return }
+        writer?.write(JSONLine("state", t: Date().timeIntervalSince1970).str("state", "gps-error").str("note", error.localizedDescription))
+    }
+}

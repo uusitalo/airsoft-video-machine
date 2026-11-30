@@ -1,0 +1,79 @@
+import Foundation
+import WatchConnectivity
+
+/// Receives session logs from the Apple Watch app.
+final class WatchLink: NSObject, WCSessionDelegate {
+    static let shared = WatchLink()
+
+    func activate() {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        // (1.9.0) the watch's state when this app starts: a recording that began while the phone app was closed
+        let ctx = session.receivedApplicationContext
+        if !ctx.isEmpty { handle(ctx) }
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        handle(applicationContext)
+    }
+
+    func sessionDidBecomeInactive(_ session: WCSession) {}
+
+    func sessionDidDeactivate(_ session: WCSession) {
+        // switching to another paired watch
+        WCSession.default.activate()
+    }
+
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        SessionStore.shared.receive(fileAt: file.fileURL, metadata: file.metadata)
+    }
+
+    // The watch says when a session starts and ends, so the iPhone compass
+    // recording can start and stop with it (even with the app closed).
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        handle(message)
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        handle(userInfo)
+    }
+
+    private func handle(_ m: [String: Any]) {
+        // (1.6.0) what the watch is recording right now (only while this app is open)
+        if let live = m["live"] as? [String: Any] {
+            DispatchQueue.main.async {
+                LiveSession.shared.receive(live)
+                // (1.13.0) the watch stopped: the iPhone compass stops too (also when the stop message was missed)
+                if live["ended"] as? Bool == true, let id = live["id"] as? String { PhoneRecorder.shared.stop(onlyIfLinkedTo: id) }
+                // (1.9.0) the watch is recording and the compass is not: start it (the start message was missed)
+                if PhoneSettings.phoneCompass, live["ended"] as? Bool != true, live["paused"] as? Bool != true,
+                   let id = live["id"] as? String, !PhoneRecorder.shared.isRecording {
+                    PhoneRecorder.shared.requestPermission()
+                    PhoneRecorder.shared.start(linkedTo: id, name: live["name"] as? String,
+                                               indoor: (live["activity"] as? String) == ActivityKind.indoor.rawValue)
+                }
+            }
+            return
+        }
+        guard let cmd = m["cmd"] as? String, let id = m["id"] as? String else { return }
+        let sent = (m["t"] as? Double) ?? Date().timeIntervalSince1970
+        let name = m["name"] as? String
+        DispatchQueue.main.async {
+            switch cmd {
+            case "start":
+                // ignore old queued starts (phone was away for the whole game)
+                guard PhoneSettings.phoneCompass, Date().timeIntervalSince1970 - sent < 12 * 3600 else { return }
+                if SessionStore.shared.item(id) != nil { return }      // (that game already ended and arrived)
+                PhoneRecorder.shared.start(linkedTo: id, name: name, indoor: (m["indoor"] as? Bool) ?? false)
+            case "stop":
+                PhoneRecorder.shared.stop(onlyIfLinkedTo: id)
+            default:
+                break
+            }
+        }
+    }
+}
