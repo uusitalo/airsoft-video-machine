@@ -1,0 +1,218 @@
+import UniformTypeIdentifiers
+import SwiftUI
+import HealthKit
+
+struct HealthImportView: View {
+    @EnvironmentObject private var store: SessionStore
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var workouts: [HKWorkout] = []
+    @State private var loading = true
+    @State private var error: String?
+    @State private var importing: UUID?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let error {
+                    Text(error).foregroundStyle(.red)
+                }
+                if !loading && workouts.isEmpty && error == nil {
+                    Text("No workouts found in Health.").foregroundStyle(.secondary)
+                }
+                ForEach(workouts, id: \.uuid) { w in
+                    Button {
+                        importWorkout(w)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(HealthImporter.typeName(w.workoutActivityType)).font(.headline)
+                                Text(w.startDate.formatted(date: .abbreviated, time: .shortened))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text("\(Fmt.duration(w.duration)) · \(w.sourceRevision.source.name)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if importing == w.uuid {
+                                ProgressView()
+                            } else if store.item("health-\(w.uuid.uuidString)") != nil {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                            } else {
+                                Image(systemName: "square.and.arrow.down")
+                            }
+                        }
+                    }
+                    .disabled(importing != nil)
+                }
+            }
+            .overlay { if loading { ProgressView("Reading Health…") } }
+            .navigationTitle("Import from Health")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            }
+            .task { await load() }
+        }
+    }
+
+    private func load() async {
+        guard HealthImporter.shared.isAvailable else {
+            error = "Health isn't available on this device."
+            loading = false
+            return
+        }
+        do {
+            try await HealthImporter.shared.authorize()
+            workouts = try await HealthImporter.shared.recentWorkouts()
+        } catch {
+            self.error = error.localizedDescription
+        }
+        loading = false
+    }
+
+    private func importWorkout(_ w: HKWorkout) {
+        importing = w.uuid
+        Task {
+            do {
+                let url = try await HealthImporter.shared.importWorkout(w)
+                store.added(url, message: "Imported \(HealthImporter.typeName(w.workoutActivityType)) \(w.startDate.formatted(date: .abbreviated, time: .omitted))")
+                if PhoneSettings.kuulaportti {
+                    let st = store
+                    Task {
+                        let r = await KuulaportiService.shared.nameSession(at: url)
+                        st.announce(r)
+                    }
+                }
+                importing = nil
+                dismiss()
+            } catch {
+                importing = nil
+                self.error = "Import failed: \(error.localizedDescription)"
+            }
+        }
+    }
+}
+
+struct PhoneSettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(PhoneSettings.Keys.smoothRoute) private var smoothRoute = true
+    @AppStorage(PhoneSettings.Keys.healthStyle) private var healthStyle = true
+    @AppStorage(PhoneSettings.Keys.motionCSV) private var motionCSV = true
+    @AppStorage(PhoneSettings.Keys.autoExport) private var autoExport = true
+    @AppStorage(PhoneSettings.Keys.maxHR) private var maxHR = 190
+    @AppStorage(PhoneSettings.Keys.phoneCompass) private var phoneCompass = true
+    @AppStorage(PhoneSettings.Keys.kuulaportti) private var kuulaportti = true
+    @AppStorage(PhoneSettings.Keys.kuulaporttiUser) private var kpUser = "uusitalo"
+    @AppStorage(PhoneSettings.Keys.gpxHz) private var gpxHz = 10
+    @AppStorage(PhoneSettings.Keys.iCloudDrop) private var iCloudDrop = true
+    @State private var uploading = false
+    @State private var uploadResult: String?
+    @State private var pickFolder = false
+    @State private var folderName = CloudDrop.folderName
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("Smooth the route", isOn: $smoothRoute)
+                    Picker("GPX route points", selection: $gpxHz) {
+                        Text("Every GPS fix").tag(0)
+                        Text("5 per second").tag(5)
+                        Text("10 per second").tag(10)
+                    }
+                    Toggle("Include Apple Health style files", isOn: $healthStyle)
+                    Toggle("Include motion.csv", isOn: $motionCSV)
+                    Toggle("Make the package when a session arrives", isOn: $autoExport)
+                } header: {
+                    Text("Exports")
+                } footer: {
+                    Text("Smoothing removes GPS jitter and jumps but keeps every timestamp, so heart rate and markers stay in sync with the video. 5 or 10 points per second fills in between GPS fixes along a smooth curve, so the map moves smoothly on video (a 4-hour game at 10/s is about 30 MB of GPX). The raw log is never changed.")
+                }
+
+                Section {
+                    Button {
+                        pickFolder = true
+                    } label: {
+                        HStack {
+                            Label("Folder", systemImage: "folder")
+                            Spacer()
+                            Text(folderName ?? "Choose…").foregroundStyle(folderName == nil ? Color.accentColor : Color.secondary)
+                        }
+                    }
+                    .fileImporter(isPresented: $pickFolder, allowedContentTypes: [.folder]) { result in
+                        if case .success(let url) = result, CloudDrop.choose(url) { folderName = CloudDrop.folderName }
+                    }
+                    Toggle("Send each game there", isOn: $iCloudDrop)
+                    Button {
+                        uploading = true
+                        uploadResult = nil
+                        Task {
+                            let n = await SessionStore.shared.uploadToICloud()
+                            uploading = false
+                            uploadResult = CloudDrop.isAvailable ? "\(n) games sent" : "Choose the folder first"
+                        }
+                    } label: {
+                        HStack {
+                            Text("Send all games now")
+                            Spacer()
+                            if uploading { ProgressView() } else if let r = uploadResult { Text(r).foregroundStyle(.secondary) }
+                        }
+                    }
+                    .disabled(uploading)
+                } header: {
+                    Text("AVM Swift on the Mac")
+                } footer: {
+                    Text("Choose a folder in iCloud Drive once – make one called “AVM Tracker” in the picker. When a game arrives from the watch, its package goes there, and AVM Swift on your Mac finds it by itself: heart rate, the 10 Hz route, wrist shots, markers, action moments and the indoor path. Nothing to AirDrop.")
+                }
+
+                Section {
+                    Toggle("Name sessions from kuulaportti.fi", isOn: $kuulaportti)
+                    TextField("Your kuulaportti username", text: $kpUser)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("kuulaportti.fi")
+                } footer: {
+                    Text("When a session arrives, the game played where and when you recorded is looked up on kuulaportti.fi, and the session is named after it (e.g. “Häämäki – Häämäen lauantaipelit”). If two games fit, the one you signed up for wins and your side is saved too. No game that day: the field's name is used.")
+                }
+
+                Section {
+                    Toggle("Start with the watch", isOn: $phoneCompass)
+                        .onChange(of: phoneCompass) { _, on in if on { PhoneRecorder.shared.requestPermission() } }
+                } header: {
+                    Text("iPhone compass")
+                } footer: {
+                    Text("When a watch session starts, the iPhone records its compass and GPS too (location access “Always” needed). Put the phone upright in a chest pouch: it turns with your body, so the HUD compass is steadier than the watch's.")
+                }
+
+                Section {
+                    Stepper("Max HR \(maxHR)", value: $maxHR, in: 140...220)
+                } header: {
+                    Text("Heart-rate zones")
+                } footer: {
+                    Text("Used for sessions imported from Health. Watch sessions use the max HR set on the watch.")
+                }
+
+                Section("Where files are") {
+                    Text("Files app › On My iPhone › AVM Tracker › Exports (packages) and › Sessions (raw logs). AirDrop to the Mac from the share button on any session.")
+                        .font(.footnote)
+                }
+
+                Section {
+                    HStack {
+                        Text("Version")
+                        Spacer()
+                        Text(AppInfo.versionWithBuild).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+    }
+}

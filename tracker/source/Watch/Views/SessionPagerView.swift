@@ -1,0 +1,623 @@
+import SwiftUI
+import MapKit
+import WatchKit
+
+/// Swipe up/down (or turn the crown) between pages while recording.
+struct SessionPagerView: View {
+    @EnvironmentObject private var manager: WorkoutManager
+    @State private var page = 0
+
+    var body: some View {
+        TabView(selection: $page) {
+            MetricsPage().tag(0)
+            MarkersPage().tag(1)
+            MapPage().tag(2)
+            SyncClockPage(isVisible: page == 3).tag(3)
+            ControlsPage().tag(4)
+        }
+        .tabViewStyle(.verticalPage)
+        .overlay { StopCountdownOverlay() }          // (1.13.0) 5…0 big on the screen before stopping
+        .overlay {
+            if manager.phase == .ending {
+                ZStack {
+                    Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
+                    VStack(spacing: 8) {
+                        ProgressView().tint(.yellow)
+                        Text("Saving…").font(.system(.headline, design: .rounded))
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+    }
+}
+
+// MARK: - Metrics
+
+struct MetricsPage: View {
+    @EnvironmentObject private var manager: WorkoutManager
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @AppStorage(WatchSettings.Keys.team) private var team = Team.none.rawValue
+    @AppStorage(WatchSettings.Keys.doubleTap) private var quickMarker = MarkerType.highlight.rawValue
+
+    private var quick: MarkerType { MarkerType(rawValue: quickMarker) ?? .highlight }
+    private var hasTeam: Bool { (Team(rawValue: team) ?? Team.none) != Team.none }
+    private var teamColor: Color {
+        let t = Team(rawValue: team) ?? Team.none
+        return t == Team.none ? .white : t.color
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            ZStack {
+                // (1.11.0) behind everything: the live heartbeat line, in the zone's colour
+                if !dimmed {
+                    WatchLook.backdrop(hrColor)
+                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: LiveFeed.shared.recentHR(300))
+                        .ignoresSafeArea()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    // in a round the round's own time is the big one; the game time sits beside it
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        if hasTeam { Circle().fill(teamColor).frame(width: 9, height: 9) }
+                        Text(manager.inRound ? roundClock(ctx.date) : elapsedText(ctx.date))
+                            .font(.system(size: 26, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(manager.phase == .paused ? Color.orange : (manager.inRound ? Color.green : teamColor))
+                        Spacer(minLength: 2)
+                        if manager.phase == .paused {
+                            Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
+                        } else if manager.inRound {
+                            Text(elapsedText(ctx.date))
+                                .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    HStack(spacing: 4) {
+                        Text(roundText(ctx.date))
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(manager.inRound ? Color.green : Color.primary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .glassChip()
+                        if let r = manager.liveRounds.last, manager.inRound, r.kills + r.hits > 0 {
+                            Text("\(r.kills)K \(r.hits)H")
+                                .font(.system(size: 11, weight: .bold)).monospacedDigit()
+                                .foregroundStyle(.orange)
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+
+                    // heart rate
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Image(systemName: "heart.fill")
+                            .foregroundStyle(hrColor)
+                            .font(.system(size: 18))
+                            .symbolEffect(.pulse, isActive: !dimmed && manager.heartRate > 0)
+                        Text(manager.heartRate > 0 ? Fmt.bpm(manager.heartRate) : "--")
+                            .font(.system(size: 46, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .shadow(color: .black.opacity(0.6), radius: 3)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("BPM").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                            Text(zoneText).font(.system(size: 11, weight: .heavy)).foregroundStyle(hrColor)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    ZoneBar(bpm: manager.heartRate, maxHR: manager.maxHR)
+
+                    Spacer(minLength: 0)
+
+                    GlassGroup(spacing: 2) {
+                        VStack(spacing: 4) {
+                            HStack(spacing: 4) {
+                                GlassStat(icon: manager.activity.isIndoor ? "building.2.fill" : "figure.walk",
+                                          value: Fmt.km(manager.healthDistance), color: .cyan)
+                                if WatchSettings.wristShots {
+                                    GlassStat(icon: "burst.fill", value: manager.inRound ? "\(manager.roundWristShots)/\(manager.wristShots)" : "\(manager.wristShots)", color: .red)
+                                } else {
+                                    GlassStat(icon: "flame.fill", value: "\(Int(manager.activeEnergy))", color: .orange)
+                                }
+                            }
+                            if !dimmed {
+                                MainActionButton(quick: quick, teamColor: hasTeam ? teamColor : nil)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+
+    private var hrColor: Color { ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR) }
+
+    private var zoneText: String {
+        manager.heartRate > 0 ? "ZONE \(HRZones.zone(bpm: manager.heartRate, maxHR: manager.maxHR))" : ""
+    }
+
+    private func elapsedText(_ date: Date) -> String {
+        let e = manager.elapsed(at: date)
+        if dimmed {
+            // always-on screen updates rarely: hide the seconds
+            let m = Int(e) / 60
+            return String(format: "%d:%02d", m / 60, m % 60)
+        }
+        return Fmt.duration(e)
+    }
+
+    private func roundText(_ date: Date) -> String {
+        if manager.inRound { return "● ROUND \(manager.roundNumber)" }
+        guard manager.roundNumber > 0 else { return "OFF GAME" }
+        let won = manager.liveRounds.filter { $0.result == "won" }.count
+        let lost = manager.liveRounds.filter { $0.result == "lost" }.count
+        return won + lost > 0 ? "OFF GAME · \(won)–\(lost)" : "OFF GAME · \(manager.roundNumber) PLAYED"
+    }
+
+    private func roundClock(_ date: Date) -> String {
+        guard let start = manager.roundStart else { return "0:00" }
+        let d = max(0, date.timeIntervalSince(start))
+        if dimmed { return "\(Int(d) / 60) min" }
+        return Fmt.duration(d)
+    }
+}
+
+/// (1.12.0) The big button of the recording page.
+///  • Airsoft, no round going: PELI KÄY (starts the round).  • In a round (and other activities): your quick marker.
+///  • Held down: counts 5…0 and then ends the round (in a round) or ends and saves the recording (between rounds).
+///    Letting go before 0 cancels.
+struct MainActionButton: View {
+    let quick: MarkerType
+    let teamColor: Color?
+    @EnvironmentObject private var manager: WorkoutManager
+    @State private var pressBegan: Date?
+    @State private var lastRelease: Date?
+    @State private var pressing = false
+    @State private var count: Int?          // 5…1 while held
+
+    private var startsRound: Bool { manager.activity.isAirsoft && !manager.inRound }
+
+    var body: some View {
+        Button {
+            guard !heldLong() else { return }
+            if startsRound { manager.toggleRound() } else { manager.mark(quick, by: "quick") }
+        } label: {
+            label
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .frame(maxWidth: .infinity)
+        }
+        .buttonBorderShape(.capsule)
+        .quickGlassButton(team: count != nil ? Color.red : (startsRound ? Color.green : teamColor))
+        .modifier(PrimaryActionShortcut())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    if !pressing { pressing = true; pressBegan = Date() }
+                }
+                .onEnded { _ in
+                    pressing = false
+                    lastRelease = Date()
+                    count = nil
+                    if !StopCountdown.shared.cancellable { StopCountdown.shared.count = nil }
+                }
+        )
+        .task(id: pressing) {
+            guard pressing else { return }
+            // a short touch is a tap; the count starts after half a second of holding
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            if Task.isCancelled { return }
+            StopCountdown.shared.title = manager.inRound ? "Peli ohi" : "End & save"
+            StopCountdown.shared.cancellable = false
+            for n in stride(from: 5, through: 1, by: -1) {
+                count = n
+                StopCountdown.shared.count = n
+                WKInterfaceDevice.current().play(.click)
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if Task.isCancelled { StopCountdown.shared.count = nil; return }
+            }
+            count = nil
+            StopCountdown.shared.count = nil
+            pressing = false
+            lastRelease = Date()
+            if manager.inRound { manager.toggleRound() } else { manager.end() }
+        }
+        .accessibilityHint(manager.inRound ? "Hold five seconds to end the round" : "Hold five seconds to end and save")
+    }
+
+    @ViewBuilder private var label: some View {
+        if let n = count {
+            Label(manager.inRound ? "Peli ohi in \(n)" : "End & save in \(n)", systemImage: "stop.fill")
+                .monospacedDigit()
+        } else if startsRound {
+            Label("PELI KÄY", systemImage: "play.fill")
+        } else {
+            Label {
+                Text(quick.title)
+            } icon: {
+                Image(systemName: quick.symbol).foregroundStyle(teamColor == nil ? quick.color : Color.primary)
+            }
+        }
+    }
+
+    /// The touch that is ending (or just ended) was a hold, not a tap.
+    private func heldLong() -> Bool {
+        guard let b = pressBegan else { return false }
+        let now = Date()
+        if let r = lastRelease, r >= b { return now.timeIntervalSince(r) < 0.5 && r.timeIntervalSince(b) > 0.7 }
+        return now.timeIntervalSince(b) > 0.7
+    }
+}
+
+// MARK: - Markers and rounds
+
+/// PELI KÄY / PELI OHI: the page's primary action.
+struct RoundToggleButton: View {
+    @EnvironmentObject private var manager: WorkoutManager
+
+    var body: some View {
+        if #available(watchOS 26.0, *) {
+            Button {
+                manager.toggleRound()
+            } label: {
+                label.foregroundStyle(.primary)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 16))
+            .tint(manager.inRound ? Color.red : Color.green)
+        } else {
+            Button {
+                manager.toggleRound()
+            } label: {
+                label
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 10)
+                    .background {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(LinearGradient(colors: manager.inRound ? [.red, .red.opacity(0.6)] : [.green, .green.opacity(0.6)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                    }
+                    .foregroundStyle(.black)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var label: some View {
+        HStack(spacing: 8) {
+            Image(systemName: manager.inRound ? "stop.fill" : "play.fill")
+                .font(.system(size: 18, weight: .bold))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(manager.inRound ? "PELI OHI" : "PELI KÄY")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                Text(manager.inRound ? "End round \(manager.roundNumber)" : "Start round \(manager.roundNumber + 1)" + (manager.team == Team.none ? "" : " · \(manager.team.title)"))
+                    .font(.caption2)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// One marker button: interactive glass on watchOS 26 (the colour is in the icon), a tinted tile before.
+struct MarkerTile: View {
+    let type: MarkerType
+    let count: Int
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: type.symbol)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(type.color)
+                Text(type.title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .glassTile(RoundedRectangle(cornerRadius: 14, style: .continuous), fallback: type.color.opacity(0.2))
+            .overlay(alignment: .topTrailing) {
+                if count > 0 {
+                    Text("\(count)")
+                        .font(.system(size: 11, weight: .heavy)).monospacedDigit()
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 5)
+                        .background { Capsule().fill(type.color) }
+                        .padding(4)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct MarkersPage: View {
+    @EnvironmentObject private var manager: WorkoutManager
+
+    private let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 6) {
+                RoundToggleButton()
+                RoundFollowUp()
+
+                GlassGroup(spacing: 4) {
+                    LazyVGrid(columns: columns, spacing: 6) {
+                        ForEach(MarkerType.allCases) { type in
+                            MarkerTile(type: type, count: manager.markerCounts[type.rawValue] ?? 0) { manager.mark(type) }
+                        }
+                    }
+                }
+
+                if let last = manager.lastMarkerText {
+                    Text(last).font(.caption2).foregroundStyle(.secondary)
+                }
+
+                TeamSwitcher()
+                RoundHistory()
+            }
+        }
+    }
+}
+
+/// (1.10.0) Right after a round button press: Undo (15 s) – and after a round ended, how it went.
+struct RoundFollowUp: View {
+    @EnvironmentObject private var manager: WorkoutManager
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            VStack(spacing: 5) {
+                if let u = manager.roundUndo, ctx.date.timeIntervalSince(u.at) <= 15 {
+                    Button {
+                        manager.undoRound()
+                    } label: {
+                        Label(u.started ? "Undo start" : "Undo end – round goes on", systemImage: "arrow.uturn.backward")
+                            .font(.system(size: 12, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .secondaryGlassButton()
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                }
+                if !manager.inRound, let last = manager.liveRounds.last, last.end != nil {
+                    HStack(spacing: 4) {
+                        Text("R\(last.n)").font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
+                        resultButton(last, "won", "Won", .green)
+                        resultButton(last, "lost", "Lost", .red)
+                        resultButton(last, "draw", "Draw", .gray)
+                    }
+                }
+            }
+        }
+    }
+
+    private func resultButton(_ r: WorkoutManager.LiveRound, _ key: String, _ title: String, _ color: Color) -> some View {
+        Button {
+            manager.setRoundResult(r.n, key)
+        } label: {
+            Text(title)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(r.result == key ? Color.black : color)
+                .frame(maxWidth: .infinity, minHeight: 28)
+                .background { Capsule().fill(r.result == key ? color : color.opacity(0.2)) }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// (1.10.0) Your team right now – tap to change, also in the middle of a recording (the next round is played for it).
+struct TeamSwitcher: View {
+    @EnvironmentObject private var manager: WorkoutManager
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("TEAM").font(.system(size: 10, weight: .heavy)).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                ForEach(Team.allCases) { t in
+                    Button {
+                        manager.setTeam(t)
+                    } label: {
+                        ZStack {
+                            Circle().fill(t == Team.none ? Color.gray.opacity(0.35) : t.color)
+                            if t == Team.none { Image(systemName: "slash.circle").font(.system(size: 13)).foregroundStyle(.white) }
+                            if manager.team == t {
+                                Circle().strokeBorder(.white, lineWidth: 2.5)
+                                if t != Team.none { Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(.black) }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 32)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(t.title)
+                }
+            }
+        }
+        .padding(8)
+        .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
+    }
+}
+
+/// (1.10.0) The rounds so far: time, team, kills / hits, result. Tap one to set how it went.
+struct RoundHistory: View {
+    @EnvironmentObject private var manager: WorkoutManager
+
+    var body: some View {
+        if !manager.liveRounds.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("ROUNDS").font(.system(size: 10, weight: .heavy)).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(score).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit()
+                }
+                ForEach(manager.liveRounds.reversed()) { r in
+                    Button {
+                        guard r.end != nil else { return }
+                        // tap goes round: won → lost → draw → nothing
+                        let next = r.result == nil ? "won" : r.result == "won" ? "lost" : r.result == "lost" ? "draw" : "draw"
+                        manager.setRoundResult(r.n, next)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Circle().fill(r.team == Team.none ? Color.gray : r.team.color).frame(width: 8, height: 8)
+                            Text("R\(r.n)").font(.system(size: 13, weight: .heavy, design: .rounded))
+                            Text(r.end.map { Fmt.duration($0.timeIntervalSince(r.start)) } ?? "now")
+                                .font(.system(size: 12)).monospacedDigit()
+                                .foregroundStyle(r.end == nil ? Color.green : Color.secondary)
+                            Spacer(minLength: 0)
+                            if r.kills + r.hits > 0 {
+                                Text("\(r.kills)K \(r.hits)H").font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(.orange)
+                            }
+                            Text(badge(r.result))
+                                .font(.system(size: 11, weight: .heavy))
+                                .foregroundStyle(.black)
+                                .frame(width: 18, height: 18)
+                                .background { Circle().fill(badgeColor(r.result)) }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(8)
+            .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
+        }
+    }
+
+    private var score: String {
+        let w = manager.liveRounds.filter { $0.result == "won" }.count
+        let l = manager.liveRounds.filter { $0.result == "lost" }.count
+        let d = manager.liveRounds.filter { $0.result == "draw" }.count
+        return w + l + d == 0 ? "" : "W \(w) · L \(l)" + (d > 0 ? " · D \(d)" : "")
+    }
+
+    private func badge(_ r: String?) -> String {
+        switch r { case "won": return "W"; case "lost": return "L"; case "draw": return "="; default: return "·" }
+    }
+
+    private func badgeColor(_ r: String?) -> Color {
+        switch r { case "won": return .green; case "lost": return .red; case "draw": return .gray; default: return Color.white.opacity(0.25) }
+    }
+}
+
+// MARK: - Map
+
+struct MapPage: View {
+    @EnvironmentObject private var manager: WorkoutManager
+    @State private var position: MapCameraPosition = .userLocation(followsHeading: false, fallback: .automatic)
+
+    var body: some View {
+        // not draggable, so swiping still moves between pages
+        Map(position: $position, interactionModes: []) {
+            UserAnnotation()
+            if manager.track.count > 1 {
+                MapPolyline(coordinates: manager.track)
+                    .stroke(ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR) == .gray ? Color.yellow
+                            : ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR),
+                            style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .overlay(alignment: .bottom) {
+            Label(gpsText, systemImage: manager.activity.isIndoor ? "building.2.fill" : "location.fill")
+                .font(.caption2.weight(.semibold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background { Capsule().fill(.ultraThinMaterial) }
+        }
+    }
+
+    private var gpsText: String {
+        if manager.activity.isIndoor { return "Indoor: path from steps" }
+        guard let acc = manager.gpsAccuracy else { return "GPS: searching" }
+        return String(format: "GPS ±%.0f m", acc)
+    }
+}
+
+// MARK: - Sync clock
+
+/// Point the camera at this page for a second. The screen flashes white exactly
+/// at every full second of the watch clock, and shows that second, so the
+/// editor can line the video up with the data to within one frame.
+struct SyncClockPage: View {
+    let isVisible: Bool
+    @EnvironmentObject private var manager: WorkoutManager
+    @Environment(\.isLuminanceReduced) private var dimmed
+
+    private static let clock: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !isVisible || dimmed)) { ctx in
+            let t = ctx.date.timeIntervalSince1970
+            let flash = !dimmed && (t - t.rounded(.down)) < 0.12
+            ZStack {
+                (flash ? Color.white : Color.black).ignoresSafeArea()
+                VStack(spacing: 4) {
+                    Text(Self.clock.string(from: ctx.date))
+                        .font(.system(size: 40, weight: .heavy, design: .monospaced))
+                        .minimumScaleFactor(0.5)
+                        .foregroundStyle(flash ? Color.black : Color.white)
+                    Label("SYNC · flash = new second", systemImage: "camera.viewfinder")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.gray)
+                }
+            }
+        }
+        .onChange(of: isVisible) { _, visible in
+            manager.logSync(open: visible)
+        }
+    }
+}
+
+// MARK: - Controls
+
+struct ControlsPage: View {
+    @EnvironmentObject private var manager: WorkoutManager
+    @State private var confirmEnd = false
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 10) {
+                GlassGroup(spacing: 4) {
+                HStack(spacing: 6) {
+                    RoundControl(title: manager.phase == .paused ? "Resume" : "Pause",
+                                 icon: manager.phase == .paused ? "play.fill" : "pause.fill", color: .yellow) {
+                        if manager.phase == .paused { manager.resume() } else { manager.pause() }
+                    }
+                    RoundControl(title: "End", icon: "xmark", color: .red) {
+                        StopCountdown.shared.run(title: "End & save") { manager.end() }
+                    }
+                    RoundControl(title: "Lock", icon: "drop.fill", color: .cyan) {
+                        WKInterfaceDevice.current().enableWaterLock()
+                    }
+                }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(manager.sessionName).font(.caption.bold()).lineLimit(2)
+                    HStack(spacing: 4) {
+                        StatChip(icon: "location.fill", value: gpsShort, color: .green)
+                        StatChip(icon: "flame.fill", value: "\(Int(manager.activeEnergy)) kcal", color: .orange)
+                    }
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
+            }
+        }
+        .confirmationDialog("End and save this session?", isPresented: $confirmEnd, titleVisibility: .visible) {
+            Button("End & save", role: .destructive) { manager.end() }
+            Button("Keep recording", role: .cancel) {}
+        }
+    }
+
+    private var gpsShort: String {
+        if manager.activity.isIndoor { return "Indoor" }
+        guard let acc = manager.gpsAccuracy else { return "No fix" }
+        return String(format: "±%.0f m", acc)
+    }
+}

@@ -1,0 +1,155 @@
+# Changelog
+
+Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
+project and gets an entry here. The version shows in both apps (watch: start
+screen and Settings; iPhone: top left of the list and Settings).
+
+## 1.13.0 – 2026-11-30
+
+- **Watch start screen redone.** The yellow and orange cards are gone: every activity is a calm, clear glass row on one line, with a small play arrow. The only colour is the round icon – your team's colour when one is chosen, neutral otherwise. “Airsoft indoor” no longer wraps over four lines.
+- **Stopping shows a big countdown.** Holding the big button, or tapping End on the controls page, shows 5 … 0 large over the whole screen. Holding: let go to cancel. End: a Cancel button (it replaces the old “End and save?” question).
+- **The iPhone stops with the watch.** When the recording ends, the iPhone compass recording stops too – by the stop message, the watch's saved state, or the live feed, whichever reaches the phone.
+
+## 1.12.0 – 2026-11-30
+
+- **One button for the whole game** (watch recording page):
+  - After you start Airsoft, the big button is **PELI KÄY** (green) – tap it when the game starts.
+  - In a round it is your quick marker (**Highlight**), as before; double tap works for both.
+  - **Hold it down:** it counts 5 … 0 (a tick each second) and then ends the round – PELI OHI – and is PELI KÄY again. Held between rounds, it ends and saves the recording. Let go before 0 and nothing happens.
+- The heartbeat line in the background is red.
+
+## 1.11.0 – 2026-11-30
+
+- **Watch recording page, glass over a live heartbeat.** Behind everything a heartbeat line now runs across the whole screen at your own heart rate (in the zone's colour, with the last five minutes as a faint wave along the bottom). It pauses when the screen dims and with Reduce Motion.
+- Everything on top is Liquid Glass (watchOS 26): the round pill, the distance and shots capsules, and the quick-marker button.
+- **The quick-marker button:** with no team colour chosen it is clear glass (the marker's icon keeps its colour); with a team it is glass in the team's colour. It is centred now – before it sat to the left and was narrower than the row above.
+- With no team chosen the clock is white instead of yellow.
+- The small heart-rate graph that was under the zone bar is now the wave in the background.
+
+## 1.10.0 – 2026-11-30
+
+- **Watch redesigned around rounds.**
+  - Recording page: in a round, the **round's own time** is the big green clock (game time small beside it), with this round's kills and hits next to the round pill. Between rounds it shows the game time and your score (won–lost).
+  - Round page (was Markers): PELI KÄY / PELI OHI on top; right after a press an **Undo** button for 15 s (a wrong tap no longer leaves a ghost round or cuts one short); after a round ends, **Won / Lost / Draw** buttons; then the marker tiles, the team switcher and the list of rounds.
+  - **Rounds list:** each round's time, team dot, kills / hits and result; tap a round to change its result. Score on top.
+- **Team while recording.** Change team any time on the Round page (or on the start screen before starting) – mixed teams between rounds are now recorded right. Each round remembers the team it was played for; the colours on the watch follow.
+- iPhone: rounds show their team colour and result. `rounds.csv` has new columns: team, result, kills, hits.
+- Log format: `team` lines, and `round` lines with `cancel-start`, `cancel-end`, `result` (FORMAT.md). Older logs read as before.
+
+## 1.9.0 – 2026-11-30
+
+- **Modern look on the iPhone.**
+  - List: your totals (games, hours, distance) as tiles on top; each game has a team-coloured icon tile, stat pills and a thin bar of its time in heart-rate zones.
+  - Game page: a team-coloured header with the three big numbers (time, average heart rate, distance) and the zone bar; all other stats as coloured tiles with icons; rounder zone bars.
+  - Liquid Glass on iOS 26 for the controls: the big “AVM package” export button, the compass Start / Stop button and the message that floats over the list. Bars, sheets and menus are the system's glass. On iOS 17–18 the same buttons are the normal filled ones.
+  - Statistics: gradient bars, smoother lines, rounded numbers.
+- **Watch, second pass:** the route on the map is drawn in your current heart-rate zone colour with round ends; a frosted “Saving…” screen; the summary shows your time in zones as one bar; Settings rows have coloured icons; the Sessions list shows sent / sending with an icon.
+- **The iPhone compass starts with the watch more reliably.** Starting a recording on the watch already started it, but only if the phone got that one message. Now the watch also keeps its “recording now” state for the phone: the compass starts when the phone app next wakes or opens, and whenever live data arrives while it isn't running. For it to start with the phone locked in your pouch and the app closed, location must be allowed **Always** (the compass card has the button).
+- Nothing removed: every number and button that was there is still there.
+
+## 1.8.2 – 2026-11-30
+
+- **Fixed: the iPhone app crashed opening or exporting a game** (“failed to allocate 130 GB of memory” in headingReport). On watches with the 800 Hz motion sensor, the wrist-motion and wrist-shot times were written about 26 years in the future: that sensor counts seconds since 2001, and the app added the watch's boot time to it. A game without an end line then looked 26 years long, and the facing-direction step tried to make a point for every 0.2 s of it.
+- The watch now reads that sensor's time correctly.
+- Games already recorded are repaired when they are opened: their wrist motion and wrist shots are moved back to the start of the recording (AVM Swift then lines the shots up to the sound to the hundredth of a second).
+- A game's end time can no longer be more than 3 days after its start, whatever a log says.
+- Watch: the game timer is in your team colour again (a Swift `.none` mix-up made it always yellow).
+
+## 1.8.1 – 2026-11-30
+
+- **Works with a free Apple developer account again.** 1.7.0's iCloud capability can't be signed by a personal team (“Personal development teams do not support the iCloud capability”), so it is gone. Instead you choose a folder once in Settings › AVM Swift on the Mac › Folder (make “AVM Tracker” in iCloud Drive in the picker); every game's package is saved there, and AVM Swift on the Mac finds it in iCloud Drive › AVM Tracker. Same result, no special permission.
+- If no folder is chosen yet, the list says so when a game arrives.
+
+## 1.8.0 – 2026-11-30
+
+- **Liquid Glass on watchOS 26.** The controls are now Apple's Liquid Glass: the quick-marker button and PELI KÄY / PELI OHI are tinted glass (the one main action of each page), the marker tiles and the Pause / End / Lock circles are glass that reacts to your touch (grouped so they render together), the start buttons are glass (Airsoft and Airsoft indoor in your team colour) and the summary's Done is tinted glass.
+- The numbers, heart-rate line, stat chips and info cards stay solid (Apple's rule: glass is for controls, not content), and the GPS label over the map uses a frosted material.
+- On watchOS 10–11 the app keeps the 1.6 look; nothing was removed. Reduce Transparency, Increase Contrast and Show Borders are handled by the system glass.
+
+## 1.7.0 – 2026-11-30
+
+- **Games go to iCloud Drive by themselves.** When a game arrives from the watch, its package (heart rate, 10 Hz route, GPX, wrist shots, markers, action moments, indoor path, Health-style files) is put in iCloud Drive › AVM Tracker › Sessions. AVM Swift on the Mac picks it up from there – nothing to AirDrop or import from Health.
+- A newer export of the same game (renamed from kuulaportti.fi) replaces the old one in iCloud.
+- Settings › AVM Swift on the Mac: turn it on/off, and **Send all games now** for the games you already have.
+- The iPhone app now has the iCloud Documents capability (container `iCloud.fi.osku.avmtracker`, shown as the “AVM Tracker” folder in iCloud Drive).
+
+## 1.6.0 – 2026-11-30
+
+- **Live view on the iPhone** (heart-line button at the top, or the red “Recording now” banner): what the watch records, as it records it – big heart rate in its zone colour, a heart-rate line of the last 15 minutes with zone lines, low/avg/high, game time, round and round time, wrist shots (round / all), energy, distance, watch GPS accuracy, markers, the route on a satellite map, and the iPhone compass (facing direction and calibration). The screen stays on while it's open.
+- The watch sends this every 2 s while the iPhone app is open and near (the whole last 15 minutes every 15 s and when the app opens). Nothing is sent when the app is closed, so it costs no battery then.
+- **New look on the watch:** the screen glows in your heart-rate zone colour; zone bar with a dot where you are; heart-rate line of the last 5 minutes; round shown as a pill; distance and shots as chips; quick marker as a capsule button. Markers page: big PELI KÄY / PELI OHI button and coloured marker tiles with count badges. Controls: round buttons like the Workout app's. Start screen: big team-coloured Airsoft cards. Summary: big tiles for time, heart rate and distance. Everything that was there before is still there.
+
+## 1.5.0 – 2026-11-30
+
+- **Airsoft indoor** on the watch start screen. Health records it as an indoor workout; GPS takes one rough fix (for the kuulaportti name, up to 250 m accuracy indoors) and then switches off to save battery. Wrist motion runs even if wrist shots are off.
+- The iPhone compass recording follows the watch: indoors it uses the gyro-only frame (steel and wiring in halls bend the compass), so turns stay steady.
+- **Indoor path from steps:** steps × stride (from the pedometer) along the direction you faced; floors from the barometer. Shown on the session page (one colour per floor) and saved as `indoor_path.csv`. Also made for outdoor games with almost no GPS.
+- **Action moments without GPS:** sprints (cadence), pushes (new body-movement measure from the wrist), shot bursts, heart-rate spikes, and quiet spells to cut. Listed on the session page and saved as `actions.csv`; counts in `summary.json`.
+- Wrist motion lines now also carry `act` (body movement, g); `motion.csv` has a `movement_g` column.
+- kuulaportti naming falls back to rough fixes when no good GPS fix exists.
+
+## 1.4.0 – 2026-11-30
+
+- **Statistics page** on the iPhone (chart button at the top of the list): all games or this year / last 90 days, airsoft only or every activity.
+  - Totals: games, time, in-game time, distance, average and max heart rate, rounds, energy, sprints, climb, highlights, wrist shots.
+  - Kills, hits and kills per hit (from the watch markers).
+  - Hours played per month, heart rate per game, time in heart-rate zones over all games.
+  - Records (highest heart rate, longest game, most distance, top speed, most kills…) – tap one to open that game.
+  - Fields: games, time, distance, heart rate and kills/hits per field (from the kuulaportti match).
+- Session summaries now remember the field; they are worked out again once (cache version 2).
+
+## 1.3.0 – 2026-11-30
+
+- **Smoother route on video: 10 points per second.** Apple Watch and iPhone GPS give one fix per second; the exports now fill in between fixes along a smooth curve that follows your speed and direction (cubic Hermite on the smoothed route, exact 0.1 s grid, GPS gaps over 5 s left empty). Tested on a simulated walk: 0.4 m from the true path.
+- New `track_10hz.csv` in the package: position, speed, direction of travel, facing direction and heart rate every 0.1 s; `fix` = 1 marks real GPS fixes.
+- GPX now has 10 route points per second by default (Settings › GPX route points: every GPS fix / 5 / 10 per second).
+- An external Bluetooth GPS receiver paired to the iPhone gives real fixes several times a second; the iPhone compass recording already saves every fix it gets.
+
+## 1.2.0 – 2026-11-30
+
+- **Shortcuts (iPhone):** Export AVM Session (newest or chosen session; package, GPX, Health-style export.zip or raw log – returns the file for AirDrop / Save File), Get Last Game, Find kuulaportti Game, Start iPhone Compass, Stop iPhone Compass. Siri phrases like “Export my last game in AVM Tracker”.
+- **Shortcuts (watch):** Start Airsoft, Add Marker (hit / kill / highlight / note), Start or End Round. Can be put on the Action button (Ultra) or run with Siri.
+- **iPhone widgets:** Last game (small, medium, lock screen) – tap opens the session; iPhone compass (small, lock screen) – shows the running time, tap starts/stops it.
+- **Watch complication / Smart Stack widget:** tap to open AVM Tracker; while recording it shows the game time and the round time.
+- New targets AVMTrackerWidgets and AVMWatchWidgets; App Group `group.fi.osku.avmtracker` shares data between each app and its widgets.
+
+## 1.1.0 – 2026-11-30
+
+- **Sessions are named after the kuulaportti.fi game** you played: when a session arrives from the watch, the iPhone looks up the game at that place (GPS within 2 km of the field) and time (overlapping the game, ±2 h) and names the session, e.g. “Häämäki – Häämäen lauantaipelit”. Cancelled games are skipped.
+- If two games fit, the one you signed up for wins (username in Settings, default uusitalo), and your side and its colour are saved.
+- No game that day: the field's name is used (“Kakskerta – Airsoft 30.11.2026”).
+- Session page: the game, organiser, your side, a link to the game, and “Find the game again”.
+- Works for Health imports too. Without network it tries again when the app next opens.
+- Exports: the name is used for the package and GPX; summary.json has the game (id, link, side); the GPX links to it.
+
+## 1.0.2 – 2026-11-30
+
+- Watch app now installs on the watch: its Info.plist was missing `WKApplication = YES`, the key that marks a single-target watchOS app.
+
+## 1.0.1 – 2026-11-30
+
+- Fixed the iPhone build error in SessionDetailView ("Trailing closure passed to parameter of type 'Binding<MapFeature?>'"): the app's own marker type was named `Marker`, which hid MapKit's `Marker` used for the map pins. It is now `SessionMarker`.
+
+## 1.0.0 – 2026-11-30
+
+First version.
+
+**Apple Watch**
+- Airsoft / Fishing / Walk sessions as a Health workout (keeps the heart-rate sensor in workout mode and the app running with the screen off).
+- Heart rate: every value Health stores, as it arrives, plus a full re-read when the session ends that opens Health's series samples (the individual readings inside them).
+- GPS every second with accuracy, speed and course; barometric height; compass; steps and cadence.
+- Wrist shot detection from recoil (800 Hz on Series 8 / Ultra and newer, 100 Hz on older watches).
+- Markers: Hit, Kill, Highlight, Note; quick button on the main page works with double tap (watchOS 11, Series 9 / Ultra 2 and newer).
+- “PELI KÄY / PELI OHI” round button; rounds also saved as segments in Health.
+- Sync clock page: flashes white on every full second for exact video sync.
+- Map page, screen lock (water lock) against accidental taps.
+- Crash-safe log; a running session is recovered after a crash; unfinished logs are closed and sent.
+- Sends each session to the iPhone automatically; resend from the watch's session list.
+- Starts and stops the iPhone compass recording.
+
+**iPhone**
+- iPhone compass: attitude (gyro + magnetometer) 10 Hz and GPS while playing; starts with the watch; forward direction learned from your walking.
+- Sessions list, details with HR-zone-coloured route on a satellite map, heart-rate chart with rounds and markers, zones, rounds, markers.
+- Import older workouts straight from Health (no full Health export needed).
+- Refresh heart rate from Health for any session.
+- Exports: AVM package (.zip), GPX with heart rate and facing direction, Apple Health style export.zip, raw log. Package is also made automatically when a session arrives (Files › AVM Tracker › Exports).
