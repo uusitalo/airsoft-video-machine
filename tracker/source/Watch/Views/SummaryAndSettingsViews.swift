@@ -51,20 +51,37 @@ struct SummaryView: View {
                     Text(e).font(.caption2).foregroundStyle(.orange)
                 }
 
-                Button("Done") { manager.dismissSummary() }
-                    .primaryGlassButton(.yellow)
-                    .padding(.top, 4)
+                // (1.18.2) full width and centred, with an icon
+                Button { manager.dismissSummary() } label: {
+                    Label("Done", systemImage: "checkmark")
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonBorderShape(.capsule)
+                .primaryGlassButton(.yellow)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 4)
             }
         }
     }
 
     @ViewBuilder private var sendStatus: some View {
         if let id = manager.sessionID {
-            if link.isSent(id) {
-                Label("On iPhone", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-            } else {
-                Label("Sending to iPhone…", systemImage: "iphone.and.arrow.forward").foregroundStyle(.orange)
+            let sent = link.isSent(id)
+            HStack(spacing: 6) {
+                if sent {
+                    Image(systemName: "checkmark.circle.fill")
+                } else {
+                    ProgressView().controlSize(.mini).tint(.orange)
+                }
+                Text(sent ? "On iPhone" : "Sending to iPhone…")
             }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(sent ? Color.green : Color.orange)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background { Capsule().fill((sent ? Color.green : Color.orange).opacity(0.15)) }
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 

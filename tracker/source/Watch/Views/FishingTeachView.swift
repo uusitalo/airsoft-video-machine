@@ -118,7 +118,7 @@ struct FishingTeachView: View {
                         Text(String(format: "Taught: a cast counts from %.2f g", t.castLimit)).font(.caption2.bold())
                         Text(t.note).font(.system(size: 10)).foregroundStyle(.secondary)
                     }
-                    Button("Start") { teacher.start() }
+                    Button { teacher.start() } label: { Text("Start").frame(maxWidth: .infinity) }
                         .primaryGlassButton(.teal)
                         .disabled(!manager.isFishingNow && manager.phase != .idle && manager.phase != .summary)
                     if !manager.isFishingNow {
@@ -126,7 +126,7 @@ struct FishingTeachView: View {
                             .font(.system(size: 10)).foregroundStyle(.orange)
                     }
                     if taught != nil {
-                        Button("Forget the teaching") { WatchSettings.taught = nil; taught = nil }
+                        Button { WatchSettings.taught = nil; taught = nil } label: { Text("Forget the teaching").frame(maxWidth: .infinity) }
                             .secondaryGlassButton()
                     }
                 case .casts:
@@ -145,7 +145,7 @@ struct FishingTeachView: View {
                     Label("No casts felt", systemImage: "xmark.circle.fill").font(.headline).foregroundStyle(.orange)
                     Text("The watch did not feel a clear swing. Try again with real casts, or use the Cast sensitivity setting.")
                         .font(.caption2).foregroundStyle(.secondary)
-                    Button("Try again") { teacher.start() }.primaryGlassButton(.teal)
+                    Button { teacher.start() } label: { Text("Try again").frame(maxWidth: .infinity) }.primaryGlassButton(.teal)
                 }
             }
             .padding(.horizontal, 4)

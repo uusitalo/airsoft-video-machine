@@ -4,6 +4,10 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.18.2 – 2026-12-01
+
+- **Watch summary: the Done button is centred and full width**, with a check mark (it sat to the left, narrower than the cards). “Sending to iPhone…” / “On iPhone” is a centred pill with a small spinner while it sends. The Teach screen's buttons are full width too.
+
 ## 1.18.1 – 2026-12-01
 
 - **Double-tap the screen for a Highlight.** While recording, a double tap anywhere on the recording page (not on a button) adds a Highlight marker – a click on the wrist and a big star for a moment. Works on the airsoft and fishing pages. Switch it off in Settings › Double-tap screen. The finger double-tap gesture (Apple Watch Series 9 / Ultra 2 and newer) and the big button work as before.
