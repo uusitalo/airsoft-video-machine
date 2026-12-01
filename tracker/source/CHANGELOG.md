@@ -4,6 +4,51 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.20.1 – 2026-12-01
+
+- **The top bar on every theme, the original Glass too:** ▶ ROUND 3 · ⏱40 · 2K 1H on the left, the cameras (pulsing red dot, recording time, battery) on the right. In Glass it takes the place of the round chip.
+- **The other themes redone, modern:**
+  - **Tactical** – dark green with a soft glow behind the big round clock, heart rate and distance on rounded cards below.
+  - **Tiles** (was Big numbers) – four big gradient tiles: time, heart rate, distance, shots. Still nothing moving – lightest on the battery.
+  - **Night ring** – a thick glowing gradient ring for heart rate on a dark-red background, time / distance / shots in one capsule under it.
+
+## 1.20.0 – 2026-12-01
+
+- **Themes for the watch's first game page – each with its own layout.** Choose on the watch (Settings › Theme) or on the iPhone (Settings › Watch theme); the two stay in step.
+  - **Glass** – the look so far: Liquid Glass over the live heartbeat line.
+  - **Tactical HUD** – night-vision green head-up display with corner brackets: the clock big in the middle, heart rate, distance and shots in the corners.
+  - **Big numbers** – Workout-app style rows of large numbers. Nothing moves – the lightest on the battery.
+  - **Night ring** – dim red only, for night games: heart rate inside a ring that fills up to your max.
+- **Cameras on the first page:** a small pill at the top right – a pulsing red dot and how long the cameras have been recording, and the camera battery (orange under 20 %). It appears when the iPhone has a camera connected; GoPros now report their recording time too.
+
+## 1.19.3 – 2026-12-01
+
+- **Camera stats.** iPhone › Action cameras now shows, under each connected camera:
+  - DJI (from the status it sends twice a second): resolution, frame rate and stabilisation (e.g. “4K 60 · RockSteady”), video time left on the card, free card space, and a red “Camera is hot” warning. Battery as before.
+  - GoPro (asked every 12 s): battery, video time left, free card space, “too hot” warning and whether it is recording.
+  - Under 10 minutes of card left turns orange.
+- **On the watch:** the Cameras row on the Controls page shows the lowest camera battery and the shortest card time left (orange when low) and a thermometer if a camera is hot.
+
+## 1.19.2 – 2026-12-01
+
+- **DJI cameras: a refused Record / Stop is handled.** The camera answered the record command with “failed (223)”. Now the app checks the camera's own status 0.8 s later: if it is recording (or stopped) as asked, it says so; if not, it presses the camera's record button the way DJI's own remote does, and tells you the result (“recording”, “stopped”, or “camera said no – check it is on the video screen with a card in”). The full reply goes to the Bluetooth log.
+- Record on a DJI camera that is already recording (or Stop on one that is stopped) is no longer sent – the camera refuses those.
+
+## 1.19.1 – 2026-12-01
+
+- **Smoother swiping between the watch's game screens.**
+  - Screens that are off screen stop drawing: the heartbeat line and the once-a-second clock pause until you swipe back (they used to keep running behind the other pages).
+  - The map no longer redraws the whole route every second for every screen: it gets a light copy of the route (at most 500 points) every 5 seconds. The full route is still recorded and saved as before.
+- **The game screens open at once** when you start: no “Starting…” wait – the numbers fill in as the workout starts.
+
+## 1.19.0 – 2026-12-01
+
+- **Shots heard by the watch's microphone.** The microphone is the sensor closest to the gun: it hears the crack of each shot, even from an HPA rifle that hardly kicks the wrist. Nothing is recorded or saved – the sound is only scanned for the sharp start of a shot. Settings › Guns › **Hear shots** (on by default; the watch asks for the microphone once).
+- **Teach a gun** (Settings › Guns › Teach a gun…): name it (HPA, AEG, GBB… or your own), fire about 10 shots and the watch learns how loud it is at your wrist and whether it kicks. With a taught gun an HPA is counted from its sound, a gas blowback from sound + kick, and quieter shots (other players) and bumps without a shot sound are left out. Keep several guns and tick the one you play with.
+- Without a taught gun the wrist kick counts as before and the shot's loudness is added. Loud sounds that weren't your shot are saved as `bang` for the editor.
+- **Round timer** – also with Siri: *“Hey Siri, round timer 40 minutes in AVM Tracker”*, *“Time left in AVM Tracker”*, *“Stop round timer in AVM Tracker”*. If no round is going, GAME ON starts it. The big clock counts down (yellow in the last minute, red over time), the watch buzzes at 5 and 1 minutes left, ticks the last 10 seconds and buzzes three times at zero. Set one from the Controls page with the Digital Crown, or give every round a length in Settings › Round timer.
+- **Action cameras from the watch:** a Cameras row on the Controls page shows the cameras the iPhone has connected, with Record / Stop and a HiLight button. The watch's Highlight marker also puts a HiLight on GoPros (Settings › Highlight → cameras).
+
 ## 1.18.6 – 2026-12-01
 
 - **English round button: GAME ON / GAME OVER** (was PELI KÄY / PELI OHI) – on the watch's big button, the stop countdown, the iPhone's round list, the GPX waypoints and Siri. Siri still also understands “Peli käy”.

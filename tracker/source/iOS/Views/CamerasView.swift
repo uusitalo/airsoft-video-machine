@@ -95,6 +95,13 @@ private struct CameraRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(cam.name).font(.headline).lineLimit(1)
                     Text(statusLine).font(.caption).foregroundStyle(stateColor)
+                    // (1.19.3) what the camera says: resolution, card time / space left, heat
+                    if cam.isReady, !cardLine.isEmpty {
+                        Text(cardLine).font(.caption).foregroundStyle(cardLow ? Color.orange : Color.secondary)
+                    }
+                    if cam.hot {
+                        Label("Camera is hot", systemImage: "thermometer.high").font(.caption.weight(.semibold)).foregroundStyle(.red)
+                    }
                 }
                 Spacer()
                 if let b = cam.battery { Label("\(b)%", systemImage: "battery.75").font(.caption).foregroundStyle(.secondary) }
@@ -127,6 +134,21 @@ private struct CameraRow: View {
                     .font(.footnote)
             }
         }
+    }
+
+    private var cardLine: String {
+        var parts: [String] = []
+        if !cam.video.isEmpty { parts.append(cam.video) }
+        if let s = cam.remainingSeconds, s > 0 { parts.append("\(Self.timeLeft(s)) left") }
+        if let mb = cam.remainingMB, mb > 0 { parts.append(mb >= 1024 ? String(format: "%.1f GB free", Double(mb) / 1024) : "\(mb) MB free") }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Under 10 minutes of video left on the card.
+    private var cardLow: Bool { (cam.remainingSeconds.map { $0 > 0 && $0 < 600 }) ?? false }
+
+    static func timeLeft(_ s: Int) -> String {
+        s >= 3600 ? "\(s / 3600) h \(String(format: "%02d", (s % 3600) / 60)) min" : "\(max(1, s / 60)) min"
     }
 
     private var statusLine: String {

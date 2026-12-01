@@ -10,11 +10,12 @@ struct SessionPagerView: View {
     var body: some View {
         TabView(selection: $page) {
             // (1.14.0) fishing has its own pages: casts and reeling, fish and bites
+            // (1.19.1) every page knows whether it is on screen: hidden ones stop drawing, so swiping stays smooth
             if manager.activity == .fishing {
-                FishingPage().tag(0)
+                FishingPage(isVisible: page == 0).tag(0)
                 FishingMarkersPage().tag(1)
             } else {
-                MetricsPage().tag(0)
+                MetricsPage(isVisible: page == 0).tag(0)
                 MarkersPage().tag(1)
             }
             MapPage().tag(2)
@@ -41,6 +42,7 @@ struct SessionPagerView: View {
 // MARK: - Metrics
 
 struct MetricsPage: View {
+    var isVisible = true
     @EnvironmentObject private var manager: WorkoutManager
     @Environment(\.isLuminanceReduced) private var dimmed
     @AppStorage(WatchSettings.Keys.team) private var team = Team.none.rawValue
@@ -53,23 +55,44 @@ struct MetricsPage: View {
         return t == Team.none ? .white : t.color
     }
 
+    @AppStorage(WatchTheme.key) private var themeRaw = WatchTheme.glass.rawValue
+    private var theme: WatchTheme { WatchTheme(rawValue: themeRaw) ?? .glass }
+
+    /// (1.20.0) Each theme has its own layout; Glass is the original.
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        if theme == .glass {
+            glassLayout
+        } else {
+            TimelineView(.periodic(from: .now, by: isVisible ? 1 : 30)) { ctx in
+                switch theme {
+                case .hud: hudLayout(ctx.date)
+                case .stack: stackLayout(ctx.date)
+                default: nightLayout(ctx.date)
+                }
+            }
+            .doubleTapHighlight()
+        }
+    }
+
+    private var glassLayout: some View {
+        TimelineView(.periodic(from: .now, by: isVisible ? 1 : 30)) { ctx in
             ZStack {
                 // (1.11.0) behind everything: the live heartbeat line, in the zone's colour
                 if !dimmed {
                     WatchLook.backdrop(hrColor)
-                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: LiveFeed.shared.recentHR(300))
+                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: isVisible ? LiveFeed.shared.recentHR(300) : [], active: isVisible)
                         .ignoresSafeArea()
                 }
                 VStack(alignment: .leading, spacing: 4) {
+                    // (1.20.1) the top bar: round, timer, kills/hits – and the cameras
+                    topBar(ctx.date)
                     // in a round the round's own time is the big one; the game time sits beside it
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         if hasTeam { Circle().fill(teamColor).frame(width: 9, height: 9) }
                         Text(manager.inRound ? roundClock(ctx.date) : elapsedText(ctx.date))
                             .font(.system(size: 26, weight: .semibold, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(manager.phase == .paused ? Color.orange : (manager.inRound ? Color.green : teamColor))
+                            .foregroundStyle(manager.phase == .paused ? Color.orange : (manager.inRound ? timerColor(ctx.date) : teamColor))
                         Spacer(minLength: 2)
                         if manager.phase == .paused {
                             Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
@@ -77,19 +100,6 @@ struct MetricsPage: View {
                             Text(elapsedText(ctx.date))
                                 .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
                                 .foregroundStyle(.secondary)
-                        }
-                    }
-                    HStack(spacing: 4) {
-                        Text(roundText(ctx.date))
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(manager.inRound ? Color.green : Color.primary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .glassChip()
-                        if let r = manager.liveRounds.last, manager.inRound, r.kills + r.hits > 0 {
-                            Text("\(r.kills)K \(r.hits)H")
-                                .font(.system(size: 11, weight: .bold)).monospacedDigit()
-                                .foregroundStyle(.orange)
                         }
                     }
 
@@ -158,14 +168,29 @@ struct MetricsPage: View {
     }
 
     private func roundText(_ date: Date) -> String {
-        if manager.inRound { return "● ROUND \(manager.roundNumber)" }
+        if manager.inRound {
+            if manager.timerEnd != nil { return "● ROUND \(manager.roundNumber) · ⏱\(manager.timerMinutes)" }
+            return "● ROUND \(manager.roundNumber)"
+        }
         guard manager.roundNumber > 0 else { return "OFF GAME" }
         let won = manager.liveRounds.filter { $0.result == "won" }.count
         let lost = manager.liveRounds.filter { $0.result == "lost" }.count
         return won + lost > 0 ? "OFF GAME · \(won)–\(lost)" : "OFF GAME · \(manager.roundNumber) PLAYED"
     }
 
+    /// (1.19.0) green while the round runs; with a round timer yellow under a minute, red when time is up.
+    private func timerColor(_ date: Date) -> Color {
+        guard let left = manager.timerLeft(at: date) else { return .green }
+        return left <= 0 ? .red : (left <= 60 ? .yellow : .green)
+    }
+
     private func roundClock(_ date: Date) -> String {
+        // (1.19.0) with a round timer the big clock counts down (and on, as over-time, in red)
+        if let left = manager.timerLeft(at: date) {
+            let s = Int(left.rounded(.up))
+            if dimmed { return s > 0 ? "\(s / 60 + (s % 60 > 0 ? 1 : 0)) min" : "TIME" }
+            return s >= 0 ? Fmt.duration(Double(s)) : "+" + Fmt.duration(Double(-s))
+        }
         guard let start = manager.roundStart else { return "0:00" }
         let d = max(0, date.timeIntervalSince(start))
         if dimmed { return "\(Int(d) / 60) min" }
@@ -518,15 +543,16 @@ struct RoundHistory: View {
 
 /// The recording page while fishing: casts, reeling, fish.
 struct FishingPage: View {
+    var isVisible = true
     @EnvironmentObject private var manager: WorkoutManager
     @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        TimelineView(.periodic(from: .now, by: isVisible ? 1 : 30)) { ctx in
             ZStack {
                 if !dimmed {
                     WatchLook.backdrop(.teal)
-                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: LiveFeed.shared.recentHR(300))
+                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: isVisible ? LiveFeed.shared.recentHR(300) : [], active: isVisible)
                         .ignoresSafeArea()
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -700,8 +726,8 @@ struct MapPage: View {
         // not draggable, so swiping still moves between pages
         Map(position: $position, interactionModes: []) {
             UserAnnotation()
-            if manager.track.count > 1 {
-                MapPolyline(coordinates: manager.track)
+            if manager.mapTrack.count > 1 {
+                MapPolyline(coordinates: manager.mapTrack)
                     .stroke(ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR) == .gray ? Color.yellow
                             : ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR),
                             style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
@@ -767,6 +793,7 @@ struct SyncClockPage: View {
 struct ControlsPage: View {
     @EnvironmentObject private var manager: WorkoutManager
     @State private var confirmEnd = false
+    @State private var showTimer = false
 
     var body: some View {
         ScrollView {
@@ -786,6 +813,23 @@ struct ControlsPage: View {
                 }
                 }
 
+                // (1.19.0) round timer – also "Hey Siri, round timer 40 minutes in AVM Tracker"
+                if manager.activity.isAirsoft {
+                    Button { showTimer = true } label: {
+                        HStack {
+                            Image(systemName: "timer").foregroundStyle(.yellow)
+                            Text(manager.timerEnd == nil ? "Round timer" : "Timer \(manager.timerMinutes) min")
+                            Spacer()
+                            if manager.timerEnd != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                        }
+                        .font(.system(size: 15, weight: .semibold))
+                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .glassTile(RoundedRectangle(cornerRadius: 14, style: .continuous), fallback: Color.white.opacity(0.1))
+                    }
+                    .buttonStyle(.plain)
+                    CameraRow()
+                }
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(manager.sessionName).font(.caption.bold()).lineLimit(2)
                     HStack(spacing: 4) {
@@ -798,6 +842,7 @@ struct ControlsPage: View {
                 .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
             }
         }
+        .sheet(isPresented: $showTimer) { RoundTimerSheet() }
         .confirmationDialog("End and save this session?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End & save", role: .destructive) { manager.end() }
             Button("Keep recording", role: .cancel) {}
@@ -808,5 +853,423 @@ struct ControlsPage: View {
         if manager.activity.isIndoor { return "Indoor" }
         guard let acc = manager.gpsAccuracy else { return "No fix" }
         return String(format: "±%.0f m", acc)
+    }
+}
+
+
+/// (1.19.0) Set the round timer: turn the Digital Crown, then Start. Starting it also starts a round if none is going.
+struct RoundTimerSheet: View {
+    @EnvironmentObject private var manager: WorkoutManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var minutes = Double(max(5, WatchSettings.roundMinutes > 0 ? WatchSettings.roundMinutes : 30))
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("\(Int(minutes))")
+                .font(.system(size: 48, weight: .heavy, design: .rounded)).monospacedDigit()
+                .focusable()
+                .digitalCrownRotation($minutes, from: 1, through: 180, by: 1, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
+            Text("minutes").font(.footnote).foregroundStyle(.secondary)
+            Button {
+                manager.setRoundTimer(minutes: Int(minutes))
+                dismiss()
+            } label: { Label(manager.inRound ? "Start timer" : "GAME ON + timer", systemImage: "timer").frame(maxWidth: .infinity) }
+                .buttonBorderShape(.capsule)
+                .primaryGlassButton(.green)
+            if manager.timerEnd != nil {
+                Button { manager.stopRoundTimer(); dismiss() } label: { Text("Stop timer").frame(maxWidth: .infinity) }
+                    .buttonBorderShape(.capsule)
+                    .secondaryGlassButton()
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+}
+
+
+/// (1.19.0) The action cameras, through the iPhone (its Action cameras screen connects them).
+final class CameraRemote: ObservableObject {
+    /// (1.19.4) one for the whole app: the first page and the Controls page show the same cameras
+    static let shared = CameraRemote()
+
+    @Published var ready = 0
+    @Published var known = 0
+    @Published var recording = false
+    @Published var names: [String] = []
+    @Published var reachable = true
+    @Published var busy = false
+    @Published var battery = -1          // (1.19.3) lowest battery of the cameras, %
+    @Published var left = -1             // shortest video time left, s
+    @Published var hot = false
+    @Published var recordingSince: Date?  // (1.19.4) from the camera's own record time, counted on between asks
+    private var timer: Timer?
+    private var users = 0
+
+    /// A page that shows the cameras came on screen (asks now, then every 5 s – every 20 s while none is connected).
+    func begin() {
+        users += 1
+        refresh()
+        schedule()
+    }
+    func end() {
+        users = max(0, users - 1)
+        if users == 0 { timer?.invalidate(); timer = nil }
+    }
+    private func schedule() {
+        timer?.invalidate()
+        guard users > 0 else { timer = nil; return }
+        timer = Timer.scheduledTimer(withTimeInterval: ready > 0 ? 5 : 20, repeats: false) { [weak self] _ in
+            self?.refresh()
+            self?.schedule()
+        }
+    }
+
+    func refresh() { send("status") }
+
+    func send(_ action: String) {
+        if action != "status" { busy = true }
+        PhoneLink.shared.camera(action) { [weak self] r in
+            guard let self else { return }
+            self.busy = false
+            guard let r else { self.reachable = false; return }
+            self.reachable = true
+            self.ready = r["ready"] as? Int ?? 0
+            self.known = r["known"] as? Int ?? 0
+            self.recording = r["rec"] as? Bool ?? false
+            self.names = r["names"] as? [String] ?? []
+            self.battery = r["bat"] as? Int ?? -1
+            self.left = r["left"] as? Int ?? -1
+            self.hot = r["hot"] as? Bool ?? false
+            if self.recording {
+                if let sec = r["recSec"] as? Int, sec >= 0 {
+                    let since = Date().addingTimeInterval(-Double(sec))
+                    // keep the running clock steady: only move it when the camera's time differs by more than 2 s
+                    if let old = self.recordingSince, abs(old.timeIntervalSince(since)) < 2 {} else { self.recordingSince = since }
+                } else if self.recordingSince == nil {
+                    self.recordingSince = Date()
+                }
+            } else {
+                self.recordingSince = nil
+            }
+            if action == "rec" || action == "stop" { WKInterfaceDevice.current().play(.click) }
+        }
+    }
+}
+
+/// (1.19.4) The cameras at the top of the first page: a pulsing red dot and the time while recording, and the battery.
+struct CameraStatusPill: View {
+    let date: Date
+    var isVisible = true
+    @ObservedObject private var remote = CameraRemote.shared
+    @Environment(\.isLuminanceReduced) private var dimmed
+
+    var body: some View {
+        Group {
+            if remote.ready > 0 {
+                HStack(spacing: 4) {
+                    if remote.recording {
+                        Circle().fill(.red).frame(width: 7, height: 7)
+                            .modifier(PulseIf(on: !dimmed && isVisible))
+                        Text(recText).foregroundStyle(.red)
+                    } else {
+                        Image(systemName: "video.fill").foregroundStyle(.secondary)
+                    }
+                    if remote.battery >= 0 {
+                        Text("\(remote.battery)%").foregroundStyle(remote.battery < 20 ? Color.orange : Color.secondary)
+                    }
+                    if remote.hot { Image(systemName: "thermometer.high").foregroundStyle(.red) }
+                }
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .glassChip()
+            }
+        }
+        .onAppear { CameraRemote.shared.begin() }
+        .onDisappear { CameraRemote.shared.end() }
+    }
+
+    private var recText: String {
+        guard let since = remote.recordingSince else { return "REC" }
+        let s = max(0, Int(date.timeIntervalSince(since)))
+        if dimmed { return "\(s / 60) min" }
+        return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+/// A soft pulse (fades in and out once a second) while `on`.
+struct PulseIf: ViewModifier {
+    let on: Bool
+    @State private var dim = false
+    func body(content: Content) -> some View {
+        content
+            .opacity(on && dim ? 0.25 : 1)
+            .animation(on ? .easeInOut(duration: 0.6).repeatForever(autoreverses: true) : .default, value: dim)
+            .onAppear { dim = on }
+            .onChange(of: on) { _, v in dim = v }
+    }
+}
+
+struct CameraRow: View {
+    @ObservedObject private var remote = CameraRemote.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "camera.fill").foregroundStyle(remote.recording ? .red : .yellow)
+                Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+                if remote.recording { Circle().fill(.red).frame(width: 8, height: 8) }
+            }
+            if !remote.names.isEmpty {
+                Text(remote.names.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            // (1.19.3) battery and card time left
+            if remote.ready > 0 && (remote.battery >= 0 || remote.left > 0) {
+                HStack(spacing: 8) {
+                    if remote.battery >= 0 {
+                        Label("\(remote.battery)%", systemImage: "battery.50percent")
+                            .foregroundStyle(remote.battery < 20 ? Color.orange : Color.secondary)
+                    }
+                    if remote.left > 0 {
+                        Label(remote.left >= 3600 ? "\(remote.left / 3600)h\(String(format: "%02d", (remote.left % 3600) / 60))" : "\(remote.left / 60) min",
+                              systemImage: "sdcard.fill")
+                            .foregroundStyle(remote.left < 600 ? Color.orange : Color.secondary)
+                    }
+                    if remote.hot { Image(systemName: "thermometer.high").foregroundStyle(.red) }
+                }
+                .font(.caption2.weight(.semibold)).monospacedDigit()
+            }
+            if remote.ready > 0 {
+                HStack(spacing: 6) {
+                    Button { remote.send(remote.recording ? "stop" : "rec") } label: {
+                        Label(remote.recording ? "Stop" : "Record", systemImage: remote.recording ? "stop.fill" : "record.circle")
+                            .font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+                    }
+                    .buttonBorderShape(.capsule)
+                    .primaryGlassButton(remote.recording ? .gray : .red)
+                    Button { remote.send("hilight") } label: {
+                        Image(systemName: "star.fill").font(.system(size: 13, weight: .semibold))
+                    }
+                    .buttonBorderShape(.capsule)
+                    .secondaryGlassButton()
+                    .frame(width: 48)
+                }
+                .disabled(remote.busy)
+            } else {
+                Text(remote.reachable ? "Connect them in the iPhone app › Action cameras." : "iPhone not reachable.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
+        .onAppear { remote.begin() }
+        .onDisappear { remote.end() }
+    }
+
+    private var title: String {
+        if !remote.reachable { return "Cameras" }
+        if remote.ready == 0 { return "No cameras" }
+        return remote.recording ? "Recording · \(remote.ready)" : "\(remote.ready) camera\(remote.ready == 1 ? "" : "s") ready"
+    }
+}
+
+
+// MARK: - (1.20.1) Theme layouts for the first page – modern, each its own layout
+
+extension MetricsPage {
+    private func bigClock(_ d: Date) -> String { manager.inRound ? roundClock(d) : elapsedText(d) }
+    private var shotsText: String { manager.inRound ? "\(manager.roundWristShots)/\(manager.wristShots)" : "\(manager.wristShots)" }
+    private var hrText: String { manager.heartRate > 0 ? Fmt.bpm(manager.heartRate) : "--" }
+    private var hrFraction: Double { manager.maxHR > 0 ? min(1, max(0, manager.heartRate / Double(manager.maxHR))) : 0 }
+    private var clockColor: (Date) -> Color { { manager.phase == .paused ? .orange : (manager.inRound ? timerColor($0) : (hasTeam ? teamColor : .white)) } }
+
+    /// (1.20.1) The bar at the top of every theme: ▶ ROUND 3 · ⏱40 · 2K 1H on the left, the cameras on the right.
+    @ViewBuilder func topBar(_ date: Date, tint: Color = .green) -> some View {
+        HStack(spacing: 4) {
+            Text(roundText(date).replacingOccurrences(of: "● ", with: "▶ "))
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .foregroundStyle(manager.inRound ? tint : Color.secondary)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            if let r = manager.liveRounds.last, manager.inRound, r.kills + r.hits > 0 {
+                Text("\(r.kills)K \(r.hits)H")
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.orange)
+            }
+            Spacer(minLength: 2)
+            if isVisible { CameraStatusPill(date: date, isVisible: isVisible) }
+        }
+    }
+
+    /// A rounded glass card (content layer: material, not glass – glass stays on the buttons).
+    private func card<C: View>(_ tint: Color, @ViewBuilder _ c: () -> C) -> some View {
+        c()
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(LinearGradient(colors: [tint.opacity(0.28), tint.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5))
+            }
+    }
+
+    // TACTICAL: green-tinted, the round clock big in a soft glow, heart rate and distance on cards underneath
+    @ViewBuilder func hudLayout(_ date: Date) -> some View {
+        let g = Color(red: 0.42, green: 0.95, blue: 0.45)
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.03, green: 0.16, blue: 0.06), .black], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            RadialGradient(colors: [g.opacity(0.22), .clear], center: .init(x: 0.5, y: 0.38), startRadius: 2, endRadius: 110)
+                .ignoresSafeArea()
+            VStack(spacing: 4) {
+                topBar(date, tint: g)
+                Spacer(minLength: 0)
+                Text(bigClock(date))
+                    .font(.system(size: 42, weight: .bold, design: .rounded)).monospacedDigit()
+                    .minimumScaleFactor(0.6).lineLimit(1)
+                    .foregroundStyle(manager.inRound && timerColor(date) != .green ? timerColor(date) : g)
+                    .shadow(color: g.opacity(0.5), radius: 8)
+                    .contentTransition(.numericText())
+                Text(manager.inRound ? "GAME \(elapsedText(date))" : "GAME TIME")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(g.opacity(0.7))
+                Spacer(minLength: 0)
+                HStack(spacing: 5) {
+                    card(hrColor == .gray ? g : hrColor) {
+                        VStack(alignment: .leading, spacing: -2) {
+                            Label(zoneText.isEmpty ? "HR" : zoneText, systemImage: "heart.fill")
+                                .font(.system(size: 9, weight: .bold)).foregroundStyle(hrColor == .gray ? g : hrColor)
+                            Text(hrText).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+                        }
+                    }
+                    card(g) {
+                        VStack(alignment: .leading, spacing: -2) {
+                            Label(WatchSettings.wristShots ? shotsText : "km", systemImage: WatchSettings.wristShots ? "burst.fill" : "figure.walk")
+                                .font(.system(size: 9, weight: .bold)).foregroundStyle(g)
+                            Text(Fmt.km(manager.healthDistance)).font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit()
+                                .minimumScaleFactor(0.7).lineLimit(1)
+                        }
+                    }
+                }
+                if !dimmed {
+                    MainActionButton(quick: quick, teamColor: hasTeam ? teamColor : nil)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+            }
+            .padding(.horizontal, 6)
+        }
+    }
+
+    // TILES: four big tiles in a grid – time, heart rate, distance, shots. Nothing moves: lightest on the battery.
+    @ViewBuilder func stackLayout(_ date: Date) -> some View {
+        VStack(spacing: 5) {
+            topBar(date)
+            Grid(horizontalSpacing: 5, verticalSpacing: 5) {
+                GridRow {
+                    tile(icon: manager.inRound ? "timer" : "clock.fill", label: manager.inRound ? "ROUND" : "GAME",
+                         value: bigClock(date), color: clockColor(date))
+                    tile(icon: "heart.fill", label: zoneText.isEmpty ? "BPM" : zoneText, value: hrText, color: hrColor == .gray ? .red : hrColor)
+                }
+                GridRow {
+                    tile(icon: manager.activity.isIndoor ? "building.2.fill" : "figure.walk", label: "KM",
+                         value: Fmt.km(manager.healthDistance).replacingOccurrences(of: " km", with: ""), color: .cyan)
+                    if WatchSettings.wristShots {
+                        tile(icon: "burst.fill", label: "SHOTS", value: shotsText, color: .orange)
+                    } else {
+                        tile(icon: "flame.fill", label: "KCAL", value: "\(Int(manager.activeEnergy))", color: .orange)
+                    }
+                }
+            }
+            if !dimmed {
+                MainActionButton(quick: quick, teamColor: hasTeam ? teamColor : nil)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+        }
+        .padding(.horizontal, 5)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.ignoresSafeArea())
+    }
+
+    private func tile(icon: String, label: String, value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 3) {
+                Image(systemName: icon)
+                Text(label).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .font(.system(size: 9, weight: .heavy)).foregroundStyle(color)
+            Spacer(minLength: 0)
+            Text(value)
+                .font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+        }
+        .padding(7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(LinearGradient(colors: [color.opacity(0.32), color.opacity(0.1)], startPoint: .top, endPoint: .bottom))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(color.opacity(0.35), lineWidth: 0.6))
+        }
+    }
+
+    // NIGHT RING: a thick gradient ring that fills up to your max heart rate, dim and red for night games
+    @ViewBuilder func nightLayout(_ date: Date) -> some View {
+        let red = Color(red: 1.0, green: 0.23, blue: 0.19)
+        ZStack {
+            RadialGradient(colors: [Color(red: 0.22, green: 0.02, blue: 0.03), .black], center: .center, startRadius: 5, endRadius: 140)
+                .ignoresSafeArea()
+            VStack(spacing: 3) {
+                topBar(date, tint: red)
+                ZStack {
+                    Circle().stroke(red.opacity(0.16), lineWidth: 11)
+                    Circle().trim(from: 0, to: max(0.01, hrFraction))
+                        .stroke(AngularGradient(colors: [red.opacity(0.45), red, Color(red: 1, green: 0.5, blue: 0.35)],
+                                                center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * max(0.01, hrFraction))),
+                                style: StrokeStyle(lineWidth: 11, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .shadow(color: red.opacity(0.6), radius: 5)
+                        .animation(.easeInOut(duration: 0.6), value: hrFraction)
+                    VStack(spacing: -3) {
+                        Text(hrText).font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+                            .contentTransition(.numericText())
+                        Text(zoneText.isEmpty ? "BPM" : zoneText).font(.system(size: 9, weight: .heavy)).foregroundStyle(red)
+                    }
+                }
+                .frame(width: 96, height: 96)
+                HStack(spacing: 5) {
+                    Label(bigClock(date), systemImage: manager.inRound ? "timer" : "clock")
+                        .foregroundStyle(manager.inRound ? clockColor(date) : .white)
+                    Label(Fmt.km(manager.healthDistance), systemImage: "figure.walk")
+                    if WatchSettings.wristShots { Label(shotsText, systemImage: "burst.fill") }
+                }
+                .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
+                .labelStyle(.titleAndIcon).lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(Capsule().fill(red.opacity(0.14)))
+                Spacer(minLength: 0)
+                if !dimmed {
+                    MainActionButton(quick: quick, teamColor: Color(red: 0.55, green: 0.07, blue: 0.07))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+            }
+            .padding(.horizontal, 6)
+            .foregroundStyle(.white)
+            .opacity(0.92)
+        }
+    }
+}
+
+/// Corner brackets of the Tactical HUD.
+struct HUDFrame: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let l: CGFloat = 16
+        for (x, y, dx, dy) in [(r.minX, r.minY, 1.0, 1.0), (r.maxX, r.minY, -1.0, 1.0), (r.minX, r.maxY, 1.0, -1.0), (r.maxX, r.maxY, -1.0, -1.0)] {
+            p.move(to: CGPoint(x: x + dx * l, y: y))
+            p.addLine(to: CGPoint(x: x, y: y))
+            p.addLine(to: CGPoint(x: x, y: y + dy * l))
+        }
+        return p
     }
 }

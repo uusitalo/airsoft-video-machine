@@ -107,6 +107,7 @@ struct PhoneSettingsView: View {
     @AppStorage(PhoneSettings.Keys.kuulaporttiUser) private var kpUser = "uusitalo"
     @AppStorage(PhoneSettings.Keys.gpxHz) private var gpxHz = 10
     @AppStorage(PhoneSettings.Keys.iCloudDrop) private var iCloudDrop = true
+    @AppStorage(WatchTheme.key) private var watchTheme = WatchTheme.glass.rawValue
     @State private var uploading = false
     @State private var uploadResult: String?
     @State private var pickFolder = false
@@ -176,6 +177,31 @@ struct PhoneSettingsView: View {
                     Text("kuulaportti.fi")
                 } footer: {
                     Text("When a session arrives, the game played where and when you recorded is looked up on kuulaportti.fi, and the session is named after it (e.g. “Häämäki – Häämäen lauantaipelit”). If two games fit, the one you signed up for wins and your side is saved too. No game that day: the field's name is used.")
+                }
+
+                // (1.20.0) the watch's game page look – the watch follows at once (or when it is next in reach)
+                Section {
+                    ForEach(WatchTheme.allCases) { t in
+                        Button {
+                            watchTheme = t.rawValue
+                            WatchLink.shared.sendTheme(t.rawValue)
+                        } label: {
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: t.icon).frame(width: 26)
+                                    .foregroundStyle(t == .night ? Color.red : (t == .hud ? Color.green : (t == .stack ? Color.white : Color.cyan)))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t.title).foregroundStyle(.primary)
+                                    Text(t.blurb).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if watchTheme == t.rawValue { Image(systemName: "checkmark").foregroundStyle(.yellow) }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Watch theme")
+                } footer: {
+                    Text("The look of the watch's first page in a game. Each has its own layout. It can be changed on the watch too (Settings › Theme); the two stay in step.")
                 }
 
                 Section {

@@ -157,6 +157,9 @@ struct WatchSettingsView: View {
     @AppStorage(WatchSettings.Keys.liveHeartbeat) private var liveHeartbeat = true
     @AppStorage(WatchSettings.Keys.liveFeed) private var liveFeed = true
     @AppStorage(WatchSettings.Keys.fastMotion) private var fastMotion = true
+    @AppStorage(WatchSettings.Keys.roundMinutes) private var roundMinutes = 0
+    @AppStorage(WatchSettings.Keys.cameraHighlight) private var cameraHighlight = true
+    @AppStorage(WatchTheme.key) private var theme = WatchTheme.glass.rawValue
 
     var body: some View {
         List {
@@ -165,6 +168,14 @@ struct WatchSettingsView: View {
             } label: {
                 Label { Text("Team") } icon: { Image(systemName: "flag.fill").foregroundStyle((Team(rawValue: team) ?? Team.none).color) }
             }
+
+            // (1.20.0) the look of the first game page – also from the iPhone
+            Picker(selection: $theme) {
+                ForEach(WatchTheme.allCases) { t in Text(t.title).tag(t.rawValue) }
+            } label: {
+                Label { Text("Theme") } icon: { Image(systemName: (WatchTheme(rawValue: theme) ?? .glass).icon).foregroundStyle(.purple) }
+            }
+            .onChange(of: theme) { _, t in PhoneLink.shared.sendTheme(t) }
 
             CompactStepper(title: "Max HR", icon: "heart.fill", color: .red, value: $maxHR, range: 140...220)
 
@@ -193,8 +204,23 @@ struct WatchSettingsView: View {
                 }
             }
 
+            GunSettingsSection()            // (1.19.0) hear shots with the microphone, learned guns
+
+            // (1.19.0) every GAME ON starts a timer of this length
+            Picker(selection: $roundMinutes) {
+                Text("Off").tag(0)
+                ForEach([10, 15, 20, 25, 30, 40, 45, 60, 90], id: \.self) { m in Text("\(m) min").tag(m) }
+            } label: {
+                Label { Text("Round timer") } icon: { Image(systemName: "timer").foregroundStyle(.yellow) }
+            }
+
             Toggle(isOn: $screenDoubleTap) {
                 Label { Text("Double-tap screen") } icon: { Image(systemName: "hand.tap.fill").foregroundStyle(.yellow) }
+            }
+
+            // (1.19.0) Highlight on the watch = HiLight on the GoPro (through the iPhone)
+            Toggle(isOn: $cameraHighlight) {
+                Label { Text("Highlight → cameras") } icon: { Image(systemName: "camera.fill").foregroundStyle(.yellow) }
             }
 
             Picker(selection: $quick) {

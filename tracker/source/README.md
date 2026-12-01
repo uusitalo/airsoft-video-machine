@@ -55,6 +55,28 @@ Start screen: **Airsoft** (team colour from Settings), Fishing, Walk. While reco
 
 Ending saves the workout and route to Health and sends the session to the iPhone. **Settings:** team, max HR, GPS (every second / battery saver), iPhone compass on/off, wrist shot detection and sensitivity, quick-button marker.
 
+## Themes (1.20.0)
+Four looks for the watch's first game page, each with its own layout – Glass, Tactical, Tiles (lightest
+on the battery) and Night ring (dim red for night games). Watch › Settings › Theme, or iPhone › Settings › Watch theme.
+
+![Glass, Tactical, Tiles, Night ring](docs/screenshots/watch-themes.jpg)
+
+## Shots by ear, gun teaching (1.19.0)
+The watch's microphone listens for the crack of your shots (nothing is recorded or saved). Settings › Guns:
+**Hear shots** on, then **Teach a gun…** – name it, fire about 10 shots, and the watch learns how loud it is at
+your wrist and whether it kicks. An HPA is then counted from its sound, a gas blowback from sound + kick, and
+other players' shots and bumps are left out. Keep several guns and tick the one you play with.
+
+## Round timer and Siri (1.19.0)
+*“Hey Siri, round timer 40 minutes in AVM Tracker”* – starts the timer (and GAME ON if no round is going).
+*“Time left in AVM Tracker”*, *“Stop round timer in AVM Tracker”*. The big clock counts down, the watch buzzes at
+5 and 1 minutes left, ticks the last 10 seconds and buzzes three times at zero. Without Siri: Controls › Round timer
+(Digital Crown), or Settings › Round timer gives every round the same length.
+
+## Cameras from the watch (1.19.0)
+Controls › **Cameras** shows the cameras the iPhone has connected: Record / Stop and HiLight from your wrist.
+The Highlight marker also puts a HiLight on GoPros (Settings › Highlight → cameras).
+
 ## On the iPhone
 
 - **iPhone compass** card on top. It starts with the watch. Put the phone **upright in a chest pouch** (screen in or out, either works). Walk normally at the start so it learns its forward direction. If it asks, move the phone in a figure 8 to calibrate the compass.

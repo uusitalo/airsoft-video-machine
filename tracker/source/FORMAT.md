@@ -29,10 +29,13 @@ reads all of this and can be dropped into AVM Swift as is.
 | `reel` | (1.14.0) fishing: a reeling spell | `t` start, `d` seconds, `turns` (about) |
 | `team` | (1.10.0) team changed during the recording | `team` (red / yellow / blue / none) |
 | `rec` | wrist shot (recoil spike) | `g` peak (g above the slow motion level) |
+| `rec` (1.19.0 additions) | a shot with the microphone on | `db` loudness at the wrist (dBFS), `src` kick / mic / both; `g` is missing for a shot only heard (an HPA that hardly kicks) |
+| `bang` (1.19.0) | a loud sound that was not your shot – another player near you, a hit, a door | `db` loudness (dBFS) |
+| `timer` (1.19.0) | round timer | `min` length (0 = stopped), `n` round, `by` button / siri / default; `state` time-up when it reaches zero |
 | `mark` | marker | `type` hit / kill / highlight / note, `by` button / quick (double tap) / health |
 | `round` | “Game on” / “Game over” (Finnish: “Peli käy” / “Peli ohi”) | `state` start / end, `n` round number |
 | `round` (1.10.0 additions) | undo and results | `state` also `cancel-start` (that round never started), `cancel-end` (that round goes on), `result` with `result` won / lost / draw (empty = cleared); `start` carries `team` |
-| `state` | session state | `state` paused / running / recovered / sync-open / sync-close / gps-error, `note` |
+| `state` | session state | `state` paused / running / recovered / sync-open / sync-close / gps-error, (1.19.0) mic-on / mic-failed with `gun`, `mode`, `gunDB`, and kick-not-heard (a kick with no shot sound: a bump), `note` |
 | `stat` | totals every 30 s | `kcal` active energy, `dist` Health distance (m) |
 | `end` | last line | `kcal`, `dist`, `workout` (Health workout UUID), `recovered` true = closed after a crash |
 

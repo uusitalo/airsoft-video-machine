@@ -291,12 +291,13 @@ struct HeartbeatBackdrop: View {
     let bpm: Double
     let color: Color
     let trend: [(t: Double, bpm: Double)]
+    var active = true                    // (1.19.1) false: the page is off screen – no drawing
     @Environment(\.isLuminanceReduced) private var dimmed
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // (1.17.0) Settings › Power › Live heartbeat off: the line stands still (no 24-times-a-second drawing)
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: dimmed || reduceMotion || bpm <= 0 || !WatchSettings.liveHeartbeat)) { ctx in
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !active || dimmed || reduceMotion || bpm <= 0 || !WatchSettings.liveHeartbeat)) { ctx in
             Canvas { g, size in
                 let w = size.width, h = size.height
                 // the trend: a faint area along the bottom

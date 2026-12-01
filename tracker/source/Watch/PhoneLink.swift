@@ -62,6 +62,18 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
+    /// (1.19.0) Action cameras through the iPhone: "status", "rec", "stop", "hilight". reply(nil): the phone did not answer.
+    func camera(_ action: String, reply: (([String: Any]?) -> Void)? = nil) {
+        guard WCSession.isSupported() else { reply?(nil); return }
+        let s = WCSession.default
+        guard s.activationState == .activated, s.isReachable else { reply?(nil); return }
+        s.sendMessage(["cam": action], replyHandler: { r in
+            DispatchQueue.main.async { reply?(r) }
+        }, errorHandler: { _ in
+            DispatchQueue.main.async { reply?(nil) }
+        })
+    }
+
     func isSent(_ id: String) -> Bool { sentIDs.contains(id) }
 
     /// (1.18.5) ids on their way, read from the transfer queue once.
@@ -84,6 +96,24 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         let count = WCSession.isSupported() ? WCSession.default.outstandingFileTransfers.count : 0
         DispatchQueue.main.async { self.pendingTransfers = count }
     }
+
+    // MARK: Theme (1.20.0) – the same choice on the watch and on the iPhone
+
+    /// The watch's Settings changed the theme: tell the iPhone (queued if it is away).
+    func sendTheme(_ raw: String) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(["theme": raw])
+    }
+
+    private func receive(_ m: [String: Any]) {
+        if let t = m["theme"] as? String, WatchTheme(rawValue: t) != nil {
+            DispatchQueue.main.async { UserDefaults.standard.set(t, forKey: WatchTheme.key) }
+        }
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { receive(userInfo) }
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { receive(message) }
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) { receive(applicationContext) }
 
     // MARK: WCSessionDelegate
 

@@ -492,6 +492,7 @@
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "AVM Tracker reads heart rate, energy, distance and workout routes to show them on your airsoft videos.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "AVM Tracker saves your games as workouts with their routes in Health.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "AVM Tracker records your GPS route during a game so it can be drawn on your videos.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AVM Tracker listens for the crack of your shots during a game to count them. Nothing is recorded or saved.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "AVM Tracker uses wrist motion and steps to find shots (recoil), cadence and activity during a game.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "fi.osku.avmtracker";
@@ -524,6 +525,7 @@
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "AVM Tracker reads heart rate, energy, distance and workout routes to show them on your airsoft videos.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "AVM Tracker saves your games as workouts with their routes in Health.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "AVM Tracker records your GPS route during a game so it can be drawn on your videos.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AVM Tracker listens for the crack of your shots during a game to count them. Nothing is recorded or saved.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "AVM Tracker uses wrist motion and steps to find shots (recoil), cadence and activity during a game.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "fi.osku.avmtracker";
@@ -649,7 +651,7 @@
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 40;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -663,7 +665,7 @@
 					"$(inherited)",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = "1.18.6";
+				MARKETING_VERSION = "1.20.1";
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -684,7 +686,7 @@
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 40;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -692,7 +694,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = "1.18.6";
+				MARKETING_VERSION = "1.20.1";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
