@@ -97,6 +97,24 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         DispatchQueue.main.async { self.pendingTransfers = count }
     }
 
+    // MARK: Theme (1.20.0) – the same choice on the watch and on the iPhone
+
+    /// The watch's Settings changed the theme: tell the iPhone (queued if it is away).
+    func sendTheme(_ raw: String) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(["theme": raw])
+    }
+
+    private func receive(_ m: [String: Any]) {
+        if let t = m["theme"] as? String, WatchTheme(rawValue: t) != nil {
+            DispatchQueue.main.async { UserDefaults.standard.set(t, forKey: WatchTheme.key) }
+        }
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { receive(userInfo) }
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { receive(message) }
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) { receive(applicationContext) }
+
     // MARK: WCSessionDelegate
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {

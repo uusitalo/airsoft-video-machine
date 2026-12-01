@@ -66,14 +66,29 @@ final class WatchLink: NSObject, WCSessionDelegate {
                 // (1.19.3) the lowest battery and the shortest video time left among them, and any too hot
                 "bat": ready.compactMap(\.battery).min() ?? -1,
                 "left": ready.compactMap(\.remainingSeconds).filter { $0 > 0 }.min() ?? -1,
-                "hot": ready.contains { $0.hot }]
+                "hot": ready.contains { $0.hot },
+                // (1.19.4) how long the longest-running camera has been recording, s
+                "recSec": ready.filter(\.recording).map(\.recordSeconds).max() ?? -1]
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         handle(userInfo)
     }
 
+    /// (1.20.0) The iPhone's Settings changed the watch theme: send it to the watch (queued if it is away).
+    func sendTheme(_ raw: String) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let s = WCSession.default
+        if s.isReachable { s.sendMessage(["theme": raw], replyHandler: nil) { _ in s.transferUserInfo(["theme": raw]) } }
+        else { s.transferUserInfo(["theme": raw]) }
+    }
+
     private func handle(_ m: [String: Any]) {
+        // (1.20.0) the watch's Settings changed the theme
+        if let t = m["theme"] as? String, WatchTheme(rawValue: t) != nil {
+            DispatchQueue.main.async { UserDefaults.standard.set(t, forKey: WatchTheme.key) }
+            return
+        }
         // (1.6.0) what the watch is recording right now (only while this app is open)
         if let live = m["live"] as? [String: Any] {
             DispatchQueue.main.async {

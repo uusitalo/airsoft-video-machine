@@ -256,8 +256,9 @@ public enum OpenGoPro {
     /// (1.19.3) Query / query response: the camera's status values (battery, card space, heat)
     public static let query = uuid("0076"), queryResponse = uuid("0077")
 
-    /// Status ids: 70 battery %, 54 card space left (kB), 35 video time left (s), 6 too hot, 10 recording.
-    public static let statusQuery: [UInt8] = [5, 0x13, 70, 54, 35, 6, 10]
+    /// Status ids: 70 battery %, 54 card space left (kB), 35 video time left (s), 6 too hot, 10 recording,
+    /// (1.19.4) 13 seconds recorded so far.
+    public static let statusQuery: [UInt8] = [6, 0x13, 70, 54, 35, 6, 10, 13]
 
     /// Joins the packets of one response (general / extended headers, 0x80 continuations).
     /// Returns the message when it is complete.

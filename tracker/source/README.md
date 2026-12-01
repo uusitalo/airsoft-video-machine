@@ -55,6 +55,12 @@ Start screen: **Airsoft** (team colour from Settings), Fishing, Walk. While reco
 
 Ending saves the workout and route to Health and sends the session to the iPhone. **Settings:** team, max HR, GPS (every second / battery saver), iPhone compass on/off, wrist shot detection and sensitivity, quick-button marker.
 
+## Themes (1.20.0)
+Four looks for the watch's first game page, each with its own layout – Glass, Tactical HUD, Big numbers (lightest
+on the battery) and Night ring (dim red for night games). Watch › Settings › Theme, or iPhone › Settings › Watch theme.
+
+![Glass, Tactical HUD, Big numbers, Night ring](docs/screenshots/watch-themes.jpg)
+
 ## Shots by ear, gun teaching (1.19.0)
 The watch's microphone listens for the crack of your shots (nothing is recorded or saved). Settings › Guns:
 **Hear shots** on, then **Teach a gun…** – name it, fire about 10 shots, and the watch learns how loud it is at

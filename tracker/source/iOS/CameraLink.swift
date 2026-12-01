@@ -475,6 +475,7 @@ extension CameraLink: CBCentralManagerDelegate, CBPeripheralDelegate {
                     if let s = v[35] { cam.remainingSeconds = s }
                     if let h = v[6] { cam.hot = h != 0 }
                     if let r = v[10] { cam.recording = r != 0 }
+                    if let s = v[13] { cam.recordSeconds = s }
                 }
                 return
             }

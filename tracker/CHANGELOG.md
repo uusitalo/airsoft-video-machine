@@ -4,6 +4,15 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.20.0 – 2026-12-01
+
+- **Themes for the watch's first game page – each with its own layout.** Choose on the watch (Settings › Theme) or on the iPhone (Settings › Watch theme); the two stay in step.
+  - **Glass** – the look so far: Liquid Glass over the live heartbeat line.
+  - **Tactical HUD** – night-vision green head-up display with corner brackets: the clock big in the middle, heart rate, distance and shots in the corners.
+  - **Big numbers** – Workout-app style rows of large numbers. Nothing moves – the lightest on the battery.
+  - **Night ring** – dim red only, for night games: heart rate inside a ring that fills up to your max.
+- **Cameras on the first page:** a small pill at the top right – a pulsing red dot and how long the cameras have been recording, and the camera battery (orange under 20 %). It appears when the iPhone has a camera connected; GoPros now report their recording time too.
+
 ## 1.19.3 – 2026-12-01
 
 - **Camera stats.** iPhone › Action cameras now shows, under each connected camera:

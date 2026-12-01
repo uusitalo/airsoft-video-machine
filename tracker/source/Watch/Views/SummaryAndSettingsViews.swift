@@ -159,6 +159,7 @@ struct WatchSettingsView: View {
     @AppStorage(WatchSettings.Keys.fastMotion) private var fastMotion = true
     @AppStorage(WatchSettings.Keys.roundMinutes) private var roundMinutes = 0
     @AppStorage(WatchSettings.Keys.cameraHighlight) private var cameraHighlight = true
+    @AppStorage(WatchTheme.key) private var theme = WatchTheme.glass.rawValue
 
     var body: some View {
         List {
@@ -167,6 +168,14 @@ struct WatchSettingsView: View {
             } label: {
                 Label { Text("Team") } icon: { Image(systemName: "flag.fill").foregroundStyle((Team(rawValue: team) ?? Team.none).color) }
             }
+
+            // (1.20.0) the look of the first game page – also from the iPhone
+            Picker(selection: $theme) {
+                ForEach(WatchTheme.allCases) { t in Text(t.title).tag(t.rawValue) }
+            } label: {
+                Label { Text("Theme") } icon: { Image(systemName: (WatchTheme(rawValue: theme) ?? .glass).icon).foregroundStyle(.purple) }
+            }
+            .onChange(of: theme) { _, t in PhoneLink.shared.sendTheme(t) }
 
             CompactStepper(title: "Max HR", icon: "heart.fill", color: .red, value: $maxHR, range: 140...220)
 
