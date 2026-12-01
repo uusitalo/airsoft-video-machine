@@ -137,6 +137,7 @@ struct MetricsPage: View {
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .doubleTapHighlight()
         }
     }
 
@@ -573,6 +574,7 @@ struct FishingPage: View {
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .doubleTapHighlight()
         }
     }
 

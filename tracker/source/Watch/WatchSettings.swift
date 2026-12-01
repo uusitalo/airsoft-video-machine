@@ -10,6 +10,7 @@ enum WatchSettings {
         static let liveFeed = "powerLiveFeed"             // live data to the iPhone app
         static let fastMotion = "powerFastMotion"         // the 800 Hz wrist sensor (else 100 Hz)
         static let batterySaver = "powerBatterySaver"     // everything below at its thriftiest
+        static let screenDoubleTap = "screenDoubleTapHighlight"   // (1.18.1) double-tap the screen = Highlight
         static let wristShots = "wristShots"
         static let shotSensitivity = "shotSensitivity"
         static let rodHand = "fishingRodHand"          // (1.15.0) "left" / "right": the hand that holds the rod
@@ -29,6 +30,7 @@ enum WatchSettings {
             Keys.liveFeed: true,
             Keys.fastMotion: true,
             Keys.batterySaver: false,
+            Keys.screenDoubleTap: true,
             Keys.wristShots: true,
             Keys.rodHand: "right",
             Keys.twoHandCast: true,

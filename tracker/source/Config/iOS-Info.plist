@@ -20,9 +20,12 @@
 		</dict>
 	</array>
 	<!-- iPhone compass + GPS keep recording with the screen off -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>AVM Tracker starts and stops your DJI and GoPro action cameras and sends them your GPS.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>bluetooth-central</string>
 	</array>
 </dict>
 </plist>

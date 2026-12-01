@@ -90,14 +90,18 @@ struct StartView: View {
                     NavigationLink {
                         WatchSessionsView()
                     } label: {
+                        // (1.17.1) how many sessions are on the watch; "sending" only when some are still on their way
                         HStack {
                             Label("Sessions", systemImage: "list.bullet")
-                            if link.pendingTransfers > 0 {
-                                Spacer()
-                                Text("\(link.pendingTransfers)")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 6)
-                                    .background { Capsule().fill(.orange) }
+                            Spacer(minLength: 4)
+                            VStack(alignment: .trailing, spacing: 0) {
+                                Text("\(SessionFiles.all().count)")
+                                    .font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
+                                if link.pendingTransfers > 0 {
+                                    Text("\(link.pendingTransfers) sending")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(.orange)
+                                }
                             }
                         }
                     }
@@ -110,6 +114,15 @@ struct StartView: View {
                 }
             }
             .navigationTitle("AVM Tracker")
+            .toolbar {
+                // (1.17.2) the app's logo in the top bar
+                ToolbarItem(placement: .topBarLeading) {
+                    Image("AppLogo")
+                        .resizable()
+                        .frame(width: 28, height: 28)
+                        .accessibilityHidden(true)
+                }
+            }
         }
     }
 }

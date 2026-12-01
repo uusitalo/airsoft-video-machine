@@ -136,6 +136,7 @@ struct WatchSettingsView: View {
     @AppStorage(WatchSettings.Keys.twoHandCast) private var twoHandCast = true
     @AppStorage(WatchSettings.Keys.castLevel) private var castLevel = 3
     @AppStorage(WatchSettings.Keys.batterySaver) private var batterySaver = false
+    @AppStorage(WatchSettings.Keys.screenDoubleTap) private var screenDoubleTap = true
     @AppStorage(WatchSettings.Keys.liveHeartbeat) private var liveHeartbeat = true
     @AppStorage(WatchSettings.Keys.liveFeed) private var liveFeed = true
     @AppStorage(WatchSettings.Keys.fastMotion) private var fastMotion = true
@@ -162,7 +163,7 @@ struct WatchSettingsView: View {
             }
 
             Toggle(isOn: $wristShots) {
-                Label { Text("Wrist shot detection") } icon: { Image(systemName: "burst.fill").foregroundStyle(.orange) }
+                Label { Text("Wrist shots") } icon: { Image(systemName: "burst.fill").foregroundStyle(.orange) }
             }
 
             if wristShots {
@@ -171,14 +172,18 @@ struct WatchSettingsView: View {
                     Text("Normal").tag(1)
                     Text("High").tag(2)
                 } label: {
-                    Label { Text("Shot sensitivity") } icon: { Image(systemName: "dial.medium.fill").foregroundStyle(.orange) }
+                    Label { Text("Shot sens.") } icon: { Image(systemName: "dial.medium.fill").foregroundStyle(.orange) }
                 }
+            }
+
+            Toggle(isOn: $screenDoubleTap) {
+                Label { Text("Double-tap screen") } icon: { Image(systemName: "hand.tap.fill").foregroundStyle(.yellow) }
             }
 
             Picker(selection: $quick) {
                 ForEach(MarkerType.list(for: .airsoft)) { t in Text(t.title).tag(t.rawValue) }
             } label: {
-                Label { Text("Quick button / double tap") } icon: { Image(systemName: "star.fill").foregroundStyle(.yellow) }
+                Label { Text("Quick button") } icon: { Image(systemName: "star.fill").foregroundStyle(.yellow) }
             }
 
             // (1.17.0) what uses the battery
@@ -188,13 +193,13 @@ struct WatchSettingsView: View {
                 }
                 if !batterySaver {
                     Toggle(isOn: $liveHeartbeat) {
-                        Label { Text("Live heartbeat line") } icon: { Image(systemName: "waveform.path.ecg").foregroundStyle(.red) }
+                        Label { Text("Heartbeat line") } icon: { Image(systemName: "waveform.path.ecg").foregroundStyle(.red) }
                     }
                     Toggle(isOn: $liveFeed) {
-                        Label { Text("Live view on iPhone") } icon: { Image(systemName: "iphone.radiowaves.left.and.right").foregroundStyle(.blue) }
+                        Label { Text("Live to iPhone") } icon: { Image(systemName: "iphone.radiowaves.left.and.right").foregroundStyle(.blue) }
                     }
                     Toggle(isOn: $fastMotion) {
-                        Label { Text("Fast wrist sensor") } icon: { Image(systemName: "bolt.fill").foregroundStyle(.orange) }
+                        Label { Text("Fast sensor") } icon: { Image(systemName: "bolt.fill").foregroundStyle(.orange) }
                     }
                 }
                 Text(batterySaver
@@ -240,6 +245,7 @@ struct WatchSettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .dynamicTypeSize(...DynamicTypeSize.large)          // (1.17.1) the rows fit with large text sizes too
     }
 }
 
@@ -295,6 +301,7 @@ struct WatchSessionsView: View {
             }
         }
         .navigationTitle("Sessions")
+        .dynamicTypeSize(...DynamicTypeSize.large)          // (1.17.1) readable with large text sizes too
         .onAppear(perform: reload)
     }
 

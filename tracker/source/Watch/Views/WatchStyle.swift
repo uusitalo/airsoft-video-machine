@@ -411,3 +411,37 @@ struct StopCountdownOverlay: View {
         }
     }
 }
+
+// MARK: - (1.18.1) double-tap the screen = Highlight
+
+/// A double tap anywhere on the recording page (not on a button) adds a Highlight marker, with a big star for a moment.
+struct DoubleTapHighlight: ViewModifier {
+    @EnvironmentObject private var manager: WorkoutManager
+    @AppStorage(WatchSettings.Keys.screenDoubleTap) private var on = true
+    @State private var flash = false
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) {
+                guard on, manager.phase == .running || manager.phase == .paused else { return }
+                manager.mark(.highlight, by: "screen-double-tap")
+                withAnimation(.easeOut(duration: 0.15)) { flash = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { withAnimation(.easeIn(duration: 0.3)) { flash = false } }
+            }
+            .overlay {
+                if flash {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 64, weight: .bold))
+                        .foregroundStyle(.yellow)
+                        .shadow(color: .black.opacity(0.6), radius: 6)
+                        .transition(.scale.combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
+extension View {
+    func doubleTapHighlight() -> some View { modifier(DoubleTapHighlight()) }
+}

@@ -24,6 +24,11 @@ struct SessionListView: View {
                 }
                 Section {
                     PhoneCompassCard()
+                    NavigationLink {
+                        CamerasView()
+                    } label: {
+                        Label("Action cameras", systemImage: "camera.on.rectangle")
+                    }
                 }
                 if store.items.isEmpty && !store.isLoading {
                     ContentUnavailableView {
@@ -45,6 +50,19 @@ struct SessionListView: View {
                 }
             }
             .navigationTitle("AVM Tracker")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                // (1.17.2) the app's logo next to its name
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 8) {
+                        Image("AppLogo")
+                            .resizable()
+                            .frame(width: 28, height: 28)
+                            .accessibilityHidden(true)
+                        Text("AVM Tracker").font(.headline)
+                    }
+                }
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .session(let id):

@@ -151,6 +151,7 @@ struct FishingTeachView: View {
             .padding(.horizontal, 4)
         }
         .navigationTitle("Teach")
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .onDisappear { teacher.stop(); taught = WatchSettings.taught }
     }
 
