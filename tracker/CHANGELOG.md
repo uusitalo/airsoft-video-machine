@@ -4,6 +4,13 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.19.1 – 2026-12-01
+
+- **Smoother swiping between the watch's game screens.**
+  - Screens that are off screen stop drawing: the heartbeat line and the once-a-second clock pause until you swipe back (they used to keep running behind the other pages).
+  - The map no longer redraws the whole route every second for every screen: it gets a light copy of the route (at most 500 points) every 5 seconds. The full route is still recorded and saved as before.
+- **The game screens open at once** when you start: no “Starting…” wait – the numbers fill in as the workout starts.
+
 ## 1.19.0 – 2026-12-01
 
 - **Shots heard by the watch's microphone.** The microphone is the sensor closest to the gun: it hears the crack of each shot, even from an HPA rifle that hardly kicks the wrist. Nothing is recorded or saved – the sound is only scanned for the sharp start of a shot. Settings › Guns › **Hear shots** (on by default; the watch asks for the microphone once).

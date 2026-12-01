@@ -10,11 +10,12 @@ struct SessionPagerView: View {
     var body: some View {
         TabView(selection: $page) {
             // (1.14.0) fishing has its own pages: casts and reeling, fish and bites
+            // (1.19.1) every page knows whether it is on screen: hidden ones stop drawing, so swiping stays smooth
             if manager.activity == .fishing {
-                FishingPage().tag(0)
+                FishingPage(isVisible: page == 0).tag(0)
                 FishingMarkersPage().tag(1)
             } else {
-                MetricsPage().tag(0)
+                MetricsPage(isVisible: page == 0).tag(0)
                 MarkersPage().tag(1)
             }
             MapPage().tag(2)
@@ -41,6 +42,7 @@ struct SessionPagerView: View {
 // MARK: - Metrics
 
 struct MetricsPage: View {
+    var isVisible = true
     @EnvironmentObject private var manager: WorkoutManager
     @Environment(\.isLuminanceReduced) private var dimmed
     @AppStorage(WatchSettings.Keys.team) private var team = Team.none.rawValue
@@ -54,12 +56,12 @@ struct MetricsPage: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        TimelineView(.periodic(from: .now, by: isVisible ? 1 : 30)) { ctx in
             ZStack {
                 // (1.11.0) behind everything: the live heartbeat line, in the zone's colour
                 if !dimmed {
                     WatchLook.backdrop(hrColor)
-                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: LiveFeed.shared.recentHR(300))
+                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: isVisible ? LiveFeed.shared.recentHR(300) : [], active: isVisible)
                         .ignoresSafeArea()
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -533,15 +535,16 @@ struct RoundHistory: View {
 
 /// The recording page while fishing: casts, reeling, fish.
 struct FishingPage: View {
+    var isVisible = true
     @EnvironmentObject private var manager: WorkoutManager
     @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        TimelineView(.periodic(from: .now, by: isVisible ? 1 : 30)) { ctx in
             ZStack {
                 if !dimmed {
                     WatchLook.backdrop(.teal)
-                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: LiveFeed.shared.recentHR(300))
+                    HeartbeatBackdrop(bpm: manager.heartRate, color: .red, trend: isVisible ? LiveFeed.shared.recentHR(300) : [], active: isVisible)
                         .ignoresSafeArea()
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -715,8 +718,8 @@ struct MapPage: View {
         // not draggable, so swiping still moves between pages
         Map(position: $position, interactionModes: []) {
             UserAnnotation()
-            if manager.track.count > 1 {
-                MapPolyline(coordinates: manager.track)
+            if manager.mapTrack.count > 1 {
+                MapPolyline(coordinates: manager.mapTrack)
                     .stroke(ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR) == .gray ? Color.yellow
                             : ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR),
                             style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))

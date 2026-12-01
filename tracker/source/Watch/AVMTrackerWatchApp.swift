@@ -40,9 +40,8 @@ struct WatchRootView: View {
             switch manager.phase {
             case .idle:
                 StartView()
-            case .starting:
-                ProgressView("Starting…")
-            case .running, .paused, .ending:
+            case .starting, .running, .paused, .ending:
+                // (1.19.1) the game screens open at once; the numbers fill in as the workout starts
                 SessionPagerView()
             case .summary:
                 SummaryView()

@@ -26,7 +26,11 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var healthDistance: Double = 0
     @Published private(set) var gpsAccuracy: Double?
     @Published private(set) var lastFixDate: Date?
-    @Published private(set) var track: [CLLocationCoordinate2D] = []
+    // (1.19.1) the full route is not published (it changed every second and redrew every page);
+    // the map gets a light copy (≤ 500 points) every 5 s instead
+    private(set) var track: [CLLocationCoordinate2D] = []
+    @Published private(set) var mapTrack: [CLLocationCoordinate2D] = []
+    private var mapTrackAt = Date.distantPast
     @Published private(set) var inRound = false
     @Published private(set) var roundNumber = 0
     @Published private(set) var roundStart: Date?
@@ -267,6 +271,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         gpsAccuracy = nil
         lastFixDate = nil
         track = []
+        mapTrack = []
+        mapTrackAt = .distantPast
         lastTrackFix = nil
         inRound = false
         roundNumber = 0
@@ -804,6 +810,15 @@ final class WorkoutManager: NSObject, ObservableObject {
             var thinned: [CLLocationCoordinate2D] = []
             for (i, c) in track.enumerated() where i >= half || i % 2 == 0 { thinned.append(c) }
             track = thinned
+        }
+        if Date().timeIntervalSince(mapTrackAt) >= 5 || mapTrack.count < 2 {
+            mapTrackAt = Date()
+            let step = max(1, track.count / 500)
+            var light: [CLLocationCoordinate2D] = []
+            light.reserveCapacity(track.count / step + 1)
+            for i in stride(from: 0, to: track.count, by: step) { light.append(track[i]) }
+            if let lastC = track.last, step > 1 { light.append(lastC) }
+            mapTrack = light
         }
     }
 
