@@ -15,5 +15,8 @@
 	<array>
 		<string>location</string>
 	</array>
+	<!-- (1.20.4) only standard HTTPS: no export-compliance question on every TestFlight upload -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

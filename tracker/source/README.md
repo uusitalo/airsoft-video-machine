@@ -34,6 +34,9 @@ games, for the Automatic Airsoft Video Machine HUD.
 | **To install** | A Mac with **Xcode 26** and a free Apple account (the app is not in the App Store). With a free account it must be reinstalled from Xcode every 7 days. |
 | **Video editor** | AVM Swift 1.7.146 or newer (Mac, Apple silicon, macOS 14+), or AVM Windows / Linux 1.7.146 or newer. |
 
+## Share with friends (TestFlight)
+With a paid Apple Developer membership: see **[TESTFLIGHT.md](TESTFLIGHT.md)** – double-click *Prepare for TestFlight.command*, archive, upload, send your friends the public link.
+
 ## Build and install (Xcode 26, Mac)
 
 1. Open `AVMTracker.xcodeproj`.

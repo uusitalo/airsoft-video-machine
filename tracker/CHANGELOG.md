@@ -4,6 +4,13 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.20.4 – 2026-12-01
+
+- **Ready for TestFlight** (sharing the app with friends). See **TESTFLIGHT.md**: the once-only steps, every text to paste into App Store Connect (description, review notes for Apple, privacy policy link), each-version steps and a message for your friends.
+- **Prepare for TestFlight.command** – double-click, type your paid team's Team ID (and a new bundle ID only if Xcode asks). Kept in `Config/Signing.txt` and put back after every update.
+- Privacy manifests (`PrivacyInfo.xcprivacy`) in the app, the watch app and both widgets, as Apple requires for uploads; no export-compliance question on each upload (`ITSAppUsesNonExemptEncryption = NO`).
+- Privacy policy: `PRIVACY.md`, also on the GitHub page (`tracker/PRIVACY.md`, `tracker/privacy.html`).
+
 ## 1.20.3 – 2026-12-01
 
 - The top bar shows just the round and its timer (▶ ROUND 3 · ⏱40); the kills / hits count (2K 1H) is no longer there – the counts are on the Markers page's Kill and Hit tiles.
