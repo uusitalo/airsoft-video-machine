@@ -38,6 +38,33 @@ final class WatchLink: NSObject, WCSessionDelegate {
         handle(message)
     }
 
+    /// (1.19.0) The watch's Cameras row: status, record / stop, HiLight. The reply is the cameras' state.
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        guard let action = message["cam"] as? String else { handle(message); replyHandler([:]); return }
+        DispatchQueue.main.async {
+            let link = CameraLink.shared
+            link.start()                       // (woken in the background: Bluetooth up, remembered cameras reconnect)
+            switch action {
+            case "rec": link.recordAll(start: true)
+            case "stop": link.recordAll(start: false)
+            case "hilight": link.hilightAll()
+            default: break
+            }
+            replyHandler(Self.cameraStatus(optimisticRecording: action == "rec" ? true : (action == "stop" ? false : nil)))
+        }
+    }
+
+    /// What the watch shows: how many cameras are connected and whether any is recording.
+    static func cameraStatus(optimisticRecording: Bool? = nil) -> [String: Any] {
+        let link = CameraLink.shared
+        let ready = link.cameras.filter(\.isReady)
+        return ["ready": ready.count,
+                "known": link.cameras.count,
+                "rec": optimisticRecording ?? ready.contains { $0.recording },
+                "names": ready.map(\.name),
+                "bt": link.bluetooth]
+    }
+
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         handle(userInfo)
     }

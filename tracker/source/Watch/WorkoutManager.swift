@@ -40,6 +40,11 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var liveRounds: [LiveRound] = []
     @Published private(set) var team: Team = .none
     @Published private(set) var roundUndo: RoundUndo?
+    // (1.19.0) round timer ("Hey Siri, round timer 40 minutes in AVM Tracker")
+    @Published private(set) var timerEnd: Date?
+    @Published private(set) var timerMinutes = 0
+    private var timerTick: Timer?
+    private var timerAlerted: Set<Int> = []
     /// (1.17.0) Battery at the start of the recording and now (0…1; nil when the watch does not tell).
     @Published private(set) var batteryStart: Double?
     @Published private(set) var batteryNow: Double?
@@ -282,6 +287,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         reelingSince = nil
         summary = nil
         lastStatLog = Date()
+        clearTimer()
     }
 
     private func sensorOptions() -> SensorHub.Options {
@@ -293,7 +299,9 @@ final class WorkoutManager: NSObject, ObservableObject {
                           watchOnRodHand: Self.watchOnRodHand,
                           twoHandCast: WatchSettings.twoHandCast,
                           castLevel: WatchSettings.castLevel,
-                          taught: WatchSettings.taught)
+                          taught: WatchSettings.taught,
+                          micShots: WatchSettings.micShots,
+                          gun: WatchSettings.activeGun)
     }
 
     // MARK: Live controls
@@ -316,14 +324,75 @@ final class WorkoutManager: NSObject, ObservableObject {
             if type == .hit { liveRounds[i].hits += 1 }
         }
         lastMarkerText = "\(type.title) · \(Self.clock.string(from: now))"
+        // (1.19.0) a Highlight also marks the action cameras (GoPro HiLight), through the iPhone
+        if type == .highlight && WatchSettings.cameraHighlight { PhoneLink.shared.camera("hilight") }
         WKInterfaceDevice.current().play(type == .hit ? .failure : .click)
         let event = HKWorkoutEvent(type: .marker, dateInterval: DateInterval(start: now, duration: 0),
                                    metadata: ["AVMMarker": type.rawValue])
         builder?.addWorkoutEvents([event]) { _, _ in }
     }
 
+    // MARK: Round timer (1.19.0)
+
+    /// Seconds left on the round timer (negative: over time); nil when no timer runs.
+    func timerLeft(at date: Date = Date()) -> TimeInterval? { timerEnd.map { $0.timeIntervalSince(date) } }
+
+    /// Starts a round timer of `minutes`. If no round is going, GAME ON starts one too.
+    func setRoundTimer(minutes: Int, by: String = "button") {
+        guard phase == .running || phase == .paused, minutes > 0 else { return }
+        if !inRound { toggleRound(timer: false) }
+        let now = Date()
+        timerMinutes = minutes
+        timerEnd = now.addingTimeInterval(Double(minutes) * 60)
+        timerAlerted = []
+        writer?.write(JSONLine("timer", t: now.timeIntervalSince1970).int("min", minutes).int("n", roundNumber).str("by", by))
+        startTimerTick()
+        WKInterfaceDevice.current().play(.start)
+    }
+
+    func stopRoundTimer(by: String = "button") {
+        guard timerEnd != nil else { return }
+        writer?.write(JSONLine("timer", t: Date().timeIntervalSince1970).int("min", 0).int("n", roundNumber).str("by", by))
+        clearTimer()
+    }
+
+    private func clearTimer() {
+        timerEnd = nil
+        timerMinutes = 0
+        timerTick?.invalidate()
+        timerTick = nil
+    }
+
+    private func startTimerTick() {
+        timerTick?.invalidate()
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.timerStep() }
+        RunLoop.main.add(t, forMode: .common)
+        timerTick = t
+    }
+
+    /// Buzzes at 5 min and 1 min left, every second of the last 10, and three long ones at zero.
+    private func timerStep() {
+        guard let left = timerLeft() else { return }
+        let s = Int(left.rounded(.up))
+        func once(_ key: Int, _ f: () -> Void) { if !timerAlerted.contains(key) { timerAlerted.insert(key); f() } }
+        let dev = WKInterfaceDevice.current()
+        if s == 300 && timerMinutes > 5 { once(300) { dev.play(.notification) } }
+        if s == 60 && timerMinutes > 1 { once(60) { dev.play(.notification); DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { dev.play(.notification) } } }
+        if s <= 10 && s >= 1 { once(s) { dev.play(.click) } }
+        if s <= 0 {
+            once(0) {
+                writer?.write(JSONLine("timer", t: Date().timeIntervalSince1970).str("state", "time-up").int("n", roundNumber))
+                for i in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.9) { dev.play(.stop) } }
+            }
+            // the timer stays on screen as over-time until GAME OVER; the tick is no longer needed
+            if s < -2 { timerTick?.invalidate(); timerTick = nil }
+        }
+    }
+
+    func toggleRound() { toggleRound(timer: true) }
+
     /// "Game on" / "Game over" (Finnish: "Peli käy" / "Peli ohi").
-    func toggleRound() {
+    private func toggleRound(timer: Bool) {
         sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard phase == .running || phase == .paused else { return }
         let now = Date()
@@ -341,6 +410,7 @@ final class WorkoutManager: NSObject, ObservableObject {
             roundUndo = RoundUndo(started: false, n: roundNumber, at: now)
             WidgetBridge.update { $0.inRound = false; $0.roundStart = nil }
             WKInterfaceDevice.current().play(.stop)
+            clearTimer()             // (1.19.0) the round's timer ends with it
         } else {
             roundNumber += 1
             roundStart = now
@@ -353,6 +423,8 @@ final class WorkoutManager: NSObject, ObservableObject {
             let n = roundNumber
             WidgetBridge.update { $0.inRound = true; $0.roundNumber = n; $0.roundStart = now.timeIntervalSince1970 }
             WKInterfaceDevice.current().play(.start)
+            // (1.19.0) Settings › Round length: every round gets its timer
+            if timer, WatchSettings.roundMinutes > 0 { setRoundTimer(minutes: WatchSettings.roundMinutes, by: "default") }
         }
     }
 
@@ -387,6 +459,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         guard let u = roundUndo, phase == .running || phase == .paused, Date().timeIntervalSince(u.at) <= 15 else { roundUndo = nil; return }
         let now = Date().timeIntervalSince1970
         if u.started, inRound, roundNumber == u.n {
+            clearTimer()             // (1.19.0) an undone round takes its timer with it
             writer?.write(JSONLine("round", t: now).str("state", "cancel-start").int("n", u.n))
             if liveRounds.last?.n == u.n { liveRounds.removeLast() }
             roundNumber = max(0, u.n - 1)
@@ -650,6 +723,11 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     /// Closes logs left open by a dead session and (re)sends anything the
     /// iPhone hasn't confirmed yet.
+    /// (1.19.0) The app is on screen again: the microphone can start again if Siri or a call stopped it.
+    func screenCameBack() {
+        if phase == .running || phase == .paused { sensors.resumeMic() }
+    }
+
     func launchHousekeeping() {
         guard !housekeepingDone else { return }
         housekeepingDone = true

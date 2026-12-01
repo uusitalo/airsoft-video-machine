@@ -62,6 +62,18 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
+    /// (1.19.0) Action cameras through the iPhone: "status", "rec", "stop", "hilight". reply(nil): the phone did not answer.
+    func camera(_ action: String, reply: (([String: Any]?) -> Void)? = nil) {
+        guard WCSession.isSupported() else { reply?(nil); return }
+        let s = WCSession.default
+        guard s.activationState == .activated, s.isReachable else { reply?(nil); return }
+        s.sendMessage(["cam": action], replyHandler: { r in
+            DispatchQueue.main.async { reply?(r) }
+        }, errorHandler: { _ in
+            DispatchQueue.main.async { reply?(nil) }
+        })
+    }
+
     func isSent(_ id: String) -> Bool { sentIDs.contains(id) }
 
     /// (1.18.5) ids on their way, read from the transfer queue once.

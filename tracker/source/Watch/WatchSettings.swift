@@ -19,6 +19,11 @@ enum WatchSettings {
         static let doubleTap = "doubleTapAction"    // MarkerType raw value
         static let activeSession = "activeSessionID"
         static let phoneCompass = "usePhoneCompass"
+        static let micShots = "micShots"               // (1.19.0) hear shots with the microphone
+        static let guns = "gunProfiles"                // (1.19.0) [GunProfile] as JSON
+        static let activeGun = "activeGunID"
+        static let roundMinutes = "roundTimerMinutes"  // (1.19.0) 0 = no timer when GAME ON starts a round
+        static let cameraHighlight = "cameraHighlight" // (1.19.0) Highlight also marks the action cameras
     }
 
     static func registerDefaults() {
@@ -38,6 +43,9 @@ enum WatchSettings {
             Keys.shotSensitivity: 1,
             Keys.doubleTap: MarkerType.highlight.rawValue,
             Keys.phoneCompass: true,
+            Keys.micShots: true,
+            Keys.roundMinutes: 0,
+            Keys.cameraHighlight: true,
         ])
     }
 
@@ -61,6 +69,18 @@ enum WatchSettings {
     static var twoHandCast: Bool { UserDefaults.standard.bool(forKey: Keys.twoHandCast) }
     static var wristShots: Bool { UserDefaults.standard.bool(forKey: Keys.wristShots) }
     static var shotSensitivity: Int { UserDefaults.standard.integer(forKey: Keys.shotSensitivity) }
+    static var micShots: Bool { UserDefaults.standard.bool(forKey: Keys.micShots) }
+    static var roundMinutes: Int { max(0, UserDefaults.standard.integer(forKey: Keys.roundMinutes)) }
+    static var cameraHighlight: Bool { UserDefaults.standard.bool(forKey: Keys.cameraHighlight) }
+    /// (1.19.0) The guns the watch learned, newest last.
+    static var guns: [GunProfile] {
+        get { UserDefaults.standard.data(forKey: Keys.guns).flatMap { try? JSONDecoder().decode([GunProfile].self, from: $0) } ?? [] }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Keys.guns) }
+    }
+    static var activeGun: GunProfile? {
+        let id = UserDefaults.standard.string(forKey: Keys.activeGun)
+        return guns.first { $0.id == id }
+    }
     static var phoneCompass: Bool { UserDefaults.standard.bool(forKey: Keys.phoneCompass) }
     static var doubleTapMarker: MarkerType {
         MarkerType(rawValue: UserDefaults.standard.string(forKey: Keys.doubleTap) ?? "") ?? .highlight

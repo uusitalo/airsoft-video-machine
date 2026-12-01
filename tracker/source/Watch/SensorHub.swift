@@ -16,6 +16,8 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         var twoHandCast = true
         var castLevel = 3
         var taught: FishingTeaching?
+        var micShots = false        // (1.19.0) shots heard by the microphone, paired with the wrist kick
+        var gun: GunProfile?        // (1.19.0) the gun the watch learned (nil: kicks decide, sound is extra)
     }
 
     var writer: LogWriter?
@@ -39,8 +41,15 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
     }
     private var fishing: FishingDetector?
     // (1.18.1) wrist shots wait a second here, so that the jolt of tapping the screen is not counted as a shot
-    private var pendingRecoils: [(t: Double, g: Double)] = []
+    // (1.19.0) the kicks and the microphone's sounds wait here together and are paired a second later
+    private var fusion = ShotFusion(gun: nil, micOn: false)
+    private var mic: ShotMic?
     private var touches: [Double] = []
+    /// (1.19.0) Main thread. Is the microphone listening right now?
+    var micListening: Bool { mic?.running ?? false }
+
+    /// (1.19.0) Main thread, app on screen: the microphone starts again after Siri or a call stopped it.
+    func resumeMic() { mic?.resumeIfNeeded() }
 
     /// Main thread: the screen was tapped just now (a button, a marker, a double tap).
     func noteTouch() {
@@ -54,20 +63,26 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
 
     /// Motion queue: writes the held-back shots older than `limit`, leaving out those right around a tap.
     private func releaseRecoils(before limit: Double) {
-        guard !pendingRecoils.isEmpty else { return }
-        var keep: [(t: Double, g: Double)] = []
-        for r in pendingRecoils {
-            if r.t >= limit { keep.append(r); continue }
-            // a double tap's first touch is ~0.3 s before the second; a button press lands within a few tenths
-            if touches.contains(where: { r.t >= $0 - 0.8 && r.t <= $0 + 0.3 }) {
-                writer?.write(JSONLine("state", t: r.t).str("state", "tap-not-shot").num("g", r.g, 2))
-                continue
+        for e in fusion.release(before: limit) {
+            switch e {
+            case .shot(let t, let g, let db):
+                // a double tap's first touch is ~0.3 s before the second; a button press lands within a few tenths
+                // (a shot that was heard is a shot, tap or not)
+                if db == nil, touches.contains(where: { t >= $0 - 0.8 && t <= $0 + 0.3 }) {
+                    writer?.write(JSONLine("state", t: t).str("state", "tap-not-shot").num("g", g, 2))
+                    continue
+                }
+                let src = g != nil && db != nil ? "both" : (db != nil ? "mic" : "kick")
+                writer?.write(JSONLine("rec", t: t).num("g", g, 2).num("db", db, 1).str("src", fusion.micOn ? src : nil))
+                let gg = g ?? 0
+                DispatchQueue.main.async { self.onRecoil?(t, gg) }
+            case .kickOnly(let t, let g):
+                writer?.write(JSONLine("state", t: t).str("state", "kick-not-heard").num("g", g, 2))
+            case .bang(let t, let db):
+                // a loud sound that was not your shot (someone near you, a hit) – kept for the editor
+                writer?.write(JSONLine("bang", t: t).num("db", db, 1))
             }
-            writer?.write(JSONLine("rec", t: r.t).num("g", r.g, 2))
-            let t = r.t, g = r.g
-            DispatchQueue.main.async { self.onRecoil?(t, g) }
         }
-        pendingRecoils = keep
     }
     private var fishingMode = false
 
@@ -202,6 +217,19 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         if options.wristShots || options.indoor || options.fishing {
             startMotion(sensitivity: options.sensitivity)
         }
+        // (1.19.0) the microphone: only for shots, and only when asked for
+        let useMic = options.micShots && options.wristShots && !options.fishing && ShotMic.permission == .granted
+        fusion = ShotFusion(gun: options.gun, micOn: useMic)
+        if useMic {
+            let m = ShotMic()
+            m.onSound = { [weak self] t, db in
+                self?.motionQueue.addOperation { self?.fusion.addSound(t: t, db: db) }
+            }
+            m.start()
+            mic = m
+            writer?.write(JSONLine("state", t: Date().timeIntervalSince1970).str("state", m.running ? "mic-on" : "mic-failed")
+                .str("gun", options.gun?.name).str("mode", options.gun?.kindText).num("gunDB", options.gun?.soundDB, 1))
+        }
     }
 
     func stop() {
@@ -215,6 +243,8 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         batchedManager?.stopAccelerometerUpdates()
         batchedManager = nil
         if motionManager.isAccelerometerActive { motionManager.stopAccelerometerUpdates() }
+        mic?.stop()
+        mic = nil
         motionQueue.addOperation { [weak self] in
             self?.fishing?.finish(at: Date().timeIntervalSince1970)
             self?.releaseRecoils(before: .infinity)
@@ -263,7 +293,8 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
             guard let self else { return }
             if self.fishingMode { return }          // (a cast is not a shot)
             // (1.18.1) held back a second: a tap on the screen jolts the watch like a shot, and is then left out
-            self.pendingRecoils.append((t, g))
+            // (1.19.0) and paired with the microphone's sound of the shot
+            self.fusion.addKick(t: t, g: g)
         }
         det.onWindow = { [weak self] t, rms, act in
             // runs on motionQueue: ten 0.1 s windows per log line

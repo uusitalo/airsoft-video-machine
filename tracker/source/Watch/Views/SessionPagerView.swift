@@ -69,7 +69,7 @@ struct MetricsPage: View {
                         Text(manager.inRound ? roundClock(ctx.date) : elapsedText(ctx.date))
                             .font(.system(size: 26, weight: .semibold, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(manager.phase == .paused ? Color.orange : (manager.inRound ? Color.green : teamColor))
+                            .foregroundStyle(manager.phase == .paused ? Color.orange : (manager.inRound ? timerColor(ctx.date) : teamColor))
                         Spacer(minLength: 2)
                         if manager.phase == .paused {
                             Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
@@ -158,14 +158,29 @@ struct MetricsPage: View {
     }
 
     private func roundText(_ date: Date) -> String {
-        if manager.inRound { return "● ROUND \(manager.roundNumber)" }
+        if manager.inRound {
+            if manager.timerEnd != nil { return "● ROUND \(manager.roundNumber) · ⏱\(manager.timerMinutes)" }
+            return "● ROUND \(manager.roundNumber)"
+        }
         guard manager.roundNumber > 0 else { return "OFF GAME" }
         let won = manager.liveRounds.filter { $0.result == "won" }.count
         let lost = manager.liveRounds.filter { $0.result == "lost" }.count
         return won + lost > 0 ? "OFF GAME · \(won)–\(lost)" : "OFF GAME · \(manager.roundNumber) PLAYED"
     }
 
+    /// (1.19.0) green while the round runs; with a round timer yellow under a minute, red when time is up.
+    private func timerColor(_ date: Date) -> Color {
+        guard let left = manager.timerLeft(at: date) else { return .green }
+        return left <= 0 ? .red : (left <= 60 ? .yellow : .green)
+    }
+
     private func roundClock(_ date: Date) -> String {
+        // (1.19.0) with a round timer the big clock counts down (and on, as over-time, in red)
+        if let left = manager.timerLeft(at: date) {
+            let s = Int(left.rounded(.up))
+            if dimmed { return s > 0 ? "\(s / 60 + (s % 60 > 0 ? 1 : 0)) min" : "TIME" }
+            return s >= 0 ? Fmt.duration(Double(s)) : "+" + Fmt.duration(Double(-s))
+        }
         guard let start = manager.roundStart else { return "0:00" }
         let d = max(0, date.timeIntervalSince(start))
         if dimmed { return "\(Int(d) / 60) min" }
@@ -767,6 +782,7 @@ struct SyncClockPage: View {
 struct ControlsPage: View {
     @EnvironmentObject private var manager: WorkoutManager
     @State private var confirmEnd = false
+    @State private var showTimer = false
 
     var body: some View {
         ScrollView {
@@ -786,6 +802,23 @@ struct ControlsPage: View {
                 }
                 }
 
+                // (1.19.0) round timer – also "Hey Siri, round timer 40 minutes in AVM Tracker"
+                if manager.activity.isAirsoft {
+                    Button { showTimer = true } label: {
+                        HStack {
+                            Image(systemName: "timer").foregroundStyle(.yellow)
+                            Text(manager.timerEnd == nil ? "Round timer" : "Timer \(manager.timerMinutes) min")
+                            Spacer()
+                            if manager.timerEnd != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                        }
+                        .font(.system(size: 15, weight: .semibold))
+                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .glassTile(RoundedRectangle(cornerRadius: 14, style: .continuous), fallback: Color.white.opacity(0.1))
+                    }
+                    .buttonStyle(.plain)
+                    CameraRow()
+                }
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(manager.sessionName).font(.caption.bold()).lineLimit(2)
                     HStack(spacing: 4) {
@@ -798,6 +831,7 @@ struct ControlsPage: View {
                 .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
             }
         }
+        .sheet(isPresented: $showTimer) { RoundTimerSheet() }
         .confirmationDialog("End and save this session?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End & save", role: .destructive) { manager.end() }
             Button("Keep recording", role: .cancel) {}
@@ -808,5 +842,119 @@ struct ControlsPage: View {
         if manager.activity.isIndoor { return "Indoor" }
         guard let acc = manager.gpsAccuracy else { return "No fix" }
         return String(format: "±%.0f m", acc)
+    }
+}
+
+
+/// (1.19.0) Set the round timer: turn the Digital Crown, then Start. Starting it also starts a round if none is going.
+struct RoundTimerSheet: View {
+    @EnvironmentObject private var manager: WorkoutManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var minutes = Double(max(5, WatchSettings.roundMinutes > 0 ? WatchSettings.roundMinutes : 30))
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("\(Int(minutes))")
+                .font(.system(size: 48, weight: .heavy, design: .rounded)).monospacedDigit()
+                .focusable()
+                .digitalCrownRotation($minutes, from: 1, through: 180, by: 1, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
+            Text("minutes").font(.footnote).foregroundStyle(.secondary)
+            Button {
+                manager.setRoundTimer(minutes: Int(minutes))
+                dismiss()
+            } label: { Label(manager.inRound ? "Start timer" : "GAME ON + timer", systemImage: "timer").frame(maxWidth: .infinity) }
+                .buttonBorderShape(.capsule)
+                .primaryGlassButton(.green)
+            if manager.timerEnd != nil {
+                Button { manager.stopRoundTimer(); dismiss() } label: { Text("Stop timer").frame(maxWidth: .infinity) }
+                    .buttonBorderShape(.capsule)
+                    .secondaryGlassButton()
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+}
+
+
+/// (1.19.0) The action cameras, through the iPhone (its Action cameras screen connects them).
+final class CameraRemote: ObservableObject {
+    @Published var ready = 0
+    @Published var known = 0
+    @Published var recording = false
+    @Published var names: [String] = []
+    @Published var reachable = true
+    @Published var busy = false
+    private var timer: Timer?
+
+    func begin() {
+        refresh()
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.refresh() }
+    }
+    func end() { timer?.invalidate(); timer = nil }
+
+    func refresh() { send("status") }
+
+    func send(_ action: String) {
+        if action != "status" { busy = true }
+        PhoneLink.shared.camera(action) { [weak self] r in
+            guard let self else { return }
+            self.busy = false
+            guard let r else { self.reachable = false; return }
+            self.reachable = true
+            self.ready = r["ready"] as? Int ?? 0
+            self.known = r["known"] as? Int ?? 0
+            self.recording = r["rec"] as? Bool ?? false
+            self.names = r["names"] as? [String] ?? []
+            if action == "rec" || action == "stop" { WKInterfaceDevice.current().play(.click) }
+        }
+    }
+}
+
+struct CameraRow: View {
+    @StateObject private var remote = CameraRemote()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "camera.fill").foregroundStyle(remote.recording ? .red : .yellow)
+                Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+                if remote.recording { Circle().fill(.red).frame(width: 8, height: 8) }
+            }
+            if !remote.names.isEmpty {
+                Text(remote.names.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            if remote.ready > 0 {
+                HStack(spacing: 6) {
+                    Button { remote.send(remote.recording ? "stop" : "rec") } label: {
+                        Label(remote.recording ? "Stop" : "Record", systemImage: remote.recording ? "stop.fill" : "record.circle")
+                            .font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+                    }
+                    .buttonBorderShape(.capsule)
+                    .primaryGlassButton(remote.recording ? .gray : .red)
+                    Button { remote.send("hilight") } label: {
+                        Image(systemName: "star.fill").font(.system(size: 13, weight: .semibold))
+                    }
+                    .buttonBorderShape(.capsule)
+                    .secondaryGlassButton()
+                    .frame(width: 48)
+                }
+                .disabled(remote.busy)
+            } else {
+                Text(remote.reachable ? "Connect them in the iPhone app › Action cameras." : "iPhone not reachable.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)) }
+        .onAppear { remote.begin() }
+        .onDisappear { remote.end() }
+    }
+
+    private var title: String {
+        if !remote.reachable { return "Cameras" }
+        if remote.ready == 0 { return "No cameras" }
+        return remote.recording ? "Recording · \(remote.ready)" : "\(remote.ready) camera\(remote.ready == 1 ? "" : "s") ready"
     }
 }

@@ -4,6 +4,14 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.19.0 – 2026-12-01
+
+- **Shots heard by the watch's microphone.** The microphone is the sensor closest to the gun: it hears the crack of each shot, even from an HPA rifle that hardly kicks the wrist. Nothing is recorded or saved – the sound is only scanned for the sharp start of a shot. Settings › Guns › **Hear shots** (on by default; the watch asks for the microphone once).
+- **Teach a gun** (Settings › Guns › Teach a gun…): name it (HPA, AEG, GBB… or your own), fire about 10 shots and the watch learns how loud it is at your wrist and whether it kicks. With a taught gun an HPA is counted from its sound, a gas blowback from sound + kick, and quieter shots (other players) and bumps without a shot sound are left out. Keep several guns and tick the one you play with.
+- Without a taught gun the wrist kick counts as before and the shot's loudness is added. Loud sounds that weren't your shot are saved as `bang` for the editor.
+- **Round timer** – also with Siri: *“Hey Siri, round timer 40 minutes in AVM Tracker”*, *“Time left in AVM Tracker”*, *“Stop round timer in AVM Tracker”*. If no round is going, GAME ON starts it. The big clock counts down (yellow in the last minute, red over time), the watch buzzes at 5 and 1 minutes left, ticks the last 10 seconds and buzzes three times at zero. Set one from the Controls page with the Digital Crown, or give every round a length in Settings › Round timer.
+- **Action cameras from the watch:** a Cameras row on the Controls page shows the cameras the iPhone has connected, with Record / Stop and a HiLight button. The watch's Highlight marker also puts a HiLight on GoPros (Settings › Highlight → cameras).
+
 ## 1.18.6 – 2026-12-01
 
 - **English round button: GAME ON / GAME OVER** (was PELI KÄY / PELI OHI) – on the watch's big button, the stop countdown, the iPhone's round list, the GPX waypoints and Siri. Siri still also understands “Peli käy”.
