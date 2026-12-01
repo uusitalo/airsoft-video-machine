@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.18.3 – 2026-12-01
+
+- **New logo: Uusitalo Airsoft** (house, scope and heartbeat on an olive patch with stitching). It's the app icon on the watch (round) and the iPhone, and the small logo in the top bar of both apps.
+- The old icon and logo are kept in `Branding/previous/`; all logo options (SVG + PNG) are in `Branding/logo-options/`.
+
 ## 1.18.2 – 2026-12-01
 
 - **Watch summary: the Done button is centred and full width**, with a check mark (it sat to the left, narrower than the cards). “Sending to iPhone…” / “On iPhone” is a centred pill with a small spinner while it sends. The Teach screen's buttons are full width too.
