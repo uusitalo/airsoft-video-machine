@@ -295,7 +295,8 @@ struct HeartbeatBackdrop: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: dimmed || reduceMotion || bpm <= 0)) { ctx in
+        // (1.17.0) Settings › Power › Live heartbeat off: the line stands still (no 24-times-a-second drawing)
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: dimmed || reduceMotion || bpm <= 0 || !WatchSettings.liveHeartbeat)) { ctx in
             Canvas { g, size in
                 let w = size.width, h = size.height
                 // the trend: a faint area along the bottom

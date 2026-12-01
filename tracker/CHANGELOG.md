@@ -4,6 +4,43 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.17.0 – 2026-12-01
+
+- **Power settings** (watch › Settings › Power):
+  - **Battery saver** – one switch for a long game day: the heartbeat line stands still, nothing is sent live to the iPhone, the wrist sensor reads 100 times a second instead of 800, and GPS saves battery. Heart rate, rounds, markers and the route are recorded as always.
+  - Or each on its own: **Live heartbeat line**, **Live view on iPhone**, **Fast wrist sensor** (off = wrist shots are found less sharply). GPS (every second / battery saver) and the iPhone compass keep their own switches.
+- **Battery used** is shown in the summary after a recording (and per hour), so you can see what a setting saves. The level is written into the log every 5 minutes (`bat` lines; `watchBatteryUsed` in summary.json).
+- The sensor and GPS choices are read when a recording starts; the heartbeat line and the live view change at once.
+
+## 1.16.0 – 2026-11-30
+
+- **Reeling is no longer counted as casts.** A cast now has to be one burst: clearly stronger than the two seconds before it, dying away within a second after it, and not while the watch already sees reeling. Reeling is steady, so it fails all three; the first turn of the handle after a pause is not a cast either.
+- **Teaching mode** (watch › Settings › Fishing › Teach my casts…). With the rod in your hands: cast three times or more when it says CAST NOW (25 s), then reel steadily when it says REEL NOW (15 s). The watch measures your own casts and your own reeling and puts the cast limit between them (and sets what counts as reeling from yours). Best done during a Fishing recording (the second page has **Teach my casts…** too): the sensor then keeps running with your wrist down, and the new limits are in use at once. It shows what it learned, and “Forget the teaching” goes back to the sensitivity setting. If your reeling is almost as strong as your casts on that wrist, it says so.
+- The fishing page shows when the taught limits are in use.
+
+## 1.15.3 – 2026-11-30
+
+- **Watch Settings: Max HR fits on one line.** The system's stepper filled the screen; Max HR and Cast sensitivity are now a compact row – the value with small − / + buttons.
+
+## 1.15.2 – 2026-11-30
+
+- **The page scrolls from the big button again.** A swipe that started on PELI KÄY / Highlight / Fish! was swallowed by the button's hold-to-stop. The hold now lets go the moment your finger moves, so the swipe turns the page; holding still for the 5…0 count works as before.
+
+## 1.15.1 – 2026-11-30
+
+- **Casts were not counted – the limit was far too high and measured the wrong thing.** The swing was measured as the change in the total force on the wrist, which a cast that mostly turns the wrist hardly changes. It is now the movement in every direction, and the limit is much lower (0.55 g instead of about 0.8 g).
+- **Cast sensitivity 1–5** (watch › Settings › Fishing; 3 to start with: 1 = only hard casts, 5 = gentle flicks too).
+- **A swing meter** on the fishing page's second screen: the bar is how hard your wrist moved in the last second, the white line is where a cast counts, the orange dot the best of the last 10 seconds – cast once and you see whether to turn the sensitivity up or down.
+
+## 1.15.0 – 2026-11-30
+
+- **Fishing knows how you fish.** The watch reads which wrist it is on from its own settings, and the app has two new settings (watch › Settings › Fishing): **Rod hand** (left / right) and **Two-hand casts** (on by default).
+  - Two-hand casts: both wrists swing, so casts are counted on either wrist (the limit is set for that).
+  - Watch on the reel hand: reeling is measured directly, as before.
+  - Watch on the rod hand: reeling is found from the small steady shake that comes through the rod (more sensitive limits; the time is rougher).
+  - One-hand casts with the watch on the other hand: a much lower limit, since that hand barely moves.
+- Settings and the fishing page say what the watch thinks: “Watch on your left wrist = reel hand”. The setup is written in the log.
+
 ## 1.14.0 – 2026-11-30
 
 - **Fishing is its own mode now** (it was the airsoft screens with another name).

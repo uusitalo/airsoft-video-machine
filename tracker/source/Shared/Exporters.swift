@@ -356,6 +356,7 @@ public enum Exporter {
             var indoor: Bool
             var actions: [String: Int]
             var fishing: [String: Double]?
+            var watchBatteryUsed: Double?
         }
         let hi = heading.map { HeadingInfo(sources: $0.shares, phoneCalibrated: $0.phoneCalibrated, phoneFit: $0.phoneFit, phoneDevice: s.phoneDevice) }
         let w = Wrapper(app: appName, format: AVMLogFormat.version, summary: summary,
@@ -367,7 +368,8 @@ public enum Exporter {
                         actions: Dictionary(grouping: s.actionMoments(), by: \.kind).mapValues(\.count),
                         fishing: s.isFishing ? ["casts": Double(s.fishing.casts), "reel_seconds": s.fishing.reelSeconds,
                                                 "reel_turns": s.fishing.reelTurns.rounded(), "fish": Double(s.fishing.fish),
-                                                "bites": Double(s.fishing.bites)] : nil)
+                                                "bites": Double(s.fishing.bites)] : nil,
+                        watchBatteryUsed: s.battery.count > 1 ? max(0, (s.battery.first?.level ?? 0) - (s.battery.last?.level ?? 0)) : nil)
         return (try? enc.encode(w)) ?? Data()
     }
 

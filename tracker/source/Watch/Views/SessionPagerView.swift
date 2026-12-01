@@ -183,6 +183,7 @@ struct MainActionButton: View {
     @State private var pressBegan: Date?
     @State private var lastRelease: Date?
     @State private var pressing = false
+    @GestureState private var held = false
     @State private var count: Int?          // 5…1 while held
 
     private var startsRound: Bool { manager.activity.isAirsoft && !manager.inRound }
@@ -199,18 +200,23 @@ struct MainActionButton: View {
         .buttonBorderShape(.capsule)
         .quickGlassButton(team: count != nil ? Color.red : (startsRound ? Color.green : teamColor))
         .modifier(PrimaryActionShortcut())
+        // (1.15.2) a long-press that gives way to scrolling: it lets go as soon as the finger moves (before, a
+        // zero-distance drag here swallowed the swipe, so the page could not be scrolled from the button)
         .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    if !pressing { pressing = true; pressBegan = Date() }
-                }
-                .onEnded { _ in
-                    pressing = false
-                    lastRelease = Date()
-                    count = nil
-                    if !StopCountdown.shared.cancellable { StopCountdown.shared.count = nil }
-                }
+            LongPressGesture(minimumDuration: 7, maximumDistance: 10)
+                .updating($held) { value, state, _ in state = value }
         )
+        .onChange(of: held) { _, down in
+            if down {
+                pressing = true
+                pressBegan = Date()
+            } else {
+                pressing = false
+                lastRelease = Date()
+                count = nil
+                if !StopCountdown.shared.cancellable { StopCountdown.shared.count = nil }
+            }
+        }
         .task(id: pressing) {
             guard pressing else { return }
             // a short touch is a tap; the count starts after half a second of holding
@@ -586,9 +592,35 @@ struct FishingPage: View {
     }
 }
 
+/// How hard the wrist moved in the last second against the cast limit.
+struct SwingMeter: View {
+    let now: Double
+    let best: Double
+    let limit: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            GeometryReader { geo in
+                let full = max(limit * 2, 0.6)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.12))
+                    Capsule().fill(now >= limit ? Color.green : Color.teal)
+                        .frame(width: max(3, min(1, now / full) * geo.size.width))
+                    Rectangle().fill(.white).frame(width: 2).offset(x: min(1, limit / full) * geo.size.width - 1)
+                    Circle().fill(.orange).frame(width: 5, height: 5).offset(x: min(1, best / full) * geo.size.width - 2.5)
+                }
+            }
+            .frame(height: 8)
+            Text(String(format: "now %.2f g · best of 10 s %.2f · counts from %.2f", now, best, limit))
+                .font(.system(size: 9)).monospacedDigit().foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// Fish, bites and fixing the cast count.
 struct FishingMarkersPage: View {
     @EnvironmentObject private var manager: WorkoutManager
+    @State private var showTeach = false
     private let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
 
     var body: some View {
@@ -615,7 +647,20 @@ struct FishingMarkersPage: View {
                         Button { manager.adjustCasts(1) } label: { Image(systemName: "plus").frame(maxWidth: .infinity) }
                             .secondaryGlassButton()
                     }
-                    Text("The watch counts a cast from the swing of your arm. Fix it here if it missed one or counted a wave.")
+                    // (1.15.1) see what the watch feels: swing your arm and watch the bar pass the line
+                    SwingMeter(now: manager.swing, best: manager.swingBest, limit: manager.castLimit)
+                    Button {
+                        showTeach = true
+                    } label: {
+                        Label(WatchSettings.taught == nil ? "Teach my casts…" : "Taught ✓ – teach again…", systemImage: "graduationcap.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .secondaryGlassButton()
+                    .sheet(isPresented: $showTeach) {
+                        NavigationStack { FishingTeachView() }.environmentObject(manager)
+                    }
+                    Text("Watch on your \(WorkoutManager.wristName) wrist = \(WorkoutManager.watchOnRodHand ? "rod" : "reel") hand, \(WatchSettings.twoHandCast ? "two-hand" : "one-hand") casts (Settings › Fishing). Fix the count here if it missed one or counted a wave.")
                         .font(.system(size: 10)).foregroundStyle(.secondary)
                 }
                 .padding(8)

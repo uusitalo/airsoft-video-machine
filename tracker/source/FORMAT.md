@@ -24,6 +24,7 @@ reads all of this and can be dropped into AVM Swift as is.
 | `hdg` | watch compass, ≤2/s | `mag`, `tru` (°), `acc` (°) |
 | `ped` | steps | `steps` (total), `dist` (m), `cad` (steps/s), `pace` (s/m) |
 | `mot` | wrist motion intensity | `t` first window, `hz` (10), `rms` [g] – sharp kicks, 10 values = 1 s; `act` [g] (1.5.0) – body movement (steps, running, diving down), 10 values = 1 s |
+| `bat` | (1.17.0) the watch's battery, every 5 minutes | `level` 0…1 |
 | `cast` | (1.14.0) fishing: a cast | `g` peak body movement; `by` manual (added by hand) / undo (takes the newest cast away) |
 | `reel` | (1.14.0) fishing: a reeling spell | `t` start, `d` seconds, `turns` (about) |
 | `team` | (1.10.0) team changed during the recording | `team` (red / yellow / blue / none) |

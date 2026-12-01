@@ -58,6 +58,7 @@ public final class RecoilDetector {
     private var winActSq = 0.0
     private var axisSlow: (Double, Double, Double)?
     private var winAxis = (0.0, 0.0, 0.0)
+    private var winVecSq = 0.0
 
     public private(set) var shots = 0
 
@@ -113,8 +114,10 @@ public final class RecoilDetector {
                 let actRms = winCount > 0 ? (winActSq / Double(winCount)).squareRoot() : 0
                 onWindow?(ws, rms, actRms)
                 let k = winCount > 0 ? 1 / Double(winCount) : 0
-                onBody?(ws, actRms, winAxis.0 * k, winAxis.1 * k, winAxis.2 * k)
+                // (1.15.1) the movement in every direction (a swing that only turns the wrist changes the total very little)
+                onBody?(ws, (winVecSq * k).squareRoot(), winAxis.0 * k, winAxis.1 * k, winAxis.2 * k)
                 winAxis = (0, 0, 0)
+                winVecSq = 0
                 // keep windows on a fixed grid even after gaps
                 let steps = ((t - ws) / config.windowLength).rounded(.down)
                 winStart = ws + steps * config.windowLength
@@ -130,7 +133,9 @@ public final class RecoilDetector {
         let ka = dt / (0.6 + dt)
         let a1 = (a0.0 + ka * (x - a0.0), a0.1 + ka * (y - a0.1), a0.2 + ka * (z - a0.2))
         axisSlow = a1
-        winAxis.0 += x - a1.0; winAxis.1 += y - a1.1; winAxis.2 += z - a1.2
+        let dx = x - a1.0, dy = y - a1.1, dz = z - a1.2
+        winAxis.0 += dx; winAxis.1 += dy; winAxis.2 += dz
+        winVecSq += dx * dx + dy * dy + dz * dz
         winCount += 1
     }
 }

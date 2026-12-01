@@ -26,6 +26,11 @@ struct SummaryView: View {
                         row("Rounds", "\(s.rounds)")
                         row("Markers", "\(s.markers.values.reduce(0, +))")
                         if s.wristShots > 0 { row("Wrist shots", "\(s.wristShotsInGame) in game") }
+                        if let a = manager.batteryStart, let b = manager.batteryNow {
+                            let used = max(0, a - b) * 100
+                            let hours = s.duration / 3600
+                            row("Battery used", String(format: "%.0f %%", used) + (hours > 0.25 && used >= 1 ? String(format: " · %.0f %%/h", used / hours) : ""))
+                        }
                         if manager.activity == .fishing {
                             row("Casts", "\(manager.casts)")
                             row("Reeling", Fmt.duration(manager.reelSeconds))
@@ -84,6 +89,41 @@ struct SummaryView: View {
     }
 }
 
+/// (1.15.3) A number on one line with small − / + buttons (the system stepper took most of the screen).
+struct CompactStepper: View {
+    let title: String
+    let icon: String
+    let color: Color
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    var suffix = ""
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 13)).foregroundStyle(color).frame(width: 18)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                Text("\(value)\(suffix)").font(.system(size: 17, weight: .semibold, design: .rounded)).monospacedDigit()
+            }
+            Spacer(minLength: 2)
+            step("minus", -1)
+            step("plus", 1)
+        }
+    }
+
+    private func step(_ symbol: String, _ d: Int) -> some View {
+        Button {
+            value = min(range.upperBound, max(range.lowerBound, value + d))
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .bold))
+                .frame(width: 32, height: 30)
+                .background { RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.14)) }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct WatchSettingsView: View {
     @AppStorage(WatchSettings.Keys.team) private var team = Team.none.rawValue
     @AppStorage(WatchSettings.Keys.maxHR) private var maxHR = 190
@@ -92,6 +132,13 @@ struct WatchSettingsView: View {
     @AppStorage(WatchSettings.Keys.shotSensitivity) private var sensitivity = 1
     @AppStorage(WatchSettings.Keys.doubleTap) private var quick = MarkerType.highlight.rawValue
     @AppStorage(WatchSettings.Keys.phoneCompass) private var phoneCompass = true
+    @AppStorage(WatchSettings.Keys.rodHand) private var rodHand = "right"
+    @AppStorage(WatchSettings.Keys.twoHandCast) private var twoHandCast = true
+    @AppStorage(WatchSettings.Keys.castLevel) private var castLevel = 3
+    @AppStorage(WatchSettings.Keys.batterySaver) private var batterySaver = false
+    @AppStorage(WatchSettings.Keys.liveHeartbeat) private var liveHeartbeat = true
+    @AppStorage(WatchSettings.Keys.liveFeed) private var liveFeed = true
+    @AppStorage(WatchSettings.Keys.fastMotion) private var fastMotion = true
 
     var body: some View {
         List {
@@ -101,9 +148,7 @@ struct WatchSettingsView: View {
                 Label { Text("Team") } icon: { Image(systemName: "flag.fill").foregroundStyle((Team(rawValue: team) ?? Team.none).color) }
             }
 
-            Stepper(value: $maxHR, in: 140...220) {
-                Label { Text("Max HR \(maxHR)") } icon: { Image(systemName: "heart.fill").foregroundStyle(.red) }
-            }
+            CompactStepper(title: "Max HR", icon: "heart.fill", color: .red, value: $maxHR, range: 140...220)
 
             Picker(selection: $gpsMode) {
                 Text("Every second").tag("best")
@@ -134,6 +179,55 @@ struct WatchSettingsView: View {
                 ForEach(MarkerType.list(for: .airsoft)) { t in Text(t.title).tag(t.rawValue) }
             } label: {
                 Label { Text("Quick button / double tap") } icon: { Image(systemName: "star.fill").foregroundStyle(.yellow) }
+            }
+
+            // (1.17.0) what uses the battery
+            Section {
+                Toggle(isOn: $batterySaver) {
+                    Label { Text("Battery saver") } icon: { Image(systemName: "battery.50percent").foregroundStyle(.yellow) }
+                }
+                if !batterySaver {
+                    Toggle(isOn: $liveHeartbeat) {
+                        Label { Text("Live heartbeat line") } icon: { Image(systemName: "waveform.path.ecg").foregroundStyle(.red) }
+                    }
+                    Toggle(isOn: $liveFeed) {
+                        Label { Text("Live view on iPhone") } icon: { Image(systemName: "iphone.radiowaves.left.and.right").foregroundStyle(.blue) }
+                    }
+                    Toggle(isOn: $fastMotion) {
+                        Label { Text("Fast wrist sensor") } icon: { Image(systemName: "bolt.fill").foregroundStyle(.orange) }
+                    }
+                }
+                Text(batterySaver
+                     ? "On: the heartbeat line stands still, nothing is sent live to the iPhone, the wrist sensor reads 100 times a second instead of 800, and GPS saves battery. Heart rate, rounds, markers and the route are recorded as always."
+                     : "Fast wrist sensor off: wrist shots are found less sharply (100 readings a second). GPS and the iPhone compass have their own switches above. The summary shows how much battery a recording used.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Power")
+            }
+
+            // (1.15.0) how you fish
+            Section {
+                Picker(selection: $rodHand) {
+                    Text("Left").tag("left")
+                    Text("Right").tag("right")
+                } label: {
+                    Label { Text("Rod hand") } icon: { Image(systemName: "figure.fishing").foregroundStyle(.teal) }
+                }
+                Toggle(isOn: $twoHandCast) {
+                    Label { Text("Two-hand casts") } icon: { Image(systemName: "hands.clap.fill").foregroundStyle(.teal) }
+                }
+                CompactStepper(title: "Cast sens.", icon: "dial.medium.fill", color: .teal, value: $castLevel, range: 1...5, suffix: "/5")
+                NavigationLink {
+                    FishingTeachView()
+                } label: {
+                    Label { Text(WatchSettings.taught == nil ? "Teach my casts…" : "Taught ✓ – teach again…") } icon: { Image(systemName: "graduationcap.fill").foregroundStyle(.teal) }
+                }
+                Text("Watch on your \(WorkoutManager.wristName) wrist (from the watch's own settings) = your \(WorkoutManager.watchOnRodHand ? "rod hand" : "reel hand"). \(WorkoutManager.watchOnRodHand ? "Reeling is felt as a small shake through the rod, so its time is rougher." : "Reeling is measured directly.")")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Fishing")
             }
 
             Section {

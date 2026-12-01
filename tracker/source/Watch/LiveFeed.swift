@@ -42,7 +42,7 @@ final class LiveFeed {
 
     /// Called every second by the workout timer.
     func tick(_ m: WorkoutManager, force: Bool = false) {
-        guard WCSession.isSupported() else { return }
+        guard WatchSettings.liveFeed, WCSession.isSupported() else { return }      // (1.17.0) Settings › Power
         let s = WCSession.default
         guard s.activationState == .activated else { return }
         let reachable = s.isReachable
