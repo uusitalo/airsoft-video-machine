@@ -4,6 +4,15 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.20.3 – 2026-12-01
+
+- The top bar shows just the round and its timer (▶ ROUND 3 · ⏱40); the kills / hits count (2K 1H) is no longer there – the counts are on the Markers page's Kill and Hit tiles.
+
+## 1.20.2 – 2026-12-01
+
+- **The camera pill no longer sits under the watch's own clock.** The top right of the screen belongs to the system clock (and the orange microphone dot), so the top bar keeps to the left and the cameras moved down: in Glass beside the big clock (above the game time), in Tactical under the clock, in Tiles under the top line, in Night ring under the ring.
+- The camera pill now starts asking the iPhone even while no camera is connected yet (it could stay hidden until the Controls page was opened).
+
 ## 1.20.1 – 2026-12-01
 
 - **The top bar on every theme, the original Glass too:** ▶ ROUND 3 · ⏱40 · 2K 1H on the left, the cameras (pulsing red dot, recording time, battery) on the right. In Glass it takes the place of the round chip.
