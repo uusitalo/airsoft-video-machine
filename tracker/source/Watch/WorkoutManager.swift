@@ -322,7 +322,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         builder?.addWorkoutEvents([event]) { _, _ in }
     }
 
-    /// "Peli käy" / "Peli ohi".
+    /// "Game on" / "Game over" (Finnish: "Peli käy" / "Peli ohi").
     func toggleRound() {
         sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard phase == .running || phase == .paused else { return }

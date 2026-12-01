@@ -109,7 +109,7 @@ struct SessionDetailView: View {
                 }
 
                 if !s.roundIntervals.isEmpty {
-                    Section("Rounds (Peli käy → Peli ohi)") {
+                    Section("Rounds (Game on → Game over)") {
                         ForEach(s.roundIntervals) { r in
                             RoundRow(session: s, round: r)
                         }

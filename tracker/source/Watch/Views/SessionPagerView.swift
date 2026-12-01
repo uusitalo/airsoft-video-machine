@@ -174,7 +174,7 @@ struct MetricsPage: View {
 }
 
 /// (1.12.0) The big button of the recording page.
-///  • Airsoft, no round going: PELI KÄY (starts the round).  • In a round (and other activities): your quick marker.
+///  • Airsoft, no round going: GAME ON (was PELI KÄY; starts the round).  • In a round (and other activities): your quick marker.
 ///  • Held down: counts 5…0 and then ends the round (in a round) or ends and saves the recording (between rounds).
 ///    Letting go before 0 cancels.
 struct MainActionButton: View {
@@ -223,7 +223,7 @@ struct MainActionButton: View {
             // a short touch is a tap; the count starts after half a second of holding
             try? await Task.sleep(nanoseconds: 500_000_000)
             if Task.isCancelled { return }
-            StopCountdown.shared.title = manager.inRound ? "Peli ohi" : "End & save"
+            StopCountdown.shared.title = manager.inRound ? "Game over" : "End & save"
             StopCountdown.shared.cancellable = false
             for n in stride(from: 5, through: 1, by: -1) {
                 count = n
@@ -243,10 +243,10 @@ struct MainActionButton: View {
 
     @ViewBuilder private var label: some View {
         if let n = count {
-            Label(manager.inRound ? "Peli ohi in \(n)" : "End & save in \(n)", systemImage: "stop.fill")
+            Label(manager.inRound ? "Game over in \(n)" : "End & save in \(n)", systemImage: "stop.fill")
                 .monospacedDigit()
         } else if startsRound {
-            Label("PELI KÄY", systemImage: "play.fill")
+            Label("GAME ON", systemImage: "play.fill")
         } else {
             Label {
                 Text(quick.title)
@@ -267,7 +267,7 @@ struct MainActionButton: View {
 
 // MARK: - Markers and rounds
 
-/// PELI KÄY / PELI OHI: the page's primary action.
+/// GAME ON / GAME OVER (was PELI KÄY / PELI OHI): the page's primary action.
 struct RoundToggleButton: View {
     @EnvironmentObject private var manager: WorkoutManager
 
@@ -304,7 +304,7 @@ struct RoundToggleButton: View {
             Image(systemName: manager.inRound ? "stop.fill" : "play.fill")
                 .font(.system(size: 18, weight: .bold))
             VStack(alignment: .leading, spacing: 0) {
-                Text(manager.inRound ? "PELI OHI" : "PELI KÄY")
+                Text(manager.inRound ? "GAME OVER" : "GAME ON")
                     .font(.system(size: 17, weight: .heavy, design: .rounded))
                 Text(manager.inRound ? "End round \(manager.roundNumber)" : "Start round \(manager.roundNumber + 1)" + (manager.team == Team.none ? "" : " · \(manager.team.title)"))
                     .font(.caption2)

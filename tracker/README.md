@@ -10,14 +10,20 @@ editor by itself.
 
 <p><img src="screenshots/watch-fishing.png" height="230"> <img src="screenshots/watch-teach.png" height="230"> <img src="screenshots/watch-settings.png" height="230"></p>
 
-<p><img src="screenshots/iphone-live.png" height="460"> <img src="screenshots/iphone-cameras.png" height="460"> <img src="screenshots/iphone-indoor.png" height="460"></p>
+<p><img src="screenshots/iphone-home.png" height="460"> <img src="screenshots/iphone-live.png" height="460"> <img src="screenshots/iphone-cameras.png" height="460"> <img src="screenshots/iphone-indoor.png" height="460"></p>
 
 *The pictures are design previews drawn from the app's layout, not photos of a watch.*
 
 ## What you need
-- Apple Watch with watchOS 10 or newer (Liquid Glass look on watchOS 26) and an iPhone with iOS 17 or newer.
-- A Mac with Xcode 26 to put the app on your devices. A free Apple account is enough; the app is not in the App Store.
-- AVM Swift 1.7.146 / AVM Windows / AVM Linux 1.7.146 or newer for the video.
+| | |
+|---|---|
+| **Apple Watch – works** | Series 4, 5, 6, 7, SE (any), Ultra (any) with **watchOS 10** or newer. GPS is built into every model; a cellular watch is not needed. |
+| **Apple Watch – best** | **Series 8 or newer, or any Ultra.** Only these give apps the 800-times-a-second motion sensor, so wrist shots, casts and fast moves are picked up most precisely. Older watches use 100 times a second: everything works, shot and cast detection is just less sharp (the *Fast motion* setting then does nothing). |
+| **Liquid Glass look** | watchOS 26 (Series 6 or newer, SE 2nd gen or newer, any Ultra) and iOS 26 (iPhone 11 or newer). Older systems get the classic look with the same functions. |
+| **iPhone** | iPhone XS / XR or newer with **iOS 17** or newer. Bluetooth for the action cameras. |
+| **Action cameras** | DJI Osmo Action 5 Pro and GoPro HERO9 Black or newer (Open GoPro over Bluetooth). Test version. |
+| **To install** | A Mac with **Xcode 26** and a free Apple account (the app is not in the App Store). With a free account it must be reinstalled from Xcode every 7 days. |
+| **Video editor** | AVM Swift 1.7.146 or newer (Mac, Apple silicon, macOS 14+), or AVM Windows / Linux 1.7.146 or newer. |
 
 ## Install (once)
 1. Download [AVMTracker-source.zip](AVMTracker-source.zip), unzip, open `AVMTracker.xcodeproj` in Xcode.
@@ -37,11 +43,11 @@ With a free Apple account the apps stop opening after 7 days: run them from Xcod
    pouch — it records which way you face.
 2. **Line up the camera clock (optional, once a day):** swipe to the *Sync* page and film the watch for a second. The
    screen flashes at every full second.
-3. **When the game starts:** tap the big green **PELI KÄY** button. The big clock is now the round's time.
+3. **When the game starts:** tap the big green **GAME ON** button. The big clock is now the round's time.
 4. **During the round:** the same button is your quick marker (**Highlight**) — or double-tap the screen, or double-tap
    your fingers. Swipe up for the Round page: **Hit**, **Kill**, **Highlight**, **Note**.
 5. **When the round ends:** hold the big button — it counts 5…0 on the screen and ends the round (let go to cancel). Or
-   tap PELI OHI on the Round page. Tap **Won / Lost / Draw** if you like; a wrong tap can be undone for 15 seconds.
+   tap GAME OVER on the Round page. Tap **Won / Lost / Draw** if you like; a wrong tap can be undone for 15 seconds.
 6. **Teams change?** Round page › Team: tap the new colour. Each round remembers its team.
 7. **After the last round:** hold the big button again (between rounds it ends and saves the recording), or Controls › End.
    The iPhone stops with the watch, and the game goes to the phone by itself.

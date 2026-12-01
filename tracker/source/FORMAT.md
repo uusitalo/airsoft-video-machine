@@ -30,7 +30,7 @@ reads all of this and can be dropped into AVM Swift as is.
 | `team` | (1.10.0) team changed during the recording | `team` (red / yellow / blue / none) |
 | `rec` | wrist shot (recoil spike) | `g` peak (g above the slow motion level) |
 | `mark` | marker | `type` hit / kill / highlight / note, `by` button / quick (double tap) / health |
-| `round` | “Peli käy” / “Peli ohi” | `state` start / end, `n` round number |
+| `round` | “Game on” / “Game over” (Finnish: “Peli käy” / “Peli ohi”) | `state` start / end, `n` round number |
 | `round` (1.10.0 additions) | undo and results | `state` also `cancel-start` (that round never started), `cancel-end` (that round goes on), `result` with `result` won / lost / draw (empty = cleared); `start` carries `team` |
 | `state` | session state | `state` paused / running / recovered / sync-open / sync-close / gps-error, `note` |
 | `stat` | totals every 30 s | `kcal` active energy, `dist` Health distance (m) |

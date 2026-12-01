@@ -138,7 +138,7 @@ public enum Exporter {
         // markers and round calls as waypoints
         var wpts: [(t: Double, name: String, type: String)] = s.markers.map { ($0.t, $0.title, $0.type) }
         for r in s.rounds {
-            wpts.append((r.t, r.state == "start" ? "Round \(r.n) start (Peli käy)" : "Round \(r.n) end (Peli ohi)", "round-\(r.state)"))
+            wpts.append((r.t, r.state == "start" ? "Round \(r.n) start (Game on)" : "Round \(r.n) end (Game over)", "round-\(r.state)"))
         }
         wpts.sort { $0.t < $1.t }
         for w in wpts {
