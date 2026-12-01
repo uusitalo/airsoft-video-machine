@@ -1100,11 +1100,7 @@ extension MetricsPage {
                 .font(.system(size: 11, weight: .bold, design: .monospaced))
                 .foregroundStyle(manager.inRound ? tint : Color.secondary)
                 .lineLimit(1).minimumScaleFactor(0.7)
-            if let r = manager.liveRounds.last, manager.inRound, r.kills + r.hits > 0 {
-                Text("\(r.kills)K \(r.hits)H")
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundStyle(.orange)
-            }
+            // (1.20.3) kills / hits are not shown here (they are on the Markers page)
             Spacer(minLength: 0)
         }
         .padding(.trailing, 44)          // keep clear of the system clock
