@@ -21,6 +21,7 @@ struct StartView: View {
         switch kind {
         case .airsoft: return teamValue == Team.none ? "GPS route" : "Team \(teamValue.title)"
         case .indoor: return teamValue == Team.none ? "No GPS · steps" : "\(teamValue.title) · no GPS"
+        case .fishing: return "Casts · reeling · fish"
         default: return nil
         }
     }

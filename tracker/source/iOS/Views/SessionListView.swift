@@ -215,6 +215,8 @@ enum PhoneColors {
         case "hit": return .red
         case "kill": return .orange
         case "highlight": return .yellow
+        case "fish": return .green
+        case "bite": return .cyan
         default: return .teal
         }
     }

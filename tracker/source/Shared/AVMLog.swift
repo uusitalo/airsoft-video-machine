@@ -219,6 +219,9 @@ public struct Session {
     public var rounds: [RoundEvent] = []
     public var states: [StateEvent] = []
     public var teamChanges: [TeamChange] = []
+    public var battery: [(t: Double, level: Double)] = []   // (1.17.0) the watch's battery, every 5 min (0…1)
+    public var casts: [CastEvent] = []           // (1.14.0) fishing
+    public var reels: [ReelSpell] = []
     public var stats: [StatSample] = []
     public var phoneMotion: [PhoneMotion] = []
     public var phoneHeadings: [HeadingSample] = []
@@ -319,6 +322,9 @@ private struct RawLine: Decodable {
     var state: String?
     var n: Int?
     var result: String?
+    var d: Double?
+    var turns: Double?
+    var level: Double?
     var kcal: Double?
     var workout: String?
     var recovered: Bool?
@@ -405,6 +411,15 @@ public extension Session {
             case "round":
                 guard let t = r.t, let state = r.state else { return }
                 s.rounds.append(RoundEvent(t: t, state: state, n: r.n ?? 0, team: r.team, result: r.result))
+            case "bat":
+                guard let t = r.t, let v = r.level else { return }
+                s.battery.append((t, v))
+            case "cast":
+                guard let t = r.t else { return }
+                s.casts.append(CastEvent(t: t, g: r.g ?? 0, by: r.by))
+            case "reel":
+                guard let t = r.t, let d = r.d else { return }
+                s.reels.append(ReelSpell(start: t, end: t + d, turns: r.turns ?? 0))
             case "team":
                 guard let t = r.t, let team = r.team else { return }
                 s.teamChanges.append(TeamChange(t: t, team: team))
@@ -501,6 +516,12 @@ public extension Session {
         s.recoils.sort { $0.t < $1.t }
         s.markers.sort { $0.t < $1.t }
         s.rounds.sort { $0.t < $1.t }
+        s.casts.sort { $0.t < $1.t }
+        // (a cast taken back on the watch removes the newest one before it)
+        var kept: [CastEvent] = []
+        for c in s.casts { if c.by == "undo" { if !kept.isEmpty { kept.removeLast() } } else { kept.append(c) } }
+        s.casts = kept
+        s.reels.sort { $0.start < $1.start }
         s.states.sort { $0.t < $1.t }
         s.stats.sort { $0.t < $1.t }
         s.phoneMotion.sort { $0.t < $1.t }

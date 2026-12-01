@@ -25,13 +25,20 @@ public enum Team: String, CaseIterable, Identifiable {
 
 public enum MarkerType: String, CaseIterable, Identifiable {
     case hit, kill, highlight, note
+    case fish, bite                     // (1.14.0) fishing: a fish caught, a bite
     public var id: String { rawValue }
+    /// The markers of an activity (airsoft has no fish, fishing has no kills).
+    public static func list(for activity: ActivityKind) -> [MarkerType] {
+        activity == .fishing ? [.fish, .bite, .highlight, .note] : [.hit, .kill, .highlight, .note]
+    }
     public var title: String {
         switch self {
         case .hit: return "Hit"
         case .kill: return "Kill"
         case .highlight: return "Highlight"
         case .note: return "Note"
+        case .fish: return "Fish!"
+        case .bite: return "Bite"
         }
     }
     public var symbol: String {
@@ -40,6 +47,8 @@ public enum MarkerType: String, CaseIterable, Identifiable {
         case .kill: return "scope"
         case .highlight: return "star.fill"
         case .note: return "flag.fill"
+        case .fish: return "fish.fill"
+        case .bite: return "water.waves"
         }
     }
 }

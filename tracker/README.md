@@ -44,6 +44,12 @@ With a free Apple account the apps stop opening after 7 days: run them from Xcod
 7. **After the last round:** hold the big button again (between rounds it ends and saves the recording), or Controls › End.
    The iPhone stops with the watch, and the game goes to the phone by itself.
 
+## Fishing
+Tap **Fishing** instead. The watch counts your **casts** from the swing of your arm and times your **reeling** from the
+steady turning of your hand (with about how many turns). The big button is **Fish!**; the second page has Bite, a − / + to
+fix the cast count, and casts per fish. Wear the watch on the casting arm for the best cast count, on the reel hand for
+the best reeling time.
+
 ## After the game
 - **iPhone:** the game appears in the list, named after the kuulaportti.fi event at that place and time. Open it for the
   route, heart rate, rounds, markers, action moments and (indoors) the step path. *Statistics* shows all your games.

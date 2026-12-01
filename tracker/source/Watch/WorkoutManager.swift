@@ -40,6 +40,37 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var liveRounds: [LiveRound] = []
     @Published private(set) var team: Team = .none
     @Published private(set) var roundUndo: RoundUndo?
+    /// (1.17.0) Battery at the start of the recording and now (0…1; nil when the watch does not tell).
+    @Published private(set) var batteryStart: Double?
+    @Published private(set) var batteryNow: Double?
+    private var lastBatteryLog = Date.distantPast
+
+    private func readBattery() -> Double? {
+        let d = WKInterfaceDevice.current()
+        d.isBatteryMonitoringEnabled = true
+        let v = Double(d.batteryLevel)
+        return v >= 0 ? v : nil
+    }
+
+    /// Every 5 minutes: the battery level into the log.
+    private func logBattery(force: Bool = false) {
+        guard force || Date().timeIntervalSince(lastBatteryLog) >= 300 else { return }
+        lastBatteryLog = Date()
+        guard let v = readBattery() else { return }
+        batteryNow = v
+        if batteryStart == nil { batteryStart = v }
+        writer?.write(JSONLine("bat", t: Date().timeIntervalSince1970).num("level", v, 2))
+    }
+    // (1.14.0) fishing
+    @Published private(set) var casts = 0
+    @Published private(set) var lastCast: Date?
+    @Published private(set) var reelSeconds = 0.0          // finished reeling spells
+    @Published private(set) var reelTurns = 0.0
+    @Published private(set) var reelingSince: Date?        // reeling right now
+    @Published private(set) var swing: Double = 0          // (1.15.1) the hardest movement of the last second, g
+    @Published private(set) var swingBest: Double = 0      // … of the last 10 s
+    @Published private(set) var castLimit: Double = 0.55
+    private var swingHistory: [Double] = []
 
     /// One round as the watch shows it.
     struct LiveRound: Identifiable, Equatable {
@@ -84,6 +115,25 @@ final class WorkoutManager: NSObject, ObservableObject {
         team = WatchSettings.team
         sensors.onLocation = { [weak self] loc in self?.handleLocation(loc) }
         sensors.onRouteLocations = { [weak self] locs in self?.addRouteLocations(locs) }
+        sensors.onCast = { [weak self] t, _ in
+            guard let self else { return }
+            self.casts += 1
+            self.lastCast = Date(timeIntervalSince1970: t)
+            WKInterfaceDevice.current().play(.click)
+        }
+        sensors.onSwing = { [weak self] peak, limit in
+            guard let self else { return }
+            self.swing = peak
+            self.castLimit = limit
+            self.swingHistory.append(peak)
+            if self.swingHistory.count > 10 { self.swingHistory.removeFirst() }
+            self.swingBest = self.swingHistory.max() ?? 0
+        }
+        sensors.onReeling = { [weak self] on, t in self?.reelingSince = on ? Date(timeIntervalSince1970: t) : nil }
+        sensors.onReelEnd = { [weak self] r in
+            self?.reelSeconds += r.duration
+            self?.reelTurns += r.turns
+        }
         sensors.onRecoil = { [weak self] _, _ in
             guard let self else { return }
             self.wristShots += 1
@@ -157,7 +207,11 @@ final class WorkoutManager: NSObject, ObservableObject {
         h.maxHR = maxHR
         h.source = "watch"
         if kind.isIndoor { h.indoor = true }
-        if WatchSettings.wristShots || kind.isIndoor {
+        if kind == .fishing {
+            writer.write(JSONLine("state", t: start.timeIntervalSince1970).str("state", "fishing-setup")
+                .str("note", "watch \(Self.wristName), rod \(WatchSettings.rodHand), \(WatchSettings.twoHandCast ? "two-hand" : "one-hand") cast"))
+        }
+        if WatchSettings.wristShots || kind.isIndoor || kind == .fishing {
             h.motion = CMBatchedSensorManager.isAccelerometerSupported ? "batched800" : "motion100"
         } else {
             h.motion = "off"
@@ -218,6 +272,14 @@ final class WorkoutManager: NSObject, ObservableObject {
         lastMarkerText = nil
         liveRounds = []
         roundUndo = nil
+        batteryStart = nil
+        batteryNow = nil
+        lastBatteryLog = .distantPast
+        casts = 0
+        lastCast = nil
+        reelSeconds = 0
+        reelTurns = 0
+        reelingSince = nil
         summary = nil
         lastStatLog = Date()
     }
@@ -226,7 +288,12 @@ final class WorkoutManager: NSObject, ObservableObject {
         SensorHub.Options(gpsBest: WatchSettings.gpsBest,
                           wristShots: WatchSettings.wristShots,
                           sensitivity: WatchSettings.shotSensitivity,
-                          indoor: activity.isIndoor)
+                          indoor: activity.isIndoor,
+                          fishing: activity == .fishing,
+                          watchOnRodHand: Self.watchOnRodHand,
+                          twoHandCast: WatchSettings.twoHandCast,
+                          castLevel: WatchSettings.castLevel,
+                          taught: WatchSettings.taught)
     }
 
     // MARK: Live controls
@@ -285,6 +352,30 @@ final class WorkoutManager: NSObject, ObservableObject {
             WidgetBridge.update { $0.inRound = true; $0.roundNumber = n; $0.roundStart = now.timeIntervalSince1970 }
             WKInterfaceDevice.current().play(.start)
         }
+    }
+
+    /// (1.15.0) The wrist the watch is worn on, from the watch's own settings (Settings › General › Orientation).
+    static var wristName: String { WKInterfaceDevice.current().wristLocation == .left ? "left" : "right" }
+    static var watchOnRodHand: Bool { wristName == WatchSettings.rodHand }
+
+    /// (1.16.0) The teaching mode during a fishing recording: listens to the wrist's movement, then puts the new limits in use.
+    var isFishingNow: Bool { activity == .fishing && (phase == .running || phase == .paused) }
+    func tapBody(_ f: ((Double, Double, Double, Double) -> Void)?) { sensors.onBodyWindow = f }
+    func applyTaught(_ t: FishingTeaching) { sensors.applyTaught(t) }
+
+    /// (1.14.0) Fishing: a cast the watch missed (+1) or counted wrongly (−1, the newest one).
+    func adjustCasts(_ delta: Int) {
+        guard phase == .running || phase == .paused else { return }
+        let now = Date()
+        if delta > 0 {
+            writer?.write(JSONLine("cast", t: now.timeIntervalSince1970).num("g", 0, 2).str("by", "manual"))
+            casts += 1
+            lastCast = now
+        } else if casts > 0 {
+            writer?.write(JSONLine("cast", t: now.timeIntervalSince1970).num("g", 0, 2).str("by", "undo"))
+            casts -= 1
+        }
+        WKInterfaceDevice.current().play(.click)
     }
 
     /// (1.10.0) Takes back the last round button press (a wrong tap): the round never started, or it goes on.
@@ -495,6 +586,10 @@ final class WorkoutManager: NSObject, ObservableObject {
                 }
                 for m in s.markers { markerCounts[m.type, default: 0] += 1 }
                 wristShots = s.recoils.count
+                casts = s.casts.count
+                lastCast = s.casts.last.map { Date(timeIntervalSince1970: $0.t) }
+                reelSeconds = s.reels.reduce(0) { $0 + $1.duration }
+                reelTurns = s.reels.reduce(0) { $0 + $1.turns }
             }
         } else {
             let newID = UUID().uuidString
@@ -624,6 +719,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.writer?.flushIfDue()
+            self.logBattery()
             LiveFeed.shared.tick(self)
             if Date().timeIntervalSince(self.lastStatLog) >= 30 {
                 self.lastStatLog = Date()

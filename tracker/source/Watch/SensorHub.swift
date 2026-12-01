@@ -11,6 +11,11 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         var wristShots = true       // accelerometer recoil detection
         var sensitivity = 1         // 0 low, 1 normal, 2 high
         var indoor = false          // indoor game: one rough fix for the name, then GPS off
+        var fishing = false         // (1.14.0) count casts and reeling from the wrist
+        var watchOnRodHand = true   // (1.15.0) fishing: the watch is on the hand that holds the rod
+        var twoHandCast = true
+        var castLevel = 3
+        var taught: FishingTeaching?
     }
 
     var writer: LogWriter?
@@ -20,6 +25,20 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
     var onRouteLocations: (([CLLocation]) -> Void)?
     /// Main queue. (time, peak g)
     var onRecoil: ((Double, Double) -> Void)?
+    /// (1.14.0) Main queue. Fishing: a cast (time, peak g); reeling started / stopped; a finished reeling spell.
+    var onCast: ((Double, Double) -> Void)?
+    var onReeling: ((Bool, Double) -> Void)?
+    var onReelEnd: ((ReelSpell) -> Void)?
+    var onSwing: ((Double, Double) -> Void)?
+    /// (1.16.0) Motion queue. Every 0.1 s window (movement, x, y, z) – the teaching mode listens here during a recording.
+    var onBodyWindow: ((Double, Double, Double, Double) -> Void)?
+
+    /// (1.16.0) New limits from the teaching mode, in use at once.
+    func applyTaught(_ t: FishingTeaching) {
+        motionQueue.addOperation { [weak self] in self?.fishing?.config.apply(taught: t) }
+    }
+    private var fishing: FishingDetector?
+    private var fishingMode = false
 
     private let locationManager = CLLocationManager()
     private let altimeter = CMAltimeter()
@@ -116,6 +135,10 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         if CMPedometer.isStepCountingAvailable() {
             pedometer.startUpdates(from: stepsSince) { [weak self] data, _ in
                 guard let self, let data else { return }
+                if let fd = self.fishing {
+                    let cad = data.currentCadence?.doubleValue ?? 0
+                    self.motionQueue.addOperation { fd.stepsPerSecond = cad }
+                }
                 self.writer?.write(JSONLine("ped", t: data.endDate.timeIntervalSince1970)
                     .num("steps", data.numberOfSteps.doubleValue, 0)
                     .num("dist", data.distance?.doubleValue, 1)
@@ -125,7 +148,27 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         }
 
         // (indoors the wrist motion is also the action finder, so it runs even without wrist shots)
-        if options.wristShots || options.indoor {
+        fishingMode = options.fishing
+        if options.fishing {
+            var cfg = FishingDetector.Config.forSetup(sensitivity: options.sensitivity, watchOnRodHand: options.watchOnRodHand,
+                                                      twoHanded: options.twoHandCast, castLevel: options.castLevel)
+            if let t = options.taught { cfg.apply(taught: t) }          // (1.16.0) learned from your own casts and reeling
+            let fd = FishingDetector(config: cfg)
+            fd.onSwing = { [weak self] peak, limit in DispatchQueue.main.async { self?.onSwing?(peak, limit) } }
+            fd.onCast = { [weak self] t, g in
+                self?.writer?.write(JSONLine("cast", t: t).num("g", g, 2))
+                DispatchQueue.main.async { self?.onCast?(t, g) }
+            }
+            fd.onReeling = { [weak self] on, t in DispatchQueue.main.async { self?.onReeling?(on, t) } }
+            fd.onReelEnd = { [weak self] r in
+                self?.writer?.write(JSONLine("reel", t: r.start).num("d", r.duration, 1).num("turns", r.turns, 0))
+                DispatchQueue.main.async { self?.onReelEnd?(r) }
+            }
+            fishing = fd
+        } else {
+            fishing = nil
+        }
+        if options.wristShots || options.indoor || options.fishing {
             startMotion(sensitivity: options.sensitivity)
         }
     }
@@ -141,7 +184,10 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         batchedManager?.stopAccelerometerUpdates()
         batchedManager = nil
         if motionManager.isAccelerometerActive { motionManager.stopAccelerometerUpdates() }
-        motionQueue.addOperation { [weak self] in self?.flushMotion() }
+        motionQueue.addOperation { [weak self] in
+            self?.fishing?.finish(at: Date().timeIntervalSince1970)
+            self?.flushMotion()
+        }
         motionQueue.waitUntilAllOperationsAreFinished()
         flushRouteBatch()
     }
@@ -150,7 +196,8 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
 
     private func startMotion(sensitivity: Int) {
         // 800 Hz on Series 8 / Ultra and newer (needs a running workout session).
-        if CMBatchedSensorManager.isAccelerometerSupported {
+        // (1.17.0) Settings › Power › Fast wrist sensor off: 100 readings a second instead of 800
+        if WatchSettings.fastMotion && CMBatchedSensorManager.isAccelerometerSupported {
             let manager = CMBatchedSensorManager()
             batchedManager = manager
             let det = makeDetector(hz: 800, sensitivity: sensitivity)
@@ -176,8 +223,13 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
 
     private func makeDetector(hz: Double, sensitivity: Int) -> RecoilDetector {
         let det = RecoilDetector(config: .forRate(hz, sensitivity: sensitivity))
+        det.onBody = { [weak self] t, rms, x, y, z in
+            self?.fishing?.process(t: t, rms: rms, x: x, y: y, z: z)
+            self?.onBodyWindow?(rms, x, y, z)
+        }
         det.onRecoil = { [weak self] t, g in
             guard let self else { return }
+            if self.fishingMode { return }          // (a cast is not a shot)
             self.writer?.write(JSONLine("rec", t: t).num("g", g, 2))
             DispatchQueue.main.async { self.onRecoil?(t, g) }
         }
