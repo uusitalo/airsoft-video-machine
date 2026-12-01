@@ -94,12 +94,15 @@ struct MetricsPage: View {
                             .monospacedDigit()
                             .foregroundStyle(manager.phase == .paused ? Color.orange : (manager.inRound ? timerColor(ctx.date) : teamColor))
                         Spacer(minLength: 2)
-                        if manager.phase == .paused {
-                            Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
-                        } else if manager.inRound {
-                            Text(elapsedText(ctx.date))
-                                .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
-                                .foregroundStyle(.secondary)
+                        VStack(alignment: .trailing, spacing: 1) {
+                            cameraPill(ctx.date)          // (1.20.2) the cameras here, clear of the system clock
+                            if manager.phase == .paused {
+                                Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
+                            } else if manager.inRound {
+                                Text(elapsedText(ctx.date))
+                                    .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
 
@@ -964,7 +967,9 @@ struct CameraStatusPill: View {
     @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
-        Group {
+        // (1.20.2) a zero-size anchor keeps onAppear firing while no camera is connected (an empty view never appears)
+        ZStack {
+            Color.clear.frame(width: 0, height: 0)
             if remote.ready > 0 {
                 HStack(spacing: 4) {
                     if remote.recording {
@@ -1086,7 +1091,9 @@ extension MetricsPage {
     private var hrFraction: Double { manager.maxHR > 0 ? min(1, max(0, manager.heartRate / Double(manager.maxHR))) : 0 }
     private var clockColor: (Date) -> Color { { manager.phase == .paused ? .orange : (manager.inRound ? timerColor($0) : (hasTeam ? teamColor : .white)) } }
 
-    /// (1.20.1) The bar at the top of every theme: ▶ ROUND 3 · ⏱40 · 2K 1H on the left, the cameras on the right.
+    /// (1.20.1) The bar at the top of every theme: ▶ ROUND 3 · ⏱40 · 2K 1H on the left.
+    /// (1.20.2) Only on the left: the watch's own clock (and the microphone dot) sit at the top right,
+    /// so the cameras moved down into each layout.
     @ViewBuilder func topBar(_ date: Date, tint: Color = .green) -> some View {
         HStack(spacing: 4) {
             Text(roundText(date).replacingOccurrences(of: "● ", with: "▶ "))
@@ -1098,9 +1105,13 @@ extension MetricsPage {
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundStyle(.orange)
             }
-            Spacer(minLength: 2)
-            if isVisible { CameraStatusPill(date: date, isVisible: isVisible) }
+            Spacer(minLength: 0)
         }
+        .padding(.trailing, 44)          // keep clear of the system clock
+    }
+
+    @ViewBuilder func cameraPill(_ date: Date) -> some View {
+        if isVisible { CameraStatusPill(date: date, isVisible: isVisible) }
     }
 
     /// A rounded glass card (content layer: material, not glass – glass stays on the buttons).
@@ -1134,6 +1145,7 @@ extension MetricsPage {
                     .contentTransition(.numericText())
                 Text(manager.inRound ? "GAME \(elapsedText(date))" : "GAME TIME")
                     .font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(g.opacity(0.7))
+                cameraPill(date)
                 Spacer(minLength: 0)
                 HStack(spacing: 5) {
                     card(hrColor == .gray ? g : hrColor) {
@@ -1164,7 +1176,10 @@ extension MetricsPage {
     // TILES: four big tiles in a grid – time, heart rate, distance, shots. Nothing moves: lightest on the battery.
     @ViewBuilder func stackLayout(_ date: Date) -> some View {
         VStack(spacing: 5) {
-            topBar(date)
+            HStack(spacing: 4) {
+                topBar(date)
+            }
+            HStack { cameraPill(date); Spacer(minLength: 0) }
             Grid(horizontalSpacing: 5, verticalSpacing: 5) {
                 GridRow {
                     tile(icon: manager.inRound ? "timer" : "clock.fill", label: manager.inRound ? "ROUND" : "GAME",
@@ -1247,6 +1262,7 @@ extension MetricsPage {
                 .labelStyle(.titleAndIcon).lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(Capsule().fill(red.opacity(0.14)))
+                cameraPill(date)
                 Spacer(minLength: 0)
                 if !dimmed {
                     MainActionButton(quick: quick, teamColor: Color(red: 0.55, green: 0.07, blue: 0.07))
