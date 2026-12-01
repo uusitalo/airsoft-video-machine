@@ -306,6 +306,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     func resume() { session?.resume() }
 
     func mark(_ type: MarkerType, by: String = "button") {
+        sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard phase == .running || phase == .paused else { return }
         let now = Date()
         writer?.write(JSONLine("mark", t: now.timeIntervalSince1970).str("type", type.rawValue).str("by", by))
@@ -323,6 +324,7 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     /// "Peli käy" / "Peli ohi".
     func toggleRound() {
+        sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard phase == .running || phase == .paused else { return }
         let now = Date()
         if inRound, let start = roundStart {
@@ -365,6 +367,7 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     /// (1.14.0) Fishing: a cast the watch missed (+1) or counted wrongly (−1, the newest one).
     func adjustCasts(_ delta: Int) {
+        sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard phase == .running || phase == .paused else { return }
         let now = Date()
         if delta > 0 {
@@ -380,6 +383,7 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     /// (1.10.0) Takes back the last round button press (a wrong tap): the round never started, or it goes on.
     func undoRound() {
+        sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard let u = roundUndo, phase == .running || phase == .paused, Date().timeIntervalSince(u.at) <= 15 else { roundUndo = nil; return }
         let now = Date().timeIntervalSince1970
         if u.started, inRound, roundNumber == u.n {
@@ -405,6 +409,7 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     /// (1.10.0) How a round went: "won", "lost" or "draw" (the same again takes it away).
     func setRoundResult(_ n: Int, _ result: String) {
+        sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard phase == .running || phase == .paused, let i = liveRounds.firstIndex(where: { $0.n == n }) else { return }
         let new: String? = liveRounds[i].result == result ? nil : result
         liveRounds[i].result = new
@@ -414,6 +419,7 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     /// (1.10.0) Change team while recording (teams are often mixed between rounds). Also the team for next time.
     func setTeam(_ t: Team) {
+        sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard t != team else { return }
         team = t
         UserDefaults.standard.set(t.rawValue, forKey: WatchSettings.Keys.team)

@@ -8,7 +8,9 @@ editor by itself.
 
 ![The watch app](screenshots/watch-overview.jpg)
 
-<p><img src="screenshots/iphone-live.png" height="460"> <img src="screenshots/iphone-indoor.png" height="460"></p>
+<p><img src="screenshots/watch-fishing.png" height="230"> <img src="screenshots/watch-teach.png" height="230"> <img src="screenshots/watch-settings.png" height="230"></p>
+
+<p><img src="screenshots/iphone-live.png" height="460"> <img src="screenshots/iphone-cameras.png" height="460"> <img src="screenshots/iphone-indoor.png" height="460"></p>
 
 *The pictures are design previews drawn from the app's layout, not photos of a watch.*
 
@@ -36,19 +38,31 @@ With a free Apple account the apps stop opening after 7 days: run them from Xcod
 2. **Line up the camera clock (optional, once a day):** swipe to the *Sync* page and film the watch for a second. The
    screen flashes at every full second.
 3. **When the game starts:** tap the big green **PELI KÄY** button. The big clock is now the round's time.
-4. **During the round:** the same button is your quick marker (**Highlight**) — or double-tap your fingers. Swipe up for
-   the Round page: **Hit**, **Kill**, **Highlight**, **Note**.
+4. **During the round:** the same button is your quick marker (**Highlight**) — or double-tap the screen, or double-tap
+   your fingers. Swipe up for the Round page: **Hit**, **Kill**, **Highlight**, **Note**.
 5. **When the round ends:** hold the big button — it counts 5…0 on the screen and ends the round (let go to cancel). Or
    tap PELI OHI on the Round page. Tap **Won / Lost / Draw** if you like; a wrong tap can be undone for 15 seconds.
 6. **Teams change?** Round page › Team: tap the new colour. Each round remembers its team.
 7. **After the last round:** hold the big button again (between rounds it ends and saves the recording), or Controls › End.
    The iPhone stops with the watch, and the game goes to the phone by itself.
 
+## Action cameras (test version)
+iPhone › **Action cameras**: find and connect DJI Osmo Action 4 / 5 Pro / 6 / Osmo 360 and GoPro HERO9 or newer.
+**Record / Stop**, **Start all / Stop all**, **HiLight** on GoPros. Switch on **Start and stop with the watch** and the
+cameras start when the watch starts a recording and stop when it ends. DJI cameras get the phone's GPS 10 times a second
+and put it in the video. First time: allow the remote on the DJI camera's screen; put a GoPro in pairing mode
+(Preferences › Connections › Connect Device). If a camera doesn't answer, **Share log** and send it.
+
+## Power
+Watch › Settings › Power: **Battery saver** for a long day, or turn the heartbeat line, live view to the iPhone and the
+fast wrist sensor off one by one. The summary after a recording shows the battery used.
+
 ## Fishing
 Tap **Fishing** instead. The watch counts your **casts** from the swing of your arm and times your **reeling** from the
 steady turning of your hand (with about how many turns). The big button is **Fish!**; the second page has Bite, a − / + to
 fix the cast count, and casts per fish. Wear the watch on the casting arm for the best cast count, on the reel hand for
-the best reeling time.
+the best reeling time. Tell the watch your **rod hand** and whether you **cast with two hands** (Settings › Fishing), and
+use **Teach my casts…** once: cast three times, reel for 15 s, and the watch sets its limits from your own movement.
 
 ## After the game
 - **iPhone:** the game appears in the list, named after the kuulaportti.fi event at that place and time. Open it for the

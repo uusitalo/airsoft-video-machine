@@ -261,7 +261,7 @@ of the cut. Pick them on the Timeline: select a piece › Transition.
 ## AVM Tracker — the Apple Watch + iPhone app
 
 Record the game on your wrist: every heartbeat, a smooth 10-points-a-second route, which way you faced, your own shots from
-the recoil, rounds, kills and hits. The game is saved to iCloud Drive and the editor uses it by itself — nothing to export
+the recoil, rounds, teams, kills and hits – and start your DJI or GoPro cameras with it. Has a fishing mode too. The game is saved to iCloud Drive and the editor uses it by itself — nothing to export
 from Apple Health. Works indoors too (the path comes from your steps).
 
 [![AVM Tracker on the watch](tracker/screenshots/watch-overview.jpg)](tracker/README.md)

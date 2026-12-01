@@ -4,6 +4,36 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.18.2 – 2026-12-01
+
+- **Watch summary: the Done button is centred and full width**, with a check mark (it sat to the left, narrower than the cards). “Sending to iPhone…” / “On iPhone” is a centred pill with a small spinner while it sends. The Teach screen's buttons are full width too.
+
+## 1.18.1 – 2026-12-01
+
+- **Double-tap the screen for a Highlight.** While recording, a double tap anywhere on the recording page (not on a button) adds a Highlight marker – a click on the wrist and a big star for a moment. Works on the airsoft and fishing pages. Switch it off in Settings › Double-tap screen. The finger double-tap gesture (Apple Watch Series 9 / Ultra 2 and newer) and the big button work as before.
+- **Tapping the screen is not counted as a wrist shot.** A tap jolts the watch like a recoil; shots found from 0.8 s before to 0.3 s after any tap on the screen (double tap, the big button, markers, rounds, team, cast − / +) are now left out. Wrist shots are written a second later so this can be checked; left-out ones are noted in the log as `tap-not-shot`.
+
+## 1.18.0 – 2026-12-01
+
+- **Action cameras from the iPhone** (list › Action cameras) – a first, test version:
+  - **DJI** Osmo Action 4 / 5 Pro / 6 and Osmo 360, with the protocol DJI's own GPS Bluetooth remote uses (published by DJI). The first time the camera asks on its screen to allow the remote; after that the phone connects by itself.
+  - **GoPro** HERO9 and newer, with GoPro's Open GoPro Bluetooth API. The first time, put the GoPro in pairing mode; iOS asks to pair. Its clock is set to the phone's when it connects.
+  - **Record / Stop** for each camera, **Start all / Stop all**, **HiLight** on GoPros.
+  - **GPS into DJI videos:** the phone's GPS is sent 10 times a second to connected DJI cameras, as DJI's GPS remote does.
+  - **Start and stop with the watch** (switch): starting a recording on the watch starts the connected cameras; ending it stops them.
+  - When each camera was told to start / stop is kept (camera_events.csv) for lining clips up later.
+  - A **Bluetooth log** of every byte in and out, with Share – send it if a camera does not answer.
+- The DJI frame format and checksums were checked against DJI's own example frames (they match byte for byte). Nothing has been tried with a real camera yet.
+
+## 1.17.2 – 2026-12-01
+
+- **The app's logo in the top bar.** iPhone: the logo next to “AVM Tracker” in the middle of the bar. Watch: the logo at the top left of the start screen, the name at the right as before. (A new AppLogo picture in both asset catalogues, made from the app icon with rounded corners.)
+
+## 1.17.1 – 2026-12-01
+
+- **Watch menu: Sessions shows how many sessions are on the watch.** The orange number before was only the sessions still being sent to the iPhone, so it looked like there was just one. Now it is the count, with “1 sending” under it while something is on its way.
+- **Settings, Sessions and Teach stay readable with large text sizes** (the watch's Text Size setting): their text no longer grows past the size the rows are made for. Long labels were shortened so nothing wraps on a 41 mm watch (Quick button, Wrist shots, Shot sens., Heartbeat line, Live to iPhone, Fast sensor). Max HR and Cast sensitivity are the compact rows from 1.15.3.
+
 ## 1.17.0 – 2026-12-01
 
 - **Power settings** (watch › Settings › Power):

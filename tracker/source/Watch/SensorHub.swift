@@ -38,6 +38,37 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         motionQueue.addOperation { [weak self] in self?.fishing?.config.apply(taught: t) }
     }
     private var fishing: FishingDetector?
+    // (1.18.1) wrist shots wait a second here, so that the jolt of tapping the screen is not counted as a shot
+    private var pendingRecoils: [(t: Double, g: Double)] = []
+    private var touches: [Double] = []
+
+    /// Main thread: the screen was tapped just now (a button, a marker, a double tap).
+    func noteTouch() {
+        let t = Date().timeIntervalSince1970
+        motionQueue.addOperation { [weak self] in
+            guard let self else { return }
+            self.touches.append(t)
+            self.touches.removeAll { $0 < t - 10 }
+        }
+    }
+
+    /// Motion queue: writes the held-back shots older than `limit`, leaving out those right around a tap.
+    private func releaseRecoils(before limit: Double) {
+        guard !pendingRecoils.isEmpty else { return }
+        var keep: [(t: Double, g: Double)] = []
+        for r in pendingRecoils {
+            if r.t >= limit { keep.append(r); continue }
+            // a double tap's first touch is ~0.3 s before the second; a button press lands within a few tenths
+            if touches.contains(where: { r.t >= $0 - 0.8 && r.t <= $0 + 0.3 }) {
+                writer?.write(JSONLine("state", t: r.t).str("state", "tap-not-shot").num("g", r.g, 2))
+                continue
+            }
+            writer?.write(JSONLine("rec", t: r.t).num("g", r.g, 2))
+            let t = r.t, g = r.g
+            DispatchQueue.main.async { self.onRecoil?(t, g) }
+        }
+        pendingRecoils = keep
+    }
     private var fishingMode = false
 
     private let locationManager = CLLocationManager()
@@ -186,6 +217,7 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         if motionManager.isAccelerometerActive { motionManager.stopAccelerometerUpdates() }
         motionQueue.addOperation { [weak self] in
             self?.fishing?.finish(at: Date().timeIntervalSince1970)
+            self?.releaseRecoils(before: .infinity)
             self?.flushMotion()
         }
         motionQueue.waitUntilAllOperationsAreFinished()
@@ -230,12 +262,13 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
         det.onRecoil = { [weak self] t, g in
             guard let self else { return }
             if self.fishingMode { return }          // (a cast is not a shot)
-            self.writer?.write(JSONLine("rec", t: t).num("g", g, 2))
-            DispatchQueue.main.async { self.onRecoil?(t, g) }
+            // (1.18.1) held back a second: a tap on the screen jolts the watch like a shot, and is then left out
+            self.pendingRecoils.append((t, g))
         }
         det.onWindow = { [weak self] t, rms, act in
             // runs on motionQueue: ten 0.1 s windows per log line
             guard let self else { return }
+            self.releaseRecoils(before: t - 1.0)
             if self.motionRMS.isEmpty { self.motionRMSStart = t; self.motionAct.removeAll(keepingCapacity: true) }
             self.motionRMS.append(rms)
             self.motionAct.append(act)

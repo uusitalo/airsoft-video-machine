@@ -69,8 +69,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
                 guard PhoneSettings.phoneCompass, Date().timeIntervalSince1970 - sent < 12 * 3600 else { return }
                 if SessionStore.shared.item(id) != nil { return }      // (that game already ended and arrived)
                 PhoneRecorder.shared.start(linkedTo: id, name: name, indoor: (m["indoor"] as? Bool) ?? false)
+                if CameraLink.shared.followWatch { CameraLink.shared.recordAll(start: true) }          // (1.18.0)
             case "stop":
                 PhoneRecorder.shared.stop(onlyIfLinkedTo: id)
+                if CameraLink.shared.followWatch { CameraLink.shared.recordAll(start: false) }         // (1.18.0)
             default:
                 break
             }
