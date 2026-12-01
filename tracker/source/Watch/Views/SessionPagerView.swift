@@ -84,6 +84,8 @@ struct MetricsPage: View {
                         .ignoresSafeArea()
                 }
                 VStack(alignment: .leading, spacing: 4) {
+                    // (1.20.1) the top bar: round, timer, kills/hits – and the cameras
+                    topBar(ctx.date)
                     // in a round the round's own time is the big one; the game time sits beside it
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         if hasTeam { Circle().fill(teamColor).frame(width: 9, height: 9) }
@@ -99,22 +101,6 @@ struct MetricsPage: View {
                                 .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
-                    }
-                    HStack(spacing: 4) {
-                        Text(roundText(ctx.date))
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(manager.inRound ? Color.green : Color.primary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .glassChip()
-                        if let r = manager.liveRounds.last, manager.inRound, r.kills + r.hits > 0 {
-                            Text("\(r.kills)K \(r.hits)H")
-                                .font(.system(size: 11, weight: .bold)).monospacedDigit()
-                                .foregroundStyle(.orange)
-                        }
-                        Spacer(minLength: 0)
-                        // (1.19.4) the action cameras: recording time and battery
-                        if isVisible { CameraStatusPill(date: ctx.date, isVisible: isVisible) }
                     }
 
                     Spacer(minLength: 0)
@@ -1091,49 +1077,78 @@ struct CameraRow: View {
 }
 
 
-// MARK: - (1.20.0) Theme layouts for the first page
+// MARK: - (1.20.1) Theme layouts for the first page – modern, each its own layout
 
 extension MetricsPage {
-    private var bigClock: (Date) -> String { { manager.inRound ? roundClock($0) : elapsedText($0) } }
+    private func bigClock(_ d: Date) -> String { manager.inRound ? roundClock(d) : elapsedText(d) }
     private var shotsText: String { manager.inRound ? "\(manager.roundWristShots)/\(manager.wristShots)" : "\(manager.wristShots)" }
+    private var hrText: String { manager.heartRate > 0 ? Fmt.bpm(manager.heartRate) : "--" }
+    private var hrFraction: Double { manager.maxHR > 0 ? min(1, max(0, manager.heartRate / Double(manager.maxHR))) : 0 }
+    private var clockColor: (Date) -> Color { { manager.phase == .paused ? .orange : (manager.inRound ? timerColor($0) : (hasTeam ? teamColor : .white)) } }
 
-    // Tactical HUD: night-vision green, clock in the middle, readouts in the corners, corner brackets
+    /// (1.20.1) The bar at the top of every theme: ▶ ROUND 3 · ⏱40 · 2K 1H on the left, the cameras on the right.
+    @ViewBuilder func topBar(_ date: Date, tint: Color = .green) -> some View {
+        HStack(spacing: 4) {
+            Text(roundText(date).replacingOccurrences(of: "● ", with: "▶ "))
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .foregroundStyle(manager.inRound ? tint : Color.secondary)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            if let r = manager.liveRounds.last, manager.inRound, r.kills + r.hits > 0 {
+                Text("\(r.kills)K \(r.hits)H")
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.orange)
+            }
+            Spacer(minLength: 2)
+            if isVisible { CameraStatusPill(date: date, isVisible: isVisible) }
+        }
+    }
+
+    /// A rounded glass card (content layer: material, not glass – glass stays on the buttons).
+    private func card<C: View>(_ tint: Color, @ViewBuilder _ c: () -> C) -> some View {
+        c()
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(LinearGradient(colors: [tint.opacity(0.28), tint.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5))
+            }
+    }
+
+    // TACTICAL: green-tinted, the round clock big in a soft glow, heart rate and distance on cards underneath
     @ViewBuilder func hudLayout(_ date: Date) -> some View {
-        let g = Color(red: 0.35, green: 1.0, blue: 0.35)
+        let g = Color(red: 0.42, green: 0.95, blue: 0.45)
         ZStack {
-            Color.black.ignoresSafeArea()
-            HUDFrame().stroke(g.opacity(0.55), lineWidth: 2).padding(4).ignoresSafeArea()
-            VStack(spacing: 2) {
-                HStack {
-                    Text(roundText(date).replacingOccurrences(of: "● ", with: "▶ "))
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(manager.inRound ? g : g.opacity(0.6))
-                    Spacer(minLength: 2)
-                    if isVisible { CameraStatusPill(date: date, isVisible: isVisible) }
-                }
+            LinearGradient(colors: [Color(red: 0.03, green: 0.16, blue: 0.06), .black], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            RadialGradient(colors: [g.opacity(0.22), .clear], center: .init(x: 0.5, y: 0.38), startRadius: 2, endRadius: 110)
+                .ignoresSafeArea()
+            VStack(spacing: 4) {
+                topBar(date, tint: g)
                 Spacer(minLength: 0)
                 Text(bigClock(date))
-                    .font(.system(size: 38, weight: .heavy, design: .monospaced))
+                    .font(.system(size: 42, weight: .bold, design: .rounded)).monospacedDigit()
                     .minimumScaleFactor(0.6).lineLimit(1)
-                    .foregroundStyle(manager.inRound ? timerColor(date) == .green ? g : timerColor(date) : g)
-                    .shadow(color: g.opacity(0.6), radius: 4)
-                Text(manager.inRound ? "RND \(manager.roundNumber)  ·  T+\(elapsedText(date))" : "MISSION TIME")
-                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(g.opacity(0.7))
+                    .foregroundStyle(manager.inRound && timerColor(date) != .green ? timerColor(date) : g)
+                    .shadow(color: g.opacity(0.5), radius: 8)
+                    .contentTransition(.numericText())
+                Text(manager.inRound ? "GAME \(elapsedText(date))" : "GAME TIME")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(g.opacity(0.7))
                 Spacer(minLength: 0)
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("HR").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(g.opacity(0.6))
-                        Text(manager.heartRate > 0 ? Fmt.bpm(manager.heartRate) : "---")
-                            .font(.system(size: 22, weight: .bold, design: .monospaced)).foregroundStyle(hrColor == .gray ? g : hrColor)
-                        Text(zoneText).font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(g.opacity(0.8))
+                HStack(spacing: 5) {
+                    card(hrColor == .gray ? g : hrColor) {
+                        VStack(alignment: .leading, spacing: -2) {
+                            Label(zoneText.isEmpty ? "HR" : zoneText, systemImage: "heart.fill")
+                                .font(.system(size: 9, weight: .bold)).foregroundStyle(hrColor == .gray ? g : hrColor)
+                            Text(hrText).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+                        }
                     }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(manager.activity.isIndoor ? "IN" : "DST").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(g.opacity(0.6))
-                        Text(Fmt.km(manager.healthDistance)).font(.system(size: 15, weight: .bold, design: .monospaced)).foregroundStyle(g)
-                        if WatchSettings.wristShots {
-                            Text("SHT \(shotsText)").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(g)
+                    card(g) {
+                        VStack(alignment: .leading, spacing: -2) {
+                            Label(WatchSettings.wristShots ? shotsText : "km", systemImage: WatchSettings.wristShots ? "burst.fill" : "figure.walk")
+                                .font(.system(size: 9, weight: .bold)).foregroundStyle(g)
+                            Text(Fmt.km(manager.healthDistance)).font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit()
+                                .minimumScaleFactor(0.7).lineLimit(1)
                         }
                     }
                 }
@@ -1142,92 +1157,106 @@ extension MetricsPage {
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 6)
         }
     }
 
-    // Big numbers: Workout-app style rows, nothing moving
+    // TILES: four big tiles in a grid – time, heart rate, distance, shots. Nothing moves: lightest on the battery.
     @ViewBuilder func stackLayout(_ date: Date) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(roundText(date)).font(.system(size: 11, weight: .bold)).foregroundStyle(manager.inRound ? Color.green : Color.secondary)
-                Spacer(minLength: 2)
-                if isVisible { CameraStatusPill(date: date, isVisible: isVisible) }
-            }
-            Text(bigClock(date))
-                .font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
-                .foregroundStyle(manager.inRound ? timerColor(date) : Color.yellow)
-                .minimumScaleFactor(0.6).lineLimit(1)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(manager.heartRate > 0 ? Fmt.bpm(manager.heartRate) : "--")
-                    .font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
-                Text("BPM").font(.system(size: 12, weight: .bold)).foregroundStyle(hrColor)
-                Image(systemName: "heart.fill").font(.system(size: 14)).foregroundStyle(hrColor)
-                Spacer(minLength: 0)
-                Text(zoneText).font(.system(size: 11, weight: .heavy)).foregroundStyle(hrColor)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(Fmt.km(manager.healthDistance))
-                    .font(.system(size: 24, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(.cyan)
-                Spacer(minLength: 0)
-                if WatchSettings.wristShots {
-                    Image(systemName: "burst.fill").font(.system(size: 12)).foregroundStyle(.red)
-                    Text(shotsText).font(.system(size: 20, weight: .semibold, design: .rounded)).monospacedDigit()
+        VStack(spacing: 5) {
+            topBar(date)
+            Grid(horizontalSpacing: 5, verticalSpacing: 5) {
+                GridRow {
+                    tile(icon: manager.inRound ? "timer" : "clock.fill", label: manager.inRound ? "ROUND" : "GAME",
+                         value: bigClock(date), color: clockColor(date))
+                    tile(icon: "heart.fill", label: zoneText.isEmpty ? "BPM" : zoneText, value: hrText, color: hrColor == .gray ? .red : hrColor)
+                }
+                GridRow {
+                    tile(icon: manager.activity.isIndoor ? "building.2.fill" : "figure.walk", label: "KM",
+                         value: Fmt.km(manager.healthDistance).replacingOccurrences(of: " km", with: ""), color: .cyan)
+                    if WatchSettings.wristShots {
+                        tile(icon: "burst.fill", label: "SHOTS", value: shotsText, color: .orange)
+                    } else {
+                        tile(icon: "flame.fill", label: "KCAL", value: "\(Int(manager.activeEnergy))", color: .orange)
+                    }
                 }
             }
-            Spacer(minLength: 0)
             if !dimmed {
                 MainActionButton(quick: quick, teamColor: hasTeam ? teamColor : nil)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 5)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black.ignoresSafeArea())
     }
 
-    // Night ring: dim red only, heart rate in a ring that fills up to your max heart rate
-    @ViewBuilder func nightLayout(_ date: Date) -> some View {
-        let red = Color(red: 0.85, green: 0.12, blue: 0.1)
-        let frac = manager.maxHR > 0 ? min(1, max(0, manager.heartRate / Double(manager.maxHR))) : 0
-        VStack(spacing: 3) {
-            HStack {
-                Text(roundText(date)).font(.system(size: 10, weight: .bold)).foregroundStyle(red.opacity(0.8))
-                Spacer(minLength: 2)
-                if isVisible { CameraStatusPill(date: date, isVisible: isVisible) }
+    private func tile(icon: String, label: String, value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 3) {
+                Image(systemName: icon)
+                Text(label).lineLimit(1).minimumScaleFactor(0.7)
             }
-            ZStack {
-                Circle().stroke(red.opacity(0.18), lineWidth: 9)
-                Circle().trim(from: 0, to: frac)
-                    .stroke(red, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: -2) {
-                    Text(manager.heartRate > 0 ? Fmt.bpm(manager.heartRate) : "--")
-                        .font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
-                    Text(zoneText.isEmpty ? "BPM" : zoneText).font(.system(size: 9, weight: .heavy))
-                }
-                .foregroundStyle(red)
-            }
-            .frame(width: 92, height: 92)
-            HStack(spacing: 8) {
-                Text(bigClock(date)).font(.system(size: 18, weight: .semibold, design: .rounded)).monospacedDigit()
-                Text(Fmt.km(manager.healthDistance)).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(red.opacity(0.75))
-                if WatchSettings.wristShots {
-                    Text("✸\(shotsText)").font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
-                        .foregroundStyle(red.opacity(0.75))
-                }
-            }
-            .foregroundStyle(red)
+            .font(.system(size: 9, weight: .heavy)).foregroundStyle(color)
             Spacer(minLength: 0)
-            if !dimmed {
-                MainActionButton(quick: quick, teamColor: Color(red: 0.45, green: 0.05, blue: 0.05))
-                    .frame(maxWidth: .infinity, alignment: .center)
-            }
+            Text(value)
+                .font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
         }
-        .padding(.horizontal, 6)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black.ignoresSafeArea())
+        .padding(7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(LinearGradient(colors: [color.opacity(0.32), color.opacity(0.1)], startPoint: .top, endPoint: .bottom))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(color.opacity(0.35), lineWidth: 0.6))
+        }
+    }
+
+    // NIGHT RING: a thick gradient ring that fills up to your max heart rate, dim and red for night games
+    @ViewBuilder func nightLayout(_ date: Date) -> some View {
+        let red = Color(red: 1.0, green: 0.23, blue: 0.19)
+        ZStack {
+            RadialGradient(colors: [Color(red: 0.22, green: 0.02, blue: 0.03), .black], center: .center, startRadius: 5, endRadius: 140)
+                .ignoresSafeArea()
+            VStack(spacing: 3) {
+                topBar(date, tint: red)
+                ZStack {
+                    Circle().stroke(red.opacity(0.16), lineWidth: 11)
+                    Circle().trim(from: 0, to: max(0.01, hrFraction))
+                        .stroke(AngularGradient(colors: [red.opacity(0.45), red, Color(red: 1, green: 0.5, blue: 0.35)],
+                                                center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * max(0.01, hrFraction))),
+                                style: StrokeStyle(lineWidth: 11, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .shadow(color: red.opacity(0.6), radius: 5)
+                        .animation(.easeInOut(duration: 0.6), value: hrFraction)
+                    VStack(spacing: -3) {
+                        Text(hrText).font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+                            .contentTransition(.numericText())
+                        Text(zoneText.isEmpty ? "BPM" : zoneText).font(.system(size: 9, weight: .heavy)).foregroundStyle(red)
+                    }
+                }
+                .frame(width: 96, height: 96)
+                HStack(spacing: 5) {
+                    Label(bigClock(date), systemImage: manager.inRound ? "timer" : "clock")
+                        .foregroundStyle(manager.inRound ? clockColor(date) : .white)
+                    Label(Fmt.km(manager.healthDistance), systemImage: "figure.walk")
+                    if WatchSettings.wristShots { Label(shotsText, systemImage: "burst.fill") }
+                }
+                .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
+                .labelStyle(.titleAndIcon).lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(Capsule().fill(red.opacity(0.14)))
+                Spacer(minLength: 0)
+                if !dimmed {
+                    MainActionButton(quick: quick, teamColor: Color(red: 0.55, green: 0.07, blue: 0.07))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+            }
+            .padding(.horizontal, 6)
+            .foregroundStyle(.white)
+            .opacity(0.92)
+        }
     }
 }
 

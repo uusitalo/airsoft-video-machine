@@ -11,8 +11,8 @@ public enum WatchTheme: String, CaseIterable, Identifiable, Codable {
     public var title: String {
         switch self {
         case .glass: return "Glass"
-        case .hud: return "Tactical HUD"
-        case .stack: return "Big numbers"
+        case .hud: return "Tactical"
+        case .stack: return "Tiles"
         case .night: return "Night ring"
         }
     }
@@ -20,9 +20,9 @@ public enum WatchTheme: String, CaseIterable, Identifiable, Codable {
     public var blurb: String {
         switch self {
         case .glass: return "Liquid Glass over the live heartbeat line, heart rate big in the middle."
-        case .hud: return "Night-vision green head-up display: the clock big in the middle, readouts in the corners."
-        case .stack: return "Workout-app style rows of large white numbers. No moving line – the lightest on the battery."
-        case .night: return "Dim red for night games (keeps your night vision): heart rate inside a ring that fills up to your max."
+        case .hud: return "Dark green with a soft glow: the round clock big in the middle, heart rate and distance on cards below."
+        case .stack: return "Four big tiles – time, heart rate, distance, shots. Nothing moves: the lightest on the battery."
+        case .night: return "Dark red for night games: heart rate inside a glowing ring that fills up towards your max."
         }
     }
 
@@ -30,7 +30,7 @@ public enum WatchTheme: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .glass: return "drop.fill"
         case .hud: return "viewfinder"
-        case .stack: return "list.bullet.rectangle"
+        case .stack: return "square.grid.2x2.fill"
         case .night: return "moon.fill"
         }
     }

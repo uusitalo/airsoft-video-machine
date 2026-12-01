@@ -4,6 +4,14 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.20.1 – 2026-12-01
+
+- **The top bar on every theme, the original Glass too:** ▶ ROUND 3 · ⏱40 · 2K 1H on the left, the cameras (pulsing red dot, recording time, battery) on the right. In Glass it takes the place of the round chip.
+- **The other themes redone, modern:**
+  - **Tactical** – dark green with a soft glow behind the big round clock, heart rate and distance on rounded cards below.
+  - **Tiles** (was Big numbers) – four big gradient tiles: time, heart rate, distance, shots. Still nothing moving – lightest on the battery.
+  - **Night ring** – a thick glowing gradient ring for heart rate on a dark-red background, time / distance / shots in one capsule under it.
+
 ## 1.20.0 – 2026-12-01
 
 - **Themes for the watch's first game page – each with its own layout.** Choose on the watch (Settings › Theme) or on the iPhone (Settings › Watch theme); the two stay in step.

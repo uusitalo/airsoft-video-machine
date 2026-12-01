@@ -53,10 +53,10 @@ With a free Apple account the apps stop opening after 7 days: run them from Xcod
    The iPhone stops with the watch, and the game goes to the phone by itself.
 
 ## Themes (1.20.0)
-Four looks for the watch's first game page, each with its own layout – Glass, Tactical HUD, Big numbers (lightest
+Four looks for the watch's first game page, each with its own layout – Glass, Tactical, Tiles (lightest
 on the battery) and Night ring (dim red for night games). Watch › Settings › Theme, or iPhone › Settings › Watch theme.
 
-![Glass, Tactical HUD, Big numbers, Night ring](screenshots/watch-themes.jpg)
+![Glass, Tactical, Tiles, Night ring](screenshots/watch-themes.jpg)
 
 ## Shots by ear, gun teaching (1.19.0)
 The watch's microphone listens for the crack of your shots (nothing is recorded or saved). Settings › Guns:
