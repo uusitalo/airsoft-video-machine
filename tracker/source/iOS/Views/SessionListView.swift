@@ -78,11 +78,7 @@ struct SessionListView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text("v\(AppInfo.version)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                // (1.18.4) version badge removed from the top bar – it is in Settings › About
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         path.append(.live)

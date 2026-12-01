@@ -4,6 +4,10 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.18.4 – 2026-12-01
+
+- **iPhone: the version bubble at the top left is gone.** The top bar is just the logo and name now; the version is still in Settings.
+
 ## 1.18.3 – 2026-12-01
 
 - **New logo: Uusitalo Airsoft** (house, scope and heartbeat on an olive patch with stitching). It's the app icon on the watch (round) and the iPhone, and the small logo in the top bar of both apps.
