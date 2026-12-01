@@ -2,6 +2,31 @@ import Foundation
 
 /// Where session logs live on the watch.
 enum SessionFiles {
+    /// (1.18.5) all file scanning runs here, never on the main thread, so the
+    /// watch screens scroll smoothly while old sessions are checked and sent.
+    static let io = DispatchQueue(label: "avm.sessionfiles", qos: .utility)
+
+    /// Number of session logs, without sorting or reading any of them.
+    static func count() -> Int {
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        return files.filter { $0.hasSuffix(".\(AVMLogFormat.fileExtension)") }.count
+    }
+
+    struct Row: Identifiable, Hashable {
+        let url: URL
+        let id: String
+        let name: String?
+        let start: Date?
+    }
+
+    /// Everything the Sessions list shows, read once (call it off the main thread).
+    static func rows() -> [Row] {
+        all().map { u in
+            let info = headerInfo(u)
+            return Row(url: u, id: id(of: u), name: info?.name, start: info?.start)
+        }
+    }
+
     static var directory: URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let dir = docs.appendingPathComponent("Sessions", isDirectory: true)

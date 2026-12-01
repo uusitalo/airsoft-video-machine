@@ -64,6 +64,12 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
 
     func isSent(_ id: String) -> Bool { sentIDs.contains(id) }
 
+    /// (1.18.5) ids on their way, read from the transfer queue once.
+    func sendingIDs() -> Set<String> {
+        guard WCSession.isSupported() else { return [] }
+        return Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["id"] as? String })
+    }
+
     func isSending(_ id: String) -> Bool {
         guard WCSession.isSupported() else { return false }
         return WCSession.default.outstandingFileTransfers.contains { ($0.file.metadata?["id"] as? String) == id }

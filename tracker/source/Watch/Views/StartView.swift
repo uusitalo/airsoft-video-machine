@@ -1,8 +1,14 @@
 import SwiftUI
 
 struct StartView: View {
+    @MainActor private func loadCount() async {
+        let n = await withCheckedContinuation { c in SessionFiles.io.async { c.resume(returning: SessionFiles.count()) } }
+        sessionCount = n
+    }
+
     @EnvironmentObject private var manager: WorkoutManager
     @EnvironmentObject private var link: PhoneLink
+    @State private var sessionCount: Int?       // (1.18.5) read off the main thread, not on every redraw
     @AppStorage(WatchSettings.Keys.team) private var team = Team.none.rawValue
 
     private var teamValue: Team { Team(rawValue: team) ?? .none }
@@ -95,7 +101,7 @@ struct StartView: View {
                             Label("Sessions", systemImage: "list.bullet")
                             Spacer(minLength: 4)
                             VStack(alignment: .trailing, spacing: 0) {
-                                Text("\(SessionFiles.all().count)")
+                                Text(sessionCount.map(String.init) ?? "–")
                                     .font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
                                 if link.pendingTransfers > 0 {
                                     Text("\(link.pendingTransfers) sending")
@@ -124,6 +130,8 @@ struct StartView: View {
                 }
             }
         }
+        .task(id: link.pendingTransfers) { await loadCount() }
+        .onAppear { Task { await loadCount() } }
     }
 }
 
