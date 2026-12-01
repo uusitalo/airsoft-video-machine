@@ -269,16 +269,20 @@ struct WatchSettingsView: View {
 struct WatchSessionsView: View {
     @EnvironmentObject private var link: PhoneLink
     @EnvironmentObject private var manager: WorkoutManager
-    @State private var files: [URL] = []
+    @State private var rows: [SessionFiles.Row] = []
+    @State private var loaded = false
 
     var body: some View {
+        let sending = link.sendingIDs()          // (1.18.5) once per redraw, not per row
         List {
-            if files.isEmpty {
+            if !loaded {
+                ProgressView()
+            } else if rows.isEmpty {
                 Text("No sessions on the watch.").foregroundStyle(.secondary)
             }
-            ForEach(files, id: \.self) { url in
-                let id = SessionFiles.id(of: url)
-                let info = SessionFiles.headerInfo(url)
+            ForEach(rows) { row in
+                let id = row.id, url = row.url
+                let info: (name: String, start: Date)? = row.name.map { ($0, row.start ?? Date()) }
                 Button {
                     link.forget(id)
                     link.send(url, id: id, name: info?.name ?? "Session")
@@ -292,7 +296,7 @@ struct WatchSessionsView: View {
                             if let d = info?.start {
                                 Text(d, style: .date).font(.caption2).foregroundStyle(.secondary)
                             }
-                            Text(status(id))
+                            Text(status(id, sending))
                                 .font(.caption2)
                                 .foregroundStyle(link.isSent(id) ? Color.green : Color.orange)
                         }
@@ -301,7 +305,7 @@ struct WatchSessionsView: View {
                 .disabled(id == manager.sessionID && manager.phase != .idle && manager.phase != .summary)
             }
             .onDelete { offsets in
-                let targets = offsets.map { files[$0] }
+                let targets = offsets.map { rows[$0].url }
                 for url in targets {
                     let id = SessionFiles.id(of: url)
                     if id == manager.sessionID && manager.phase != .idle && manager.phase != .summary { continue }
@@ -322,13 +326,16 @@ struct WatchSessionsView: View {
         .onAppear(perform: reload)
     }
 
-    private func status(_ id: String) -> String {
+    private func status(_ id: String, _ sending: Set<String>) -> String {
         if link.isSent(id) { return "On iPhone" }
-        if link.isSending(id) { return "Sending…" }
+        if sending.contains(id) { return "Sending…" }
         return "Not sent – tap to send"
     }
 
     private func reload() {
-        files = SessionFiles.all()
+        SessionFiles.io.async {
+            let r = SessionFiles.rows()
+            DispatchQueue.main.async { rows = r; loaded = true }
+        }
     }
 }

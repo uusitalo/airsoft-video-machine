@@ -51,14 +51,14 @@ struct AddMarkerIntent: AppIntent {
 
 struct ToggleRoundIntent: AppIntent {
     static let title: LocalizedStringResource = "Start or End Round"
-    static let description = IntentDescription("Peli käy / Peli ohi: starts the next round, or ends the running one.")
+    static let description = IntentDescription("Game on / Game over: starts the next round, or ends the running one.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let m = WorkoutManager.shared
         guard m.phase == .running || m.phase == .paused else { throw WatchIntentError.notRecording }
         m.toggleRound()
-        let text = m.inRound ? "Peli käy – round \(m.roundNumber)" : "Peli ohi"
+        let text = m.inRound ? "Game on – round \(m.roundNumber)" : "Game over"
         return .result(dialog: "\(text)")
     }
 }
@@ -72,7 +72,7 @@ struct AVMWatchShortcuts: AppShortcutsProvider {
                     phrases: ["Mark it in \(.applicationName)", "Add \(.applicationName) marker"],
                     shortTitle: "Add marker", systemImageName: "star.fill")
         AppShortcut(intent: ToggleRoundIntent(),
-                    phrases: ["Round in \(.applicationName)", "Peli käy in \(.applicationName)"],
+                    phrases: ["Round in \(.applicationName)", "Game on in \(.applicationName)", "Peli käy in \(.applicationName)"],
                     shortTitle: "Start/end round", systemImageName: "flag.checkered")
     }
 }

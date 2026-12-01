@@ -53,7 +53,7 @@ struct CamerasView: View {
                 Toggle("Start and stop with the watch", isOn: $link.followWatch)
                 Toggle("Send GPS to DJI cameras", isOn: $link.sendGPS)
             } footer: {
-                Text("With the first one on, PELI KÄY-style starts work for the cameras too: starting a recording on the watch starts the connected cameras, ending it stops them (keep this app open or in the background). DJI cameras get the phone's GPS 10 times a second and put it in the video, as with DJI's own GPS remote.")
+                Text("With the first one on, GAME ON-style starts work for the cameras too: starting a recording on the watch starts the connected cameras, ending it stops them (keep this app open or in the background). DJI cameras get the phone's GPS 10 times a second and put it in the video, as with DJI's own GPS remote.")
             }
 
             Section {

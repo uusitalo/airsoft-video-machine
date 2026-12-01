@@ -322,7 +322,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         builder?.addWorkoutEvents([event]) { _, _ in }
     }
 
-    /// "Peli käy" / "Peli ohi".
+    /// "Game on" / "Game over" (Finnish: "Peli käy" / "Peli ohi").
     func toggleRound() {
         sensors.noteTouch()          // (1.18.1) a tap jolts the watch: not a wrist shot
         guard phase == .running || phase == .paused else { return }
@@ -519,12 +519,14 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
 
     private func closeLog(endDate: Date, workout: HKWorkout?) {
-        writer?.write(JSONLine("end", t: endDate.timeIntervalSince1970)
+        // (1.18.5) the last write + flush of a long log and the summary are done
+        // in the background, so the summary and its Done button react at once.
+        let w = writer
+        let endLine = JSONLine("end", t: endDate.timeIntervalSince1970)
             .num("kcal", activeEnergy > 0 ? activeEnergy : nil, 1)
             .num("dist", healthDistance > 0 ? healthDistance : nil, 1)
-            .str("workout", workout?.uuid.uuidString))
-        writer?.close()
-        let url = writer?.url
+            .str("workout", workout?.uuid.uuidString)
+        let url = w?.url
         writer = nil
         sensors.writer = nil
         session = nil
@@ -535,12 +537,16 @@ final class WorkoutManager: NSObject, ObservableObject {
         WKInterfaceDevice.current().play(.success)
         WidgetBridge.update { $0.recording = false; $0.inRound = false; $0.roundStart = nil }
 
-        guard let url, let id = sessionID else { return }
-        PhoneLink.shared.send(url, id: id, name: sessionName)
-        DispatchQueue.global(qos: .userInitiated).async {
+        let id = sessionID, name = sessionName
+        SessionFiles.io.async {
+            w?.write(endLine)
+            w?.close()
+            guard let url, let id else { return }
+            DispatchQueue.main.async { PhoneLink.shared.send(url, id: id, name: name) }
             let s = (try? Session.load(from: url))?.summary()
             DispatchQueue.main.async {
-                self.summary = s
+                // only if the summary for this game is still on screen
+                if self.sessionID == id, self.phase == .summary { self.summary = s }
                 if let s { WidgetBridge.update { $0.last = WidgetSnapshot.Game(s) } }
             }
         }
@@ -652,19 +658,30 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
 
     func sendPending(closeOrphans: Bool) {
+        // (1.18.5) the file checks run on a background queue – before, this
+        // froze the screen for a few seconds right after the app opened.
         let active = UserDefaults.standard.string(forKey: WatchSettings.Keys.activeSession)
         let busy = phase == .starting || phase == .running || phase == .paused || phase == .ending
-        for url in SessionFiles.all() {
-            let id = SessionFiles.id(of: url)
-            if busy && id == sessionID { continue }
-            if !SessionFiles.isFinished(url) {
-                guard closeOrphans else { continue }
-                SessionFiles.closeOrphan(url)
-                if id == active && !busy { UserDefaults.standard.removeObject(forKey: WatchSettings.Keys.activeSession) }
+        let current = sessionID
+        let sent = PhoneLink.shared.sentIDs
+        let sending = PhoneLink.shared.sendingIDs()
+        SessionFiles.io.async {
+            var toSend: [(URL, String, String)] = []
+            for url in SessionFiles.all() {
+                let id = SessionFiles.id(of: url)
+                if busy && id == current { continue }
+                if !SessionFiles.isFinished(url) {
+                    guard closeOrphans else { continue }
+                    SessionFiles.closeOrphan(url)
+                    if id == active && !busy { UserDefaults.standard.removeObject(forKey: WatchSettings.Keys.activeSession) }
+                }
+                if !sent.contains(id) && !sending.contains(id) {
+                    toSend.append((url, id, SessionFiles.headerInfo(url)?.name ?? "Session"))
+                }
             }
-            if !PhoneLink.shared.isSent(id) && !PhoneLink.shared.isSending(id) {
-                let name = SessionFiles.headerInfo(url)?.name ?? "Session"
-                PhoneLink.shared.send(url, id: id, name: name)
+            guard !toSend.isEmpty else { return }
+            DispatchQueue.main.async {
+                for (url, id, name) in toSend { PhoneLink.shared.send(url, id: id, name: name) }
             }
         }
     }

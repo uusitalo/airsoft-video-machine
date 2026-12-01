@@ -4,6 +4,17 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.18.6 – 2026-12-01
+
+- **English round button: GAME ON / GAME OVER** (was PELI KÄY / PELI OHI) – on the watch's big button, the stop countdown, the iPhone's round list, the GPX waypoints and Siri. Siri still also understands “Peli käy”.
+- GitHub page: new previews with the new logo (start screen, watch overview, iPhone home) and a **What you need** section (which Apple Watch and iPhone, Xcode, cameras).
+
+## 1.18.5 – 2026-12-01
+
+- **Watch: no more freeze a few seconds after opening the app.** Checking old sessions and sending the unsent ones to the iPhone ran on the screen's own thread and read every saved log, so scrolling stopped until it finished. It now runs in the background.
+- The start screen's session count no longer re-reads the whole Sessions folder on every redraw, and the Sessions list reads its files once in the background (a spinner shows for a moment) instead of for every row on every redraw.
+- **Watch: Done after a game returns at once.** The start screen no longer reads every saved log when it opens, and the end of a game (the last write of the log and working out its summary) happens in the background instead of on the screen's thread.
+
 ## 1.18.4 – 2026-12-01
 
 - **iPhone: the version bubble at the top left is gone.** The top bar is just the logo and name now; the version is still in Settings.
