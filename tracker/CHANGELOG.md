@@ -4,6 +4,14 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.19.3 – 2026-12-01
+
+- **Camera stats.** iPhone › Action cameras now shows, under each connected camera:
+  - DJI (from the status it sends twice a second): resolution, frame rate and stabilisation (e.g. “4K 60 · RockSteady”), video time left on the card, free card space, and a red “Camera is hot” warning. Battery as before.
+  - GoPro (asked every 12 s): battery, video time left, free card space, “too hot” warning and whether it is recording.
+  - Under 10 minutes of card left turns orange.
+- **On the watch:** the Cameras row on the Controls page shows the lowest camera battery and the shortest card time left (orange when low) and a thermometer if a camera is hot.
+
 ## 1.19.2 – 2026-12-01
 
 - **DJI cameras: a refused Record / Stop is handled.** The camera answered the record command with “failed (223)”. Now the app checks the camera's own status 0.8 s later: if it is recording (or stopped) as asked, it says so; if not, it presses the camera's record button the way DJI's own remote does, and tells you the result (“recording”, “stopped”, or “camera said no – check it is on the video screen with a card in”). The full reply goes to the Bluetooth log.

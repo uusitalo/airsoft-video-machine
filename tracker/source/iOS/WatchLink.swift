@@ -62,7 +62,11 @@ final class WatchLink: NSObject, WCSessionDelegate {
                 "known": link.cameras.count,
                 "rec": optimisticRecording ?? ready.contains { $0.recording },
                 "names": ready.map(\.name),
-                "bt": link.bluetooth]
+                "bt": link.bluetooth,
+                // (1.19.3) the lowest battery and the shortest video time left among them, and any too hot
+                "bat": ready.compactMap(\.battery).min() ?? -1,
+                "left": ready.compactMap(\.remainingSeconds).filter { $0 > 0 }.min() ?? -1,
+                "hot": ready.contains { $0.hot }]
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {

@@ -163,6 +163,42 @@ public enum DJIRSDK {
         public var recordSeconds: Int
         public var battery: Int?
         public var remainingSeconds: Int?
+        // (1.19.3) more of the status push: card space, resolution, frame rate, stabilisation, heat
+        public var remainingMB: Int? = nil
+        public var resolution: UInt8 = 0
+        public var fpsIndex: UInt8 = 0
+        public var eis: UInt8 = 0
+        public var tempOver: UInt8 = 0
+        public var hot: Bool { tempOver != 0 }
+        public var resolutionName: String? {
+            switch resolution {
+            case 10: return "1080p"
+            case 16: return "4K"
+            case 45: return "2.7K"
+            case 66: return "1080p 9:16"
+            case 67: return "2.7K 9:16"
+            case 95: return "2.7K 4:3"
+            case 103: return "4K 4:3"
+            default: return nil
+            }
+        }
+        public var fps: Int? {
+            switch fpsIndex {
+            case 1: return 24; case 2: return 25; case 3: return 30; case 4: return 48; case 5: return 50
+            case 6: return 60; case 7: return 120; case 8: return 240; case 10: return 100; case 19: return 200
+            default: return nil
+            }
+        }
+        public var eisName: String? {
+            switch eis { case 0: return "Stab. off"; case 1: return "RockSteady"; case 2: return "HorizonSteady"
+            case 3: return "RockSteady+"; case 4: return "HorizonBalancing"; default: return nil }
+        }
+        /// e.g. "4K 60 · RockSteady"
+        public var videoText: String {
+            var v = [resolutionName, fps.map { "\($0)" }].compactMap { $0 }.joined(separator: " ")
+            if let e = eisName { v += v.isEmpty ? e : " · \(e)" }
+            return v
+        }
         public var isRecording: Bool { state == 0x03 || state == 0x05 }
         public var modeName: String {
             switch mode {
@@ -188,7 +224,12 @@ public enum DJIRSDK {
             let r0 = Int(p[23]), r1 = Int(p[24]) << 8, r2 = Int(p[25]) << 16, r3 = Int(p[26]) << 24
             remain = r0 | r1 | r2 | r3
         }
-        return Status(mode: p[0], state: p[1], recordSeconds: rec, battery: p.count >= 38 ? Int(p[37]) : nil, remainingSeconds: remain)
+        var s = Status(mode: p[0], state: p[1], recordSeconds: rec, battery: p.count >= 38 ? Int(p[37]) : nil, remainingSeconds: remain)
+        // (1.19.3) the rest of the push (DJI's camera_status_push layout)
+        if p.count >= 5 { s.resolution = p[2]; s.fpsIndex = p[3]; s.eis = p[4] }
+        if p.count >= 19 { s.remainingMB = Int(p[15]) | Int(p[16]) << 8 | Int(p[17]) << 16 | Int(p[18]) << 24 }
+        if p.count >= 31 { s.tempOver = p[30] }
+        return s
     }
 
     public static func model(_ deviceID: UInt32) -> String {
@@ -212,6 +253,48 @@ public enum OpenGoPro {
     public static func uuid(_ short: String) -> String { "B5F9\(short)-AA8D-11E3-9046-0002A5D5C51B" }
     public static let command = uuid("0072"), commandResponse = uuid("0073")
     public static let settings = uuid("0074"), settingsResponse = uuid("0075")
+    /// (1.19.3) Query / query response: the camera's status values (battery, card space, heat)
+    public static let query = uuid("0076"), queryResponse = uuid("0077")
+
+    /// Status ids: 70 battery %, 54 card space left (kB), 35 video time left (s), 6 too hot, 10 recording.
+    public static let statusQuery: [UInt8] = [5, 0x13, 70, 54, 35, 6, 10]
+
+    /// Joins the packets of one response (general / extended headers, 0x80 continuations).
+    /// Returns the message when it is complete.
+    public static func assemble(_ buffer: inout [UInt8], expect: inout Int, packet: [UInt8]) -> [UInt8]? {
+        guard let b0 = packet.first else { return nil }
+        if b0 & 0x80 != 0 {
+            guard expect > 0 else { return nil }
+            buffer += packet.dropFirst()
+        } else {
+            switch b0 >> 5 {
+            case 0: expect = Int(b0 & 0x1F); buffer = Array(packet.dropFirst())
+            case 1: guard packet.count >= 2 else { return nil }; expect = Int(b0 & 0x1F) << 8 | Int(packet[1]); buffer = Array(packet.dropFirst(2))
+            case 2: guard packet.count >= 3 else { return nil }; expect = Int(packet[1]) << 8 | Int(packet[2]); buffer = Array(packet.dropFirst(3))
+            default: return nil
+            }
+        }
+        guard expect > 0, buffer.count >= expect else { return nil }
+        let msg = Array(buffer.prefix(expect))
+        buffer = []; expect = 0
+        return msg
+    }
+
+    /// A Get Status Values reply (0x13, status, then id, length, value …) → [id: value].
+    public static func statusValues(_ msg: [UInt8]) -> [UInt8: Int]? {
+        guard msg.count >= 2, msg[0] == 0x13 || msg[0] == 0x93, msg[1] == 0 else { return nil }
+        var out: [UInt8: Int] = [:]
+        var i = 2
+        while i + 1 < msg.count {
+            let id = msg[i], n = Int(msg[i + 1])
+            guard i + 2 + n <= msg.count else { break }
+            var v = 0
+            for b in msg[(i + 2)..<(i + 2 + n)] { v = v << 8 | Int(b) }       // big-endian
+            out[id] = v
+            i += 2 + n
+        }
+        return out
+    }
 
     /// A TLV command in one packet: length, id, parameters (each as length + value).
     public static func tlv(_ id: UInt8, _ params: [[UInt8]] = []) -> [UInt8] {

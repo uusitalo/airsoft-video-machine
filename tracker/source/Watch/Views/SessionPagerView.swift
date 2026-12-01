@@ -885,6 +885,9 @@ final class CameraRemote: ObservableObject {
     @Published var known = 0
     @Published var recording = false
     @Published var names: [String] = []
+    @Published var battery = -1          // (1.19.3) lowest battery of the cameras, %
+    @Published var left = -1             // shortest video time left, s
+    @Published var hot = false
     @Published var reachable = true
     @Published var busy = false
     private var timer: Timer?
@@ -909,6 +912,9 @@ final class CameraRemote: ObservableObject {
             self.known = r["known"] as? Int ?? 0
             self.recording = r["rec"] as? Bool ?? false
             self.names = r["names"] as? [String] ?? []
+            self.battery = r["bat"] as? Int ?? -1
+            self.left = r["left"] as? Int ?? -1
+            self.hot = r["hot"] as? Bool ?? false
             if action == "rec" || action == "stop" { WKInterfaceDevice.current().play(.click) }
         }
     }
@@ -927,6 +933,22 @@ struct CameraRow: View {
             }
             if !remote.names.isEmpty {
                 Text(remote.names.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            // (1.19.3) battery and card time left
+            if remote.ready > 0 && (remote.battery >= 0 || remote.left > 0) {
+                HStack(spacing: 8) {
+                    if remote.battery >= 0 {
+                        Label("\(remote.battery)%", systemImage: "battery.50percent")
+                            .foregroundStyle(remote.battery < 20 ? Color.orange : Color.secondary)
+                    }
+                    if remote.left > 0 {
+                        Label(remote.left >= 3600 ? "\(remote.left / 3600)h\(String(format: "%02d", (remote.left % 3600) / 60))" : "\(remote.left / 60) min",
+                              systemImage: "sdcard.fill")
+                            .foregroundStyle(remote.left < 600 ? Color.orange : Color.secondary)
+                    }
+                    if remote.hot { Image(systemName: "thermometer.high").foregroundStyle(.red) }
+                }
+                .font(.caption2.weight(.semibold)).monospacedDigit()
             }
             if remote.ready > 0 {
                 HStack(spacing: 6) {
