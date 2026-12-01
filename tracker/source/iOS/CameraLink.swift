@@ -31,6 +31,7 @@ final class CameraLink: NSObject, ObservableObject {
         var buffer: [UInt8] = []
         var deviceID: UInt32 = 0
         var waitingConnectReply = false
+        var wantRecording: Bool?                    // (1.19.2) what the last Record / Stop asked for
 
         init(id: UUID, brand: Brand, name: String) { self.id = id; self.brand = brand; self.name = name }
         var isReady: Bool { state == "ready" }
@@ -199,9 +200,37 @@ final class CameraLink: NSObject, ObservableObject {
                 cam.mode = s.modeName
             }
         case (0x1D, 0x03):
+            // (1.19.2) a refused record command: the camera's own status says what really happened,
+            // and if it is not recording (or stopping) as asked, the remote's record button is pressed instead
             let ret = f.payload.first ?? 0xFF
-            cam.lastReply = ret == 0 ? "ok" : "failed (\(ret))"
-            say("← \(cam.name) record: \(cam.lastReply)")
+            if ret == 0 {
+                cam.lastReply = "ok"
+                say("← \(cam.name) record: ok")
+            } else {
+                say("← \(cam.name) record refused, code \(ret) (0x\(String(format: "%02X", ret))) – payload \(hex(f.payload))")
+                cam.lastReply = "refused (\(ret)) – checking"
+                let want = cam.wantRecording
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self, weak cam] in
+                    guard let self, let cam, let want else { return }
+                    if cam.recording == want {
+                        cam.lastReply = want ? "recording" : "stopped"
+                        self.say("✓ \(cam.name): \(cam.lastReply) all the same")
+                    } else {
+                        cam.lastReply = "refused – pressed its record button"
+                        self.say("→ \(cam.name): record button press (key 1)")
+                        self.sendDJI(cam, cmdType: DJIRSDK.cmdResponseOrNot, cmdSet: 0x00, cmdID: 0x11, payload: DJIRSDK.keyReport(key: 1))
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self, weak cam] in
+                            guard let self, let cam else { return }
+                            cam.lastReply = cam.recording == want ? (want ? "recording" : "stopped")
+                                : "camera said no – check it is on the video screen with a card in"
+                            self.say("← \(cam.name): \(cam.lastReply)")
+                        }
+                    }
+                }
+            }
+        case (0x00, 0x11):
+            let ret = f.payload.first ?? 0xFF
+            say("← \(cam.name) record button: \(ret == 0 ? "ok" : "code \(ret)")")
         case (0x00, 0x17):
             break                                   // GPS acks
         default:
@@ -227,6 +256,13 @@ final class CameraLink: NSObject, ObservableObject {
 
     func record(_ cam: Camera, start: Bool) {
         guard cam.isReady else { say("\(cam.name): not connected"); return }
+        cam.wantRecording = start
+        // (1.19.2) the camera is already doing it: nothing to send (DJI refuses a start while recording)
+        if cam.brand == .dji && cam.recording == start {
+            cam.lastReply = start ? "already recording" : "already stopped"
+            say("\(cam.name): \(cam.lastReply)")
+            return
+        }
         switch cam.brand {
         case .dji:
             sendDJI(cam, cmdType: DJIRSDK.cmdResponseOrNot, cmdSet: 0x1D, cmdID: 0x03, payload: DJIRSDK.recordControl(start: start))

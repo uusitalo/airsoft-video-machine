@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.19.2 – 2026-12-01
+
+- **DJI cameras: a refused Record / Stop is handled.** The camera answered the record command with “failed (223)”. Now the app checks the camera's own status 0.8 s later: if it is recording (or stopped) as asked, it says so; if not, it presses the camera's record button the way DJI's own remote does, and tells you the result (“recording”, “stopped”, or “camera said no – check it is on the video screen with a card in”). The full reply goes to the Bluetooth log.
+- Record on a DJI camera that is already recording (or Stop on one that is stopped) is no longer sent – the camera refuses those.
+
 ## 1.19.1 – 2026-12-01
 
 - **Smoother swiping between the watch's game screens.**
