@@ -4,6 +4,12 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.23.1 – 2026-12-02
+
+- **Fix: AVM Live (run from Xcode) found no one.** Apps run from Xcode used iCloud's test database while the TestFlight iPhone app writes to the live one, so they never saw each other. Now every build uses the live iCloud database.
+- AVM Live: a **Change team code** button under the player list (easier to reach with the remote), and a note on what the players need when no one shows up.
+- App build 51.
+
 ## 1.23.0 – 2026-12-02
 
 - **AVM Live – a new Apple TV app** for family and friends who are not playing. Type the team code once and the TV shows, live (every 4 s):
