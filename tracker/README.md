@@ -4,7 +4,7 @@ Records what the [Automatic Airsoft Video Machine](../README.md) puts on your vi
 which way you faced, your own shots (from the recoil in your wrist), rounds, kills and hits — and sends the game to the
 editor by itself.
 
-**Web page:** https://uusitalo.github.io/airsoft-video-machine/tracker/ · **Source:** [AVMTracker-source.zip](AVMTracker-source.zip) (or the [`source`](source) folder) · **Version history:** [CHANGELOG.md](CHANGELOG.md)
+**Web page:** https://uusitalo.github.io/airsoft-video-machine/tracker/ · **Install:** [TestFlight](https://uusitalo.github.io/airsoft-video-machine/tracker/#beta) · **Version history:** [CHANGELOG.md](CHANGELOG.md)
 
 ![The watch app](screenshots/watch-overview.jpg)
 
@@ -22,20 +22,17 @@ editor by itself.
 | **Liquid Glass look** | watchOS 26 (Series 6 or newer, SE 2nd gen or newer, any Ultra) and iOS 26 (iPhone 11 or newer). Older systems get the classic look with the same functions. |
 | **iPhone** | iPhone XS / XR or newer with **iOS 17** or newer. Bluetooth for the action cameras. |
 | **Action cameras** | DJI Osmo Action 5 Pro and GoPro HERO9 Black or newer (Open GoPro over Bluetooth). Test version. |
-| **To install** | A Mac with **Xcode 26** and a free Apple account (the app is not in the App Store). With a free account it must be reinstalled from Xcode every 7 days. |
+| **To install** | Apple's free **TestFlight** app on the iPhone and the invite link on the [web page](https://uusitalo.github.io/airsoft-video-machine/tracker/#beta). The watch app comes with it, and TestFlight updates it when a new test version is out. |
 | **Video editor** | AVM Swift 1.7.146 or newer (Mac, Apple silicon, macOS 14+), or AVM Windows / Linux 1.7.146 or newer. |
 
 ## Install (once)
-1. Download [AVMTracker-source.zip](AVMTracker-source.zip), unzip, open `AVMTracker.xcodeproj` in Xcode.
-2. For each of the four targets (AVMTracker, AVMTrackerWatch and the two widgets): *Signing & Capabilities* › choose your team.
-3. Pick the **AVMTracker** scheme and your iPhone, press Run. The watch app installs with it (the first time Xcode copies
-   the watch's symbols, which takes a few minutes).
-4. On the watch, allow Health, Location and Motion when asked. On the iPhone, allow Location **Always** (the compass card
+1. Install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store.
+2. On the iPhone open the [web page](https://uusitalo.github.io/airsoft-video-machine/tracker/#beta), tap **Get it on TestFlight** › **Accept** › **Install**.
+   The watch app comes with it (if not: Watch app on the iPhone › AVM Tracker › Install).
+3. On the watch, allow Health, Location, Motion and the microphone when asked. On the iPhone, allow Location **Always** (the compass card
    has the button) so the phone can start recording with the watch while it is locked in your pouch.
-5. iPhone app › ⋯ › Settings › *AVM Swift on the Mac* › **Folder**: make a folder called **AVM Tracker** in iCloud Drive
+4. iPhone app › ⋯ › Settings › *AVM Swift on the Mac* › **Folder**: make a folder called **AVM Tracker** in iCloud Drive
    and choose it. Every game is saved there by itself.
-
-With a free Apple account the apps stop opening after 7 days: run them from Xcode again.
 
 ## Game day
 1. **Before the game:** on the watch, pick your team colour under the activities (or leave it off), then tap **Airsoft**
