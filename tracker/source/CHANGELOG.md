@@ -4,6 +4,10 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.20.6 – 2026-12-02
+
+- **TestFlight upload fix:** Apple refused build 44 (error 90626 “Invalid Siri Support”) because the Shortcuts actions for the phone compass said “iPhone” in their descriptions – Apple does not allow its product names there. They now say “phone” (Start Phone Compass, Stop Phone Compass; the widget's description too).
+
 ## 1.20.5 – 2026-12-02
 
 - **Watch: the microphone is switched on in the background**, not on the screen's thread. Xcode warned that `AVAudioSession setActive` “can lead to UI unresponsiveness if called on the main thread” – starting a game (and the gun teaching) could stutter for a moment. The game log still notes `mic-on` / `mic-failed` once it has started.
