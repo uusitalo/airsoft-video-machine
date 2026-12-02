@@ -4,6 +4,7 @@ struct SessionListView: View {
     @EnvironmentObject private var store: SessionStore
     @State private var showImport = false
     @State private var showSettings = false
+    @State private var showPhoneGame = false
     @State private var path: [Route] = []
     @ObservedObject private var live = LiveSession.shared
 
@@ -96,6 +97,9 @@ struct SessionListView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Button { showPhoneGame = true } label: {          // (1.24.0)
+                            Label("Game on iPhone only (Garmin / no watch)", systemImage: "iphone.radiowaves.left.and.right")
+                        }
                         Button { showImport = true } label: {
                             Label("Import from Health", systemImage: "heart.text.square")
                         }
@@ -129,6 +133,7 @@ struct SessionListView: View {
             .animation(.default, value: store.banner)
             .sheet(isPresented: $showImport) { HealthImportView().environmentObject(store) }
             .sheet(isPresented: $showSettings) { PhoneSettingsView() }
+            .fullScreenCover(isPresented: $showPhoneGame) { PhoneGameView() }      // (1.24.0)
         }
         .onAppear { store.reload() }
         .onChange(of: store.openSessionID) { _, id in

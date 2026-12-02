@@ -4,6 +4,13 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.24.0 – 2026-12-02
+
+- **Games without an Apple Watch – Garmin fēnix 8 Pro and others.** iPhone › ⋯ › **Game on iPhone only (Garmin / no watch)**: a full-screen game page with big buttons (GAME ON / GAME OVER, Highlight, Kill, Hit, Note), the game time and live heart rate. The iPhone records the route (GPS) and which way you face; the game is saved like a watch game (game list, kuulaportti.fi name, export for AVM Swift / Windows), and Team map and AVM Live work with it.
+- **Bluetooth heart-rate sensor:** a Garmin watch with *Broadcast Heart Rate* on (fēnix, epix, Forerunner, Venu, tactix…), a chest strap (Polar H10, Garmin HRM…) or Powerbeats Pro 2. Choose it once (Look for sensors); it is found again by itself and reconnects if it drops.
+- Video editors: AVM Swift / Windows 1.7.151 read Garmin **.FIT** files directly.
+- App build 52.
+
 ## 1.23.1 – 2026-12-02
 
 - **Fix: AVM Live (run from Xcode) found no one.** Apps run from Xcode used iCloud's test database while the TestFlight iPhone app writes to the live one, so they never saw each other. Now every build uses the live iCloud database.

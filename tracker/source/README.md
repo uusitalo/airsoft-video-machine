@@ -65,6 +65,12 @@ a game the watch's **Team** page (swipe down from the map) shows a radar: you in
 coloured dots, the nearest with distance and clock direction. They show on the Map page too, next to your route (1.21.1), and afterwards in the video editor: AVM Swift / Windows 1.7.150 add your teammates' paths to the HUD's map (1.22.0). Needs mobile data and iCloud on the iPhone; your
 position is taken off when the game ends. Check the game's rules – some games don't allow live positions.
 
+## Without an Apple Watch: Garmin and chest straps (1.24.0)
+iPhone › ⋯ › **Game on iPhone only (Garmin / no watch)**. The iPhone records the route and facing; heart rate comes over
+Bluetooth from a Garmin watch with *Broadcast Heart Rate* on (fēnix 8 Pro: hold the middle-left button › Watch Settings ›
+Health & Wellness › Wrist Heart Rate › Broadcast Heart Rate) or a chest strap. Big buttons for rounds and markers;
+Team map and AVM Live work as with a watch. No wrist shots (those need the Apple Watch).
+
 ## AVM Live on Apple TV (1.23.0)
 For people at home: the AVM Live app on an Apple TV follows a team code and shows the players live on a satellite map,
 the kuulaportti.fi game they are at, and – for players who switch on *Show me on AVM Live* in iPhone › Settings › Team

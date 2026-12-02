@@ -162,7 +162,7 @@ final class SessionStore: ObservableObject {
             try? fm.copyItem(at: tempURL, to: dest)
         }
         DispatchQueue.main.async {
-            self.banner = "Received “\(name)” from Apple Watch"
+            self.banner = (metadata?["phone"] as? Bool) == true ? "Saved “\(name)”" : "Received “\(name)” from Apple Watch"
             PhoneRecorder.shared.stop(onlyIfLinkedTo: id)     // also merges the phone data
             self.mergePhoneLogs()
             self.reload()
