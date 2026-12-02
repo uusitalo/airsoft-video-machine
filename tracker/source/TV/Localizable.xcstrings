@@ -2344,6 +2344,17 @@
         }
       }
     },
+    "Location only – turn on “Show me on AVM Live” in the iPhone's Team map settings for heart rate and shots.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vain sijainti – laita iPhonen Tiimikartta-asetuksista päälle ”Näytä minut AVM Livessä”, niin syke ja laukaukset näkyvät."
+          }
+        }
+      }
+    },
     "Lock": {
       "extractionState": "manual",
       "localizations": {
@@ -2736,6 +2747,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ei vielä pelejä"
+          }
+        }
+      }
+    },
+    "No heart rate: start the game on the watch (or connect a heart-rate sensor on the iPhone).": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei sykettä: aloita peli kellossa (tai yhdistä sykeanturi iPhonessa)."
           }
         }
       }
@@ -4918,6 +4940,17 @@
         }
       }
     },
+    "Waiting for GAME ON": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odotetaan PELI KÄY -merkkiä"
+          }
+        }
+      }
+    },
     "Waiting for GPS": {
       "extractionState": "manual",
       "localizations": {
@@ -5233,6 +5266,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alue"
+          }
+        }
+      }
+    },
+    "hits": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "osumaa"
+          }
+        }
+      }
+    },
+    "kills": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tappoa"
+          }
+        }
+      }
+    },
+    "shots": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "laukausta"
           }
         }
       }

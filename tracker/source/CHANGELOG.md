@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.26.0 – 2026-12-02
+
+- **AVM Live (Apple TV): clearer player cards.** Shots, kills and hits are always shown with their names (0 too), the round says *Waiting for GAME ON* before the first round, and the heart-rate place shows ♥ – when no heart rate is coming, with a line saying why (no game on the watch, or no sensor in an iPhone-only game). A player who shares only the location gets a note on how to share heart rate and shots. In Finnish too.
+- App build 55.
+
 ## 1.25.1 – 2026-12-02
 
 - AVM Live (Apple TV) upload fix: App Store Connect refused the tvOS app without the push entitlement (`aps-environment`), which Apple requires for tvOS apps that use iCloud. Added it; Xcode adds Push Notifications to the AVM Live App ID by itself when it signs.
