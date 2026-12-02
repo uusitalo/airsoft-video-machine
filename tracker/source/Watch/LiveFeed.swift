@@ -79,6 +79,7 @@ final class LiveFeed {
             "roundShots": m.roundWristShots,
             "markers": m.markerCounts,
             "maxHR": m.maxHR,
+            "team": m.team.rawValue,           // (1.21.0) colour on teammates' team maps
             "full": full,
         ]
         if let id = m.sessionID { p["id"] = id }

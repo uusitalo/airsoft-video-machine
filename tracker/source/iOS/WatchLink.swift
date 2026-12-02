@@ -91,6 +91,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
         }
         // (1.6.0) what the watch is recording right now (only while this app is open)
         if let live = m["live"] as? [String: Any] {
+            if let side = live["team"] as? String { TeamShare.shared.update(side: side) }     // (1.21.0)
             DispatchQueue.main.async {
                 LiveSession.shared.receive(live)
                 // (1.13.0) the watch stopped: the iPhone compass stops too (also when the stop message was missed)

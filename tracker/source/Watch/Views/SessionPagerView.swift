@@ -19,6 +19,7 @@ struct SessionPagerView: View {
                 MarkersPage().tag(1)
             }
             MapPage().tag(2)
+            if manager.activity != .fishing { TeamPage(isVisible: page == 5).tag(5) }   // (1.21.0) teammates
             SyncClockPage(isVisible: page == 3).tag(3)
             ControlsPage().tag(4)
         }

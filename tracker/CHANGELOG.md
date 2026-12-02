@@ -4,6 +4,15 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.21.0 – 2026-12-02
+
+- **Team map:** see your teammates on the watch while you play. New **Team** page on the watch (swipe down from the map): a radar with you in the middle, turned the way you face (iPhone compass in the chest pouch), teammates as dots in their team colour with their initial, and the three nearest listed with distance and clock direction (“80 m · 2h”). The radar zooms by itself (50 m … 5 km). Old positions (over 30 s) fade.
+- **iPhone › Settings › Team map:** *Share with my team*, your name on the map and a **team code** (*New* makes one, the share button sends it to friends). Everyone with the same code sees each other. Off by default.
+- How it works: while a game records, the iPhone puts your position in iCloud every 4 seconds under the team code and reads your teammates' back (needs mobile data and iCloud on the iPhone). Only positions from the last 2 minutes are read; yours is taken off when the game ends.
+- The watch tells the iPhone your team colour, so the dots are red / yellow / blue (green when no colour).
+- Privacy manifest: precise location listed (used only for Team map, not linked to you, no tracking).
+- App build 47 (1.20.6 build 46 is what is on TestFlight now).
+
 ## 1.20.7 – 2026-12-02
 
 - Same app as 1.20.6, new build number (46) for TestFlight: build 45 was uploaded as *TestFlight Internal Only*, which can't be given to external testers (the Friends group). Upload this one with **Distribute App › App Store Connect**.
