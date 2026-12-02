@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.25.1 – 2026-12-02
+
+- AVM Live (Apple TV) upload fix: App Store Connect refused the tvOS app without the push entitlement (`aps-environment`), which Apple requires for tvOS apps that use iCloud. Added it; Xcode adds Push Notifications to the AVM Live App ID by itself when it signs.
+- App build 54.
+
 ## 1.25.0 – 2026-12-02
 
 - **Suomeksi – Finnish language.** Every screen on the iPhone, watch, widgets and AVM Live (Apple TV) is translated. iPhone › ⋯ › Settings › **Language**: System / English / Suomi. The watch follows the iPhone's choice. Restart AVM Tracker (and the watch app) after changing it. *System* follows the phone's own language.
