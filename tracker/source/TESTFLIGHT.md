@@ -9,6 +9,8 @@ Apple Developer membership is active; after that every new version is the **each
 
 ### 1. Your team into the project
 Double-click **Prepare for TestFlight.command** (in the AVM Tracker folder).
+
+**Every new version after that:** double-click **Upload to TestFlight.command** – pick 1 (iPhone + Watch), 2 (AVM Live, Apple TV) or 3 (both), press Enter twice. It archives, signs and uploads by itself; Apple emails when the build is processed.
 - **Team ID:** developer.apple.com › Account › Membership details – 10 letters/digits.
 - **Bundle ID:** press Enter to keep `fi.osku.avmtracker`.
 

@@ -182,19 +182,38 @@ struct PlayerRow: View {
                             Label("\(Int(hr))", systemImage: "heart.fill")
                                 .font(.title3.bold().monospacedDigit())
                                 .foregroundStyle(LiveColors.zone(hr, max: p.maxHR))
+                        } else if p.sharesStats {
+                            // (1.26.0) the place for heart rate stays, so it is clear what is missing
+                            Label("–", systemImage: "heart")
+                                .font(.title3.bold().monospacedDigit())
+                                .foregroundStyle(.secondary)
                         }
                     }
                     if p.sharesStats {
-                        HStack(spacing: 18) {
+                        // (1.26.0) round, shots, kills and hits always shown, with names
+                        HStack(spacing: 22) {
                             if let r = p.round, r > 0 {
                                 Text(p.inRound == true ? "Round \(r)" : "Between rounds")
                                     .foregroundStyle(p.inRound == true ? .green : .secondary)
+                            } else {
+                                Text("Waiting for GAME ON").foregroundStyle(.secondary)
                             }
-                            if let s = p.shots { Label("\(s)", systemImage: "scope") }
-                            if let k = p.kills, k > 0 { Label("\(k)", systemImage: "star.fill") }
-                            if let h = p.hits, h > 0 { Label("\(h)", systemImage: "cross.case.fill") }
                         }
-                        .font(.callout.monospacedDigit())
+                        .font(.callout)
+                        HStack(spacing: 22) {
+                            Label { Text("\(p.shots ?? 0) ").monospacedDigit() + Text("shots") } icon: { Image(systemName: "scope") }
+                            Label { Text("\(p.kills ?? 0) ").monospacedDigit() + Text("kills") } icon: { Image(systemName: "star.fill") }
+                            Label { Text("\(p.hits ?? 0) ").monospacedDigit() + Text("hits") } icon: { Image(systemName: "cross.case.fill") }
+                        }
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        if p.hr == nil {
+                            Text("No heart rate: start the game on the watch (or connect a heart-rate sensor on the iPhone).")
+                                .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        Text("Location only – turn on “Show me on AVM Live” in the iPhone's Team map settings for heart rate and shots.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     if age > 30 {
                         Text("Last seen \(age) s ago").font(.caption).foregroundStyle(.orange)
