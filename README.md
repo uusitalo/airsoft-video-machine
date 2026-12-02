@@ -10,7 +10,7 @@ cards and titles, and a finished movie out.
 | Windows | [Releases](../../releases) (tags `windows-v…`) | Windows 10/11 64-bit, nothing to install |
 | Mac | [Releases](../../releases) (tags `mac-v…`) | macOS 14+, Apple silicon |
 | Linux | [Releases](../../releases) (tags `linux-v…`) | 64-bit Linux, FFmpeg (`sudo apt install ffmpeg`) |
-| Apple Watch + iPhone | [AVM Tracker](tracker/README.md) (source, built with Xcode) | watchOS 10+, iOS 17+, a Mac with Xcode 26 |
+| Apple Watch + iPhone | [AVM Tracker](tracker/README.md) (TestFlight beta) | watchOS 10+, iOS 17+, the TestFlight app |
 
 Projects are the same format on both: a project made on a Mac opens on Windows and the other way round.
 
@@ -276,7 +276,7 @@ from Apple Health. Works indoors too (the path comes from your steps).
 
 [![AVM Tracker on the watch](tracker/screenshots/watch-overview.jpg)](tracker/README.md)
 
-**[How to install and use it](tracker/README.md)** · [its own page](https://uusitalo.github.io/airsoft-video-machine/tracker/) · [source](tracker/AVMTracker-source.zip) · [version history](tracker/CHANGELOG.md)
+**[How to install and use it](tracker/README.md)** · [its own page](https://uusitalo.github.io/airsoft-video-machine/tracker/) · [TestFlight](https://uusitalo.github.io/airsoft-video-machine/tracker/#beta) · [version history](tracker/CHANGELOG.md)
 
 ## Starting it
 - **Windows:** unzip, double-click `AVM.exe`. "Windows protected your PC" → More info → Run anyway (not signed).
