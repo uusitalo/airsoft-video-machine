@@ -106,6 +106,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func receive(_ m: [String: Any]) {
+        if m["mates"] != nil { TeamRadar.shared.receive(m); return }      // (1.21.0) team map from the iPhone
         if let t = m["theme"] as? String, WatchTheme(rawValue: t) != nil {
             DispatchQueue.main.async { UserDefaults.standard.set(t, forKey: WatchTheme.key) }
         }

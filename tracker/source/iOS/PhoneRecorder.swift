@@ -131,6 +131,7 @@ final class PhoneRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         // safety: never run for more than 12 hours
         stopTimer?.invalidate()
         stopTimer = Timer.scheduledTimer(withTimeInterval: 12 * 3600, repeats: false) { [weak self] _ in self?.stop() }
+        TeamShare.shared.start()             // (1.21.0) team map, if it is on
     }
 
     func stop(onlyIfLinkedTo id: String? = nil) {
@@ -152,6 +153,7 @@ final class PhoneRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         linkedID = nil
         linkedName = nil
         SessionStore.shared.mergePhoneLogs()
+        TeamShare.shared.stop()              // (1.21.0)
     }
 
     // MARK: Live readout
@@ -173,6 +175,7 @@ final class PhoneRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         case 0: cal = "compass: move the phone in a figure 8"
         default: cal = "compass not calibrated"
         }
+        TeamShare.shared.update(heading: h)     // (1.21.0)
         DispatchQueue.main.async {
             self.liveHeading = h
             self.calibration = cal
@@ -182,6 +185,7 @@ final class PhoneRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
     // MARK: CLLocationManagerDelegate
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        if let l = locations.last { TeamShare.shared.update(location: l) }     // (1.21.0)
         for l in locations {
             writer?.write(JSONLine("ploc", t: l.timestamp.timeIntervalSince1970)
                 .num("lat", l.coordinate.latitude, 7)

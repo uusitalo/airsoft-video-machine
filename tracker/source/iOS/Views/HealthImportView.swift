@@ -108,6 +108,10 @@ struct PhoneSettingsView: View {
     @AppStorage(PhoneSettings.Keys.gpxHz) private var gpxHz = 10
     @AppStorage(PhoneSettings.Keys.iCloudDrop) private var iCloudDrop = true
     @AppStorage(WatchTheme.key) private var watchTheme = WatchTheme.glass.rawValue
+    @AppStorage(TeamShare.Keys.on) private var teamOn = false              // (1.21.0)
+    @AppStorage(TeamShare.Keys.code) private var teamCode = ""
+    @AppStorage(TeamShare.Keys.name) private var teamName = ""
+    @ObservedObject private var team = TeamShare.shared
     @State private var uploading = false
     @State private var uploadResult: String?
     @State private var pickFolder = false
@@ -202,6 +206,38 @@ struct PhoneSettingsView: View {
                     Text("Watch theme")
                 } footer: {
                     Text("The look of the watch's first page in a game. Each has its own layout. It can be changed on the watch too (Settings › Theme); the two stay in step.")
+                }
+
+                Section {
+                    Toggle("Share with my team", isOn: $teamOn)
+                        .onChange(of: teamOn) { _, _ in TeamShare.shared.settingsChanged() }
+                    TextField("Your name on the map", text: $teamName)
+                        .textInputAutocapitalization(.words)
+                        .onSubmit { TeamShare.shared.settingsChanged() }
+                    HStack {
+                        TextField("Team code", text: $teamCode)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .onSubmit { TeamShare.shared.settingsChanged() }
+                        Button("New") {
+                            teamCode = "team-" + String(UUID().uuidString.prefix(6)).lowercased()
+                            TeamShare.shared.settingsChanged()
+                        }
+                        .buttonStyle(.bordered)
+                        if !teamCode.isEmpty {
+                            ShareLink(item: "Join my team in AVM Tracker: iPhone › Settings › Team map › Team code: \(TeamShare.clean(teamCode))") {
+                                Image(systemName: "square.and.arrow.up")
+                            }
+                        }
+                    }
+                    LabeledContent("Now", value: team.status)
+                    if team.running && !team.mates.isEmpty {
+                        Text(team.mates.map(\.name).joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Team map")
+                } footer: {
+                    Text("While a game is recording, your position goes to iCloud every few seconds under the team code, and your teammates appear on the watch's Team page (swipe down from the map). Everyone uses the same code. Needs mobile data and iCloud on the iPhone. Your position is taken off when the game ends. Check the game's rules: some games don't allow live positions.")
                 }
 
                 Section {

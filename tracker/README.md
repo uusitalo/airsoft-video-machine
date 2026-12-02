@@ -49,6 +49,13 @@ editor by itself.
 7. **After the last round:** hold the big button again (between rounds it ends and saves the recording), or Controls › End.
    The iPhone stops with the watch, and the game goes to the phone by itself.
 
+## Team map (1.21.0)
+See your teammates on the watch while you play. iPhone › Settings › **Team map**: switch on *Share with my team*,
+type your name and a team code (or tap *New* and share it) – everyone with the same code sees each other. During
+a game the watch's **Team** page (swipe down from the map) shows a radar: you in the middle facing up, teammates as
+coloured dots, the nearest with distance and clock direction. Needs mobile data and iCloud on the iPhone; your
+position is taken off when the game ends. Check the game's rules – some games don't allow live positions.
+
 ## Themes (1.20.0)
 Four looks for the watch's first game page, each with its own layout – Glass, Tactical, Tiles (lightest
 on the battery) and Night ring (dim red for night games). Watch › Settings › Theme, or iPhone › Settings › Watch theme.

@@ -1,0 +1,225 @@
+import Foundation
+import CloudKit
+import CoreLocation
+import WatchConnectivity
+
+/// (1.21.0) Team map. While a game is recording and Team map is on, the iPhone
+/// puts your position in iCloud every few seconds under your team code, reads
+/// your teammates' positions back and sends them to the watch, which draws them
+/// on its Team page.
+///
+/// Uses the app's iCloud public database (record type `TeamPos`, one record
+/// per player and team code). Only records from the last two minutes are
+/// read, and your own record is deleted when the game ends.
+final class TeamShare: ObservableObject {
+    static let shared = TeamShare()
+
+    enum Keys {
+        static let on = "teamShareOn"
+        static let code = "teamCode"
+        static let name = "teamPlayerName"
+        static let player = "teamPlayerID"
+    }
+
+    struct Mate: Identifiable {
+        let id: String
+        let name: String
+        let side: String          // Team raw value: none, red, yellow, blue
+        let lat: Double
+        let lon: Double
+        let heading: Double?
+        let at: Date
+    }
+
+    @Published private(set) var mates: [Mate] = []
+    @Published private(set) var status = "Off"
+    @Published private(set) var running = false
+
+    static let recordType = "TeamPos"
+    private static let interval: TimeInterval = 4
+    private static let freshFor: TimeInterval = 120
+
+    private lazy var db = CKContainer.default().publicCloudDatabase
+    private var timer: Timer?
+    private var last: CLLocation?
+    private var heading: Double?
+    private var side = Team.none.rawValue
+    private var saving = false
+    private var fetching = false
+    private var savedOnce = false
+
+    var isOn: Bool { UserDefaults.standard.bool(forKey: Keys.on) }
+
+    /// Lower-case, no spaces: "Conmando 6mm" and "conmando6mm" are the same team.
+    static func clean(_ s: String) -> String {
+        s.lowercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }
+    }
+    var code: String { Self.clean(UserDefaults.standard.string(forKey: Keys.code) ?? "") }
+    var myName: String {
+        let n = (UserDefaults.standard.string(forKey: Keys.name) ?? "").trimmingCharacters(in: .whitespaces)
+        return n.isEmpty ? "Player" : String(n.prefix(20))
+    }
+    private var playerID: String {
+        if let p = UserDefaults.standard.string(forKey: Keys.player) { return p }
+        let p = UUID().uuidString.lowercased()
+        UserDefaults.standard.set(p, forKey: Keys.player)
+        return p
+    }
+    private var recordID: CKRecord.ID { CKRecord.ID(recordName: "\(code)_\(playerID)") }
+
+    // MARK: Start / stop (with the iPhone recording)
+
+    func start() {
+        DispatchQueue.main.async {
+            guard self.isOn, !self.code.isEmpty, self.timer == nil else {
+                if !self.isOn { self.status = "Off" } else if self.code.isEmpty { self.status = "Set a team code" }
+                return
+            }
+            self.running = true
+            self.savedOnce = false
+            self.status = "Starting…"
+            self.timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in self?.tick() }
+            self.timer?.tolerance = 0.5
+            self.tick()
+        }
+    }
+
+    func stop() {
+        DispatchQueue.main.async {
+            let wasRunning = self.timer != nil
+            self.timer?.invalidate()
+            self.timer = nil
+            self.running = false
+            self.mates = []
+            self.status = self.isOn ? "Waiting for a game" : "Off"
+            self.sendToWatch(off: true)
+            // take my position off the map
+            if wasRunning, !self.code.isEmpty {
+                self.db.delete(withRecordID: self.recordID) { _, _ in }
+            }
+        }
+    }
+
+    /// The Settings switch or code changed in the middle of a game.
+    func settingsChanged() {
+        DispatchQueue.main.async {
+            if self.timer != nil { self.stop() }
+            if PhoneRecorder.shared.isRecording { self.start() }
+            else { self.status = self.isOn ? (self.code.isEmpty ? "Set a team code" : "Waiting for a game") : "Off" }
+        }
+    }
+
+    // MARK: Inputs
+
+    func update(location l: CLLocation) {
+        guard l.horizontalAccuracy >= 0, l.horizontalAccuracy < 60 else { return }
+        DispatchQueue.main.async { self.last = l }
+    }
+    func update(heading h: Double) { DispatchQueue.main.async { self.heading = h } }
+    func update(side s: String) { DispatchQueue.main.async { if Team(rawValue: s) != nil { self.side = s } } }
+
+    // MARK: Loop
+
+    private func tick() {
+        save()
+        fetch()
+    }
+
+    private func save() {
+        guard let l = last, !saving else { return }
+        saving = true
+        let r = CKRecord(recordType: Self.recordType, recordID: recordID)
+        r["team"] = code as CKRecordValue
+        r["name"] = myName as CKRecordValue
+        r["side"] = side as CKRecordValue
+        r["lat"] = l.coordinate.latitude as CKRecordValue
+        r["lon"] = l.coordinate.longitude as CKRecordValue
+        if let h = heading { r["hdg"] = h as CKRecordValue }
+        r["at"] = Date() as CKRecordValue
+        let op = CKModifyRecordsOperation(recordsToSave: [r], recordIDsToDelete: nil)
+        op.savePolicy = .allKeys               // one record per player: overwrite it
+        op.qualityOfService = .userInitiated
+        op.modifyRecordsResultBlock = { [weak self] result in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.saving = false
+                switch result {
+                case .success: self.savedOnce = true
+                case .failure(let e): self.status = Self.describe(e)
+                }
+            }
+        }
+        db.add(op)
+    }
+
+    private func fetch() {
+        guard !fetching, !code.isEmpty else { return }
+        fetching = true
+        let since = Date().addingTimeInterval(-Self.freshFor) as NSDate
+        let q = CKQuery(recordType: Self.recordType, predicate: NSPredicate(format: "team == %@ AND at > %@", code, since))
+        let me = playerID
+        db.fetch(withQuery: q, inZoneWith: nil, desiredKeys: nil, resultsLimit: 60) { [weak self] result in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.fetching = false
+                guard self.timer != nil else { return }
+                switch result {
+                case .success(let page):
+                    let list: [Mate] = page.matchResults.compactMap { id, r in
+                        guard !id.recordName.hasSuffix("_\(me)"), let rec = try? r.get(),
+                              let lat = rec["lat"] as? Double, let lon = rec["lon"] as? Double,
+                              let at = rec["at"] as? Date else { return nil }
+                        return Mate(id: id.recordName, name: (rec["name"] as? String) ?? "?",
+                                    side: (rec["side"] as? String) ?? "none", lat: lat, lon: lon,
+                                    heading: rec["hdg"] as? Double, at: at)
+                    }
+                    self.mates = list.sorted { $0.name < $1.name }
+                    if self.savedOnce || self.last == nil {
+                        self.status = self.last == nil ? "Waiting for GPS" : "Sharing · \(list.count) teammate\(list.count == 1 ? "" : "s")"
+                    }
+                    self.sendToWatch()
+                case .failure(let e):
+                    self.status = Self.describe(e)
+                }
+            }
+        }
+    }
+
+    // MARK: To the watch
+
+    /// Positions relative to me (metres east, metres north), so the watch only draws.
+    private func sendToWatch(off: Bool = false) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else { return }
+        var m: [String: Any] = ["mates": [] as [[Any]], "teamT": Date().timeIntervalSince1970]
+        if off { m["teamOff"] = true }
+        if !off, let me = last {
+            let now = Date()
+            m["mates"] = mates.map { mate -> [Any] in
+                let d = Self.offset(from: me.coordinate, to: CLLocationCoordinate2D(latitude: mate.lat, longitude: mate.lon))
+                return [mate.name, mate.side, (d.east * 10).rounded() / 10, (d.north * 10).rounded() / 10,
+                        now.timeIntervalSince(mate.at).rounded(), mate.heading ?? -1]
+            }
+            if let h = heading { m["hdg"] = h }
+            m["code"] = code
+        }
+        WCSession.default.sendMessage(m, replyHandler: nil, errorHandler: nil)
+    }
+
+    static func offset(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) -> (east: Double, north: Double) {
+        let r = 6_371_000.0
+        let north = (b.latitude - a.latitude) * .pi / 180 * r
+        let east = (b.longitude - a.longitude) * .pi / 180 * r * cos(a.latitude * .pi / 180)
+        return (east, north)
+    }
+
+    private static func describe(_ e: Error) -> String {
+        guard let ck = e as? CKError else { return "Error: \(e.localizedDescription)" }
+        switch ck.code {
+        case .notAuthenticated: return "Sign in to iCloud on this iPhone"
+        case .networkUnavailable, .networkFailure: return "No network – retrying"
+        case .requestRateLimited, .zoneBusy, .serviceUnavailable: return "iCloud busy – retrying"
+        case .quotaExceeded: return "iCloud full"
+        default: return "iCloud: \(ck.localizedDescription)"
+        }
+    }
+}
