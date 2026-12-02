@@ -47,6 +47,7 @@ final class TeamShare: ObservableObject {
     private var saving = false
     private var fetching = false
     private var savedOnce = false
+    private var logged: [String: Date] = [:]      // (1.22.0) newest position already in the log, per teammate
 
     var isOn: Bool { UserDefaults.standard.bool(forKey: Keys.on) }
 
@@ -77,6 +78,7 @@ final class TeamShare: ObservableObject {
             }
             self.running = true
             self.savedOnce = false
+            self.logged = [:]
             self.status = "Starting…"
             self.timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in self?.tick() }
             self.timer?.tolerance = 0.5
@@ -174,6 +176,13 @@ final class TeamShare: ObservableObject {
                                     heading: rec["hdg"] as? Double, at: at)
                     }
                     self.mates = list.sorted { $0.name < $1.name }
+                    // (1.22.0) teammates' paths go into this game's log for the video editor
+                    for m in list where (self.logged[m.id] ?? .distantPast) < m.at {
+                        self.logged[m.id] = m.at
+                        PhoneRecorder.shared.logTeammate(id: String(m.id.split(separator: "_").last ?? "").prefix(8).description,
+                                                         name: m.name, side: m.side, lat: m.lat, lon: m.lon,
+                                                         heading: m.heading, at: m.at)
+                    }
                     if self.savedOnce || self.last == nil {
                         self.status = self.last == nil ? "Waiting for GPS" : "Sharing · \(list.count) teammate\(list.count == 1 ? "" : "s")"
                     }
@@ -196,8 +205,9 @@ final class TeamShare: ObservableObject {
             let now = Date()
             m["mates"] = mates.map { mate -> [Any] in
                 let d = Self.offset(from: me.coordinate, to: CLLocationCoordinate2D(latitude: mate.lat, longitude: mate.lon))
+                // (1.21.1) also the real position, for the watch's Map page
                 return [mate.name, mate.side, (d.east * 10).rounded() / 10, (d.north * 10).rounded() / 10,
-                        now.timeIntervalSince(mate.at).rounded(), mate.heading ?? -1]
+                        now.timeIntervalSince(mate.at).rounded(), mate.heading ?? -1, mate.lat, mate.lon]
             }
             if let h = heading { m["hdg"] = h }
             m["code"] = code

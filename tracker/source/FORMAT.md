@@ -52,6 +52,7 @@ value is within 4 s.
 | `phdg` | iPhone compass (top of phone) | `mag`, `tru`, `acc` |
 | `ploc` | iPhone GPS fix | same fields as `loc` |
 | `pend` | iPhone recording ended | |
+| `pmate` | (1.22.0) a teammate's position from Team map, about every 4 s while it is on | `id` (short, stays the same for that player), `name`, `side` team colour (none/red/yellow/blue), `lat`, `lon`, `hdg` (° their iPhone faces, may be missing); `t` is when *they* were there |
 
 Facing direction (`Shared/HeadingFusion.swift`): the quaternion's convention is
 checked against gravity, the phone axis that lies most level is used, and its
@@ -93,5 +94,7 @@ say when the page was on screen.
 - `markers.csv`, `rounds.csv`, `wrist_shots.csv`, `motion.csv`
 - `actions.csv` (1.5.0): moments found without GPS – `kind` sprint (150+ steps/min for 3 s+), push (hard body movement 2 s+), shots (3+ wrist shots, gaps under 5 s), effort (heart rate up 15+ bpm in 30 s), quiet (still for 30 s+ during a round: cut it); `score` 0–1, `in_game`
 - `indoor_path.csv` (1.5.0, indoor games or no GPS): `x_m`, `y_m` metres from the start along steps × facing direction, `floor` from the barometer (≈3 m a level), `heading`. Indoors the iPhone's gyro frame is used as it is, so the path's shape is right but its turn is arbitrary – the video editor rotates it onto the floor plan
+- `teammate_<n>_<name>.gpx` (1.22.0, Team map on): each teammate's path, about every 4 s – the video editor adds them as friends on the map
+- `teammates.csv` (1.22.0): every teammate position (`time_utc, unix, id, name, side, lat, lon, heading`)
 - `summary.json`
 - `apple_health_export/` – `export.xml` + `workout-routes/route_….gpx` in the same layout as iPhone's “Export All Health Data” (heart rate, steps, energy, distance, the workout with its markers and rounds as events)

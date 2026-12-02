@@ -206,6 +206,17 @@ public struct SessionEnd: Equatable {
     public var recovered: Bool
 }
 
+/// (1.22.0) A teammate's position from Team map.
+public struct TeammateSample: Equatable {
+    public var t: Double
+    public var id: String
+    public var name: String
+    public var side: String
+    public var lat: Double
+    public var lon: Double
+    public var heading: Double?
+}
+
 public struct Session {
     public var header: SessionHeader
     public var heartRate: [HRSample] = []     // best available, sorted, de-duplicated
@@ -226,6 +237,8 @@ public struct Session {
     public var phoneMotion: [PhoneMotion] = []
     public var phoneHeadings: [HeadingSample] = []
     public var phoneLocations: [LocSample] = []
+    /// (1.22.0) teammates' positions from Team map (about every 4 s each)
+    public var teammates: [TeammateSample] = []
     public var phoneDevice: String?
     public var phoneFrame: String?
     public var event: KPLink?
@@ -308,6 +321,7 @@ private struct RawLine: Decodable {
     var p: Double?
     var mag: Double?
     var tru: Double?
+    var hdg: Double?            // (1.22.0) pmate
     var acc: Double?
     var steps: Double?
     var dist: Double?
@@ -439,6 +453,10 @@ public extension Session {
                 guard let t = r.t, let lat = r.lat, let lon = r.lon else { return }
                 s.phoneLocations.append(LocSample(t: t, lat: lat, lon: lon, alt: r.alt, ha: r.ha ?? -1, va: r.va,
                                                   spd: r.spd, sa: r.sa, crs: r.crs, ca: r.ca))
+            case "pmate":
+                guard let t = r.t, let lat = r.lat, let lon = r.lon, let id = r.id else { return }
+                s.teammates.append(TeammateSample(t: t, id: id, name: r.name ?? "?", side: r.side ?? "none",
+                                                  lat: lat, lon: lon, heading: r.hdg))
             case "phead":
                 s.phoneDevice = r.device ?? s.phoneDevice
                 s.phoneFrame = r.frame ?? s.phoneFrame

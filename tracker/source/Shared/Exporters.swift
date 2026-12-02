@@ -493,6 +493,56 @@ public enum Exporter {
 
     // MARK: Package
 
+    // MARK: (1.22.0) teammates from Team map
+
+    public struct TeammateTrack {
+        public var id: String
+        public var name: String
+        public var side: String
+        public var points: [TeammateSample]
+    }
+
+    /// Each teammate's positions in time order (a player who renamed keeps the newest name).
+    public static func teammateTracks(_ s: Session) -> [TeammateTrack] {
+        var byID: [String: [TeammateSample]] = [:]
+        for m in s.teammates { byID[m.id, default: []].append(m) }
+        return byID.map { id, pts in
+            let sorted = pts.sorted { $0.t < $1.t }
+            return TeammateTrack(id: id, name: sorted.last?.name ?? "?", side: sorted.last?.side ?? "none", points: sorted)
+        }
+        .filter { $0.points.count >= 2 }
+        .sorted { $0.name.lowercased() < $1.name.lowercased() }
+    }
+
+    static func fileSafe(_ s: String) -> String {
+        let f = s.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        return f.isEmpty ? "player" : String(f.prefix(24))
+    }
+
+    public static func teammateGPX(_ m: TeammateTrack, appName: String) -> String {
+        var o = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <gpx version="1.1" creator="\(xml(appName))" xmlns="http://www.topografix.com/GPX/1/1">
+          <metadata><name>\(xml(m.name))</name><desc>AVM Tracker Team map: team \(xml(m.side)), player \(xml(m.id))</desc></metadata>
+          <trk><name>\(xml(m.name))</name><type>teammate</type><trkseg>
+
+        """
+        for p in m.points {
+            o += "      <trkpt lat=\"\(JSONLine.number(p.lat, 7))\" lon=\"\(JSONLine.number(p.lon, 7))\"><time>\(iso(p.t))</time></trkpt>\n"
+        }
+        o += "    </trkseg></trk>\n</gpx>\n"
+        return o
+    }
+
+    public static func teammatesCSV(_ s: Session) -> String {
+        var o = "time_utc,unix,id,name,side,lat,lon,heading\n"
+        for m in s.teammates.sorted(by: { $0.t < $1.t }) {
+            let name = m.name.replacingOccurrences(of: ",", with: " ")
+            o += "\(iso(m.t)),\(JSONLine.number(m.t, 3)),\(m.id),\(name),\(m.side),\(JSONLine.number(m.lat, 7)),\(JSONLine.number(m.lon, 7)),\(m.heading.map { JSONLine.number($0, 0) } ?? "")\n"
+        }
+        return o
+    }
+
     /// Writes the full export folder. Returns the folder URL.
     @discardableResult
     public static func writePackage(_ s: Session, rawLog: URL?, to parent: URL, options: ExportOptions,
@@ -532,6 +582,11 @@ public enum Exporter {
             let path = s.indoorPath()
             if path.count > 1 { try write("indoor_path.csv", indoorPathCSV(path)) }
         }
+        // (1.22.0) teammates' paths from Team map: one GPX per teammate, for the video editor's friends
+        for (i, mate) in teammateTracks(s).enumerated() {
+            try write("teammate_\(i + 1)_\(fileSafe(mate.name)).gpx", teammateGPX(mate, appName: app))
+        }
+        if !s.teammates.isEmpty { try write("teammates.csv", teammatesCSV(s)) }
         try summaryJSON(s, track: track, appName: app, heading: heading).write(to: dir.appendingPathComponent("summary.json"), options: .atomic)
 
         if options.includeHealthStyle {

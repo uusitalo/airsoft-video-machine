@@ -15,6 +15,8 @@ final class TeamRadar: ObservableObject {
         let north: Double
         let age: Double            // s since that teammate's last position, when it arrived
         let heading: Double?
+        let lat: Double?           // (1.21.1) for the Map page
+        let lon: Double?
         var distance: Double { (east * east + north * north).squareRoot() }
         /// Compass bearing from you, degrees
         var bearing: Double {
@@ -36,7 +38,9 @@ final class TeamRadar: ObservableObject {
                   let e = (r[2] as? NSNumber)?.doubleValue, let no = (r[3] as? NSNumber)?.doubleValue,
                   let a = (r[4] as? NSNumber)?.doubleValue else { return nil }
             let h = (r[5] as? NSNumber)?.doubleValue ?? -1
-            return Mate(name: n, side: s, east: e, north: no, age: a, heading: h >= 0 ? h : nil)
+            let lat = r.count >= 8 ? (r[6] as? NSNumber)?.doubleValue : nil
+            let lon = r.count >= 8 ? (r[7] as? NSNumber)?.doubleValue : nil
+            return Mate(name: n, side: s, east: e, north: no, age: a, heading: h >= 0 ? h : nil, lat: lat, lon: lon)
         }
         let h = (m["hdg"] as? NSNumber)?.doubleValue
         let c = m["code"] as? String
