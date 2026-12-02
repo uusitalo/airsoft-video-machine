@@ -160,7 +160,7 @@ struct CompassWidget: Widget {
                 .containerBackground(for: .widget) { Color.black }
         }
         .configurationDisplayName("iPhone compass")
-        .description("Shows if the iPhone compass is recording. Tap to start or stop it.")
+        .description("Shows if the phone compass is recording. Tap to start or stop it.")
         .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
     }
 }

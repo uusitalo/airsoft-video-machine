@@ -118,24 +118,24 @@ struct FindGameIntent: AppIntent {
 }
 
 struct StartCompassIntent: AppIntent {
-    static let title: LocalizedStringResource = "Start iPhone Compass"
-    static let description = IntentDescription("Starts recording the iPhone's compass and GPS for AVM Tracker.")
+    static let title: LocalizedStringResource = "Start Phone Compass"
+    static let description = IntentDescription("Starts recording the phone's compass and GPS for AVM Tracker.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         PhoneRecorder.shared.start()
-        return .result(dialog: "iPhone compass is recording.")
+        return .result(dialog: "Phone compass is recording.")
     }
 }
 
 struct StopCompassIntent: AppIntent {
-    static let title: LocalizedStringResource = "Stop iPhone Compass"
-    static let description = IntentDescription("Stops the iPhone compass recording and adds it to its session.")
+    static let title: LocalizedStringResource = "Stop Phone Compass"
+    static let description = IntentDescription("Stops the phone compass recording and adds it to its session.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         PhoneRecorder.shared.stop()
-        return .result(dialog: "iPhone compass stopped.")
+        return .result(dialog: "Phone compass stopped.")
     }
 }
 
