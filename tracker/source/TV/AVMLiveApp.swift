@@ -144,8 +144,13 @@ struct LiveView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     ForEach(store.players) { PlayerRow(p: $0) }
+                    if store.players.isEmpty {
+                        Text("Waiting for players with the code “\(store.code)”.\nOn the iPhone: Settings › Team map › Share with my team, the same code, and a game recording on the watch.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                 }
             }
+            Button { askCode = true } label: { Label("Change team code", systemImage: "person.3") }
             Spacer(minLength: 0)
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Text(footer(ctx.date)).font(.caption).foregroundStyle(.secondary)
