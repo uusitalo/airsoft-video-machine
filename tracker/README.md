@@ -61,6 +61,12 @@ For people at home: the AVM Live app on an Apple TV follows a team code and show
 the kuulaportti.fi game they are at, and – for players who switch on *Show me on AVM Live* in iPhone › Settings › Team
 map – their heart rate, shots, kills, hits and round. Needs Team map on in the players' iPhones.
 
+## Without an Apple Watch: Garmin and chest straps (1.24.0)
+iPhone › ⋯ › **Game on iPhone only (Garmin / no watch)**. The iPhone records the route and facing; heart rate comes over
+Bluetooth from a Garmin watch with *Broadcast Heart Rate* on (fēnix 8 Pro: hold the middle-left button › Watch Settings ›
+Health & Wellness › Wrist Heart Rate › Broadcast Heart Rate) or a chest strap. Big buttons for rounds and markers;
+Team map and AVM Live work as with a watch. No wrist shots (those need the Apple Watch).
+
 ## Themes (1.20.0)
 Four looks for the watch's first game page, each with its own layout – Glass, Tactical, Tiles (lightest
 on the battery) and Night ring (dim red for night games). Watch › Settings › Theme, or iPhone › Settings › Watch theme.

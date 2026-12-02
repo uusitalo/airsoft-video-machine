@@ -195,6 +195,7 @@ final class PhoneRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         if let l = locations.last { TeamShare.shared.update(location: l) }     // (1.21.0)
+        if !locations.isEmpty { Task { @MainActor in for l in locations { PhoneGame.shared.location(l) } } }   // (1.24.0) iPhone-only game
         for l in locations {
             writer?.write(JSONLine("ploc", t: l.timestamp.timeIntervalSince1970)
                 .num("lat", l.coordinate.latitude, 7)

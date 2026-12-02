@@ -21,7 +21,7 @@
 	</array>
 	<!-- iPhone compass + GPS keep recording with the screen off -->
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>AVM Tracker starts and stops your DJI and GoPro action cameras and sends them your GPS.</string>
+	<string>AVM Tracker connects to your action cameras (DJI, GoPro) to start and stop recording, and to a Bluetooth heart-rate sensor (a Garmin watch broadcasting heart rate, or a chest strap) for games without an Apple Watch.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

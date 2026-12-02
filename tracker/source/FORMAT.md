@@ -17,7 +17,7 @@ reads all of this and can be dropped into AVM Swift as is.
 | k | meaning | fields |
 |---|---|---|
 | `head` | first line | `v` format, `id`, `app`, `device` (watch name), `model` (e.g. Watch7,5), `os`, `activity` (airsoft, airsoft-indoor, fishing, walk), `name`, `team` (red/yellow/blue), `start`, `tz` (e.g. Europe/Helsinki), `tzOffset` (s), `maxHR`, `source` (watch / health), `motion` (batched800 / motion100 / off), `indoor` (true when played inside: GPS off after one rough fix) |
-| `hr` | heart-rate reading from Health | `t` start, `e` end, `bpm`, `src`: `hk` (sample, as it arrived) or `series` (every value inside Health's series samples, read when the session ends) |
+| `hr` | heart-rate reading from Health | `t` start, `e` end, `bpm`, `src`: `hk` (sample, as it arrived) or `series` (every value inside Health's series samples, read when the session ends), (1.24.0) `ble` – a Bluetooth sensor in an iPhone-only game (`head` `source` = phone) |
 | `hrl` | live on-watch reading (fills gaps only) | `t`, `bpm` |
 | `loc` | GPS fix, every one (≈1 s) | `lat`, `lon`, `alt` (m), `ha`/`va` accuracy (m, negative = invalid), `spd` (m/s), `sa`, `crs` course (°, negative = unknown), `ca` |
 | `alt` | barometer | `rel` height change since start (m, ±0.1 m), `p` pressure (kPa) |
