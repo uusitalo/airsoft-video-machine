@@ -32,7 +32,7 @@ appstoreconnect.apple.com › **Apps › + › New App**
 
 ### 3. Upload the first build
 In Xcode: destination **Any iOS Device (arm64)** › **Product › Archive** › Organizer › **Distribute App** ›
-**TestFlight & App Store** › Distribute. It appears in App Store Connect › TestFlight after 10–30 minutes
+**App Store Connect** › Distribute (not *TestFlight Internal Only* – those builds can't go to the Friends group). It appears in App Store Connect › TestFlight after 10–30 minutes
 (“Processing”). The encryption question is already answered in the app (standard HTTPS only).
 
 ### 4. Test Information (App Store Connect › TestFlight › Test Information)

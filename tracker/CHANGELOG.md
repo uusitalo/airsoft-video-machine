@@ -4,6 +4,10 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.20.7 – 2026-12-02
+
+- Same app as 1.20.6, new build number (46) for TestFlight: build 45 was uploaded as *TestFlight Internal Only*, which can't be given to external testers (the Friends group). Upload this one with **Distribute App › App Store Connect**.
+
 ## 1.20.6 – 2026-12-02
 
 - **TestFlight upload fix:** Apple refused build 44 (error 90626 “Invalid Siri Support”) because the Shortcuts actions for the phone compass said “iPhone” in their descriptions – Apple does not allow its product names there. They now say “phone” (Start Phone Compass, Stop Phone Compass; the widget's description too).
