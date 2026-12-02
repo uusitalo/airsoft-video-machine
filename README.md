@@ -1,3 +1,7 @@
+<!-- avm-logo:start -->
+<p align="center"><img src="docs/previews/avm-logo.png" width="168" alt="AVM app icon: the Uusitalo Airsoft house on an olive patch"></p>
+<!-- avm-logo:end -->
+
 # Automatic Airsoft Video Machine
 
 Heart rate, GPS route, shots and story cards on your airsoft helmet-cam videos — a live HUD, a multitrack editor,

@@ -7,46 +7,84 @@
 <link rel="icon" type="image/png" href="docs/previews/avm-favicon.png">
 <link rel="apple-touch-icon" href="docs/previews/avm-logo-180.png">
 <meta property="og:image" content="https://uusitalo.github.io/airsoft-video-machine/docs/previews/avm-logo.png">
-<meta name="description" content="Heart rate, GPS route, shots and story cards on your airsoft videos. Downloads for Windows and Mac.">
+<meta name="description" content="Heart rate, GPS route, shots and story cards on your airsoft videos: a live HUD, a multitrack editor, cards and titles, friends' cameras and a finished movie. For Mac, Windows and Linux.">
 <style>
 :root {
-  --bg: #0f1114; --panel: #171a1f; --edge: #262b33; --text: #e9ecef; --dim: #9aa3ad;
-  --accent: #3ddc6f; --accent-ink: #062b12; --warn: #ffb347;
+  --bg: #111310; --panel: #191c16; --panel2: #20241b; --edge: #2c3125; --text: #ecebe3; --dim: #a3a596;
+  --accent: #a8c46a; --accent-ink: #11150b; --tan: #d3bd86; --red: #e5483d; --warn: #ffb347;
 }
 @media (prefers-color-scheme: light) {
-  :root { --bg: #f4f6f8; --panel: #ffffff; --edge: #dde2e7; --text: #15191d; --dim: #5d6670; --accent: #1f9e48; --accent-ink: #ffffff; --warn: #a65f00; }
+  :root { --bg: #f3f1ea; --panel: #ffffff; --panel2: #f8f6ef; --edge: #dcd8cb; --text: #1a1c16; --dim: #5d6052; --accent: #4b5f2a; --accent-ink: #ffffff; --tan: #8a6f2e; --red: #c8352b; --warn: #a65f00; }
 }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif; }
 a { color: var(--accent); }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
-header { padding: 56px 0 28px; }
+img, video { max-width: 100%; display: block; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+nav.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--edge); }
+nav.top .wrap { display: flex; align-items: center; gap: 18px; min-height: 56px; flex-wrap: wrap; }
+nav.top .me { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); text-decoration: none; letter-spacing: .02em; }
+nav.top .me img { width: 32px; height: 32px; border-radius: 8px; }
+nav.top .links { display: flex; gap: 16px; flex-wrap: wrap; margin-left: auto; }
+nav.top .links a { color: var(--dim); text-decoration: none; font-weight: 600; font-size: 14px; padding: 8px 0; }
+nav.top .links a:hover { color: var(--text); }
+header.hero { padding: 48px 0 24px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center; }
+@media (max-width: 860px) { header.hero { grid-template-columns: 1fr; } }
 .brand-row { display: flex; align-items: center; gap: 14px; }
 .brand-row img { width: 72px; height: 72px; border-radius: 16px; }
-.brand { font-weight: 800; letter-spacing: .04em; color: var(--accent); font-size: 14px; text-transform: uppercase; }
-h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; margin: 8px 0 12px; letter-spacing: -.02em; }
-.lead { color: var(--dim); max-width: 680px; font-size: 18px; margin: 0; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin: 28px 0 8px; }
+.brand { font-weight: 800; letter-spacing: .06em; color: var(--tan); font-size: 14px; text-transform: uppercase; }
+h1 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.08; margin: 14px 0 14px; letter-spacing: -.02em; }
+h1 em { font-style: normal; color: var(--red); }
+.lead { color: var(--dim); max-width: 640px; font-size: 18px; margin: 0; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none;
+       padding: 12px 18px; border-radius: 10px; min-height: 44px; border: 1px solid transparent; }
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--text); border-color: var(--edge); }
+.btn small { font-weight: 500; opacity: .8; }
+.shot { border-radius: 14px; overflow: hidden; border: 1px solid var(--edge); background: #000; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.shot video, .shot img { width: 100%; height: auto; }
+.cap { color: var(--dim); font-size: 13px; margin: 8px 2px 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0 8px; }
+.stats div { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 14px 16px; }
+.stats b { display: block; font-size: 24px; color: var(--tan); line-height: 1.1; }
+.stats span { color: var(--dim); font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; margin: 22px 0 8px; }
 .card { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
 .card h2 { margin: 0; font-size: 22px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .ver { font-size: 14px; font-weight: 600; color: var(--dim); }
 .req { color: var(--dim); font-size: 14px; margin: 0; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none;
-       padding: 12px 18px; border-radius: 10px; min-height: 44px; }
-.btn:hover { filter: brightness(1.08); }
-.btn small { font-weight: 500; opacity: .8; }
 details { border-top: 1px solid var(--edge); padding-top: 10px; }
 summary { cursor: pointer; font-weight: 600; }
 ol, ul { padding-left: 20px; margin: 8px 0; }
 li { margin: 4px 0; }
 .note { background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
         border-radius: 10px; padding: 10px 12px; font-size: 14px; }
-section { margin: 40px 0; }
-section h3 { font-size: 20px; margin: 0 0 12px; }
-.feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+section { margin: 56px 0; scroll-margin-top: 70px; }
+section > h2 { font-size: clamp(24px, 3vw, 32px); margin: 0 0 6px; letter-spacing: -.01em; }
+section > .sub { color: var(--dim); margin: 0 0 22px; max-width: 760px; }
+h3 { font-size: 20px; margin: 0 0 10px; }
+.feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .feat div { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 14px 16px; }
 .feat b { display: block; margin-bottom: 2px; }
 .feat span { color: var(--dim); font-size: 14px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.gallery figure { margin: 0; }
+.gallery a { display: block; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; align-items: center; margin: 40px 0; }
+.row.flip > :first-child { order: 2; }
+@media (max-width: 860px) { .row { grid-template-columns: 1fr; } .row.flip > :first-child { order: 0; } }
+.row ul { color: var(--dim); }
+.row ul b { color: var(--text); }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--tan); border-radius: 999px; padding: 1px 8px; margin-left: 4px; vertical-align: 2px; }
+.mac { font-size: 12px; color: var(--dim); font-style: italic; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; counter-reset: st; }
+.steps div { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 16px; position: relative; padding-top: 44px; }
+.steps div::before { counter-increment: st; content: counter(st); position: absolute; top: 12px; left: 16px; width: 24px; height: 24px; border-radius: 50%;
+                     background: var(--red); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+.steps b { display: block; margin-bottom: 4px; }
+.steps span { color: var(--dim); font-size: 14px; }
 .rel { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 14px 16px; margin: 10px 0; }
 .rel-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
 .rel-head b { font-size: 16px; }
@@ -56,85 +94,285 @@ section h3 { font-size: 20px; margin: 0 0 12px; }
 .tabs { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
 .tabs button { background: transparent; color: var(--text); border: 1px solid var(--edge); border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer; min-height: 40px; }
 .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.brandstrip { display: flex; align-items: center; justify-content: center; gap: 28px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 22px; }
+.brandstrip img { height: 120px; width: auto; }
+.brandstrip img.word { height: 90px; }
 footer { color: var(--dim); font-size: 13px; padding: 24px 0 48px; border-top: 1px solid var(--edge); margin-top: 40px; }
 code { background: var(--edge); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="brand-row"><img src="docs/previews/avm-logo.png" alt="AVM app icon"><div class="brand">Automatic Airsoft Video Machine</div></div>
-    <h1>Your airsoft game, with your heart rate, route and story on the video.</h1>
-    <p class="lead">Drop in your helmet-cam clips and your watch's data. It puts a live HUD on the video (heart rate, map, speed, shots),
-      lets you cut on a multitrack timeline, add story and game cards, and exports a finished movie.</p>
-  </header>
-
-  <div class="grid">
-    <div class="card">
-      <h2>Windows <span class="ver" id="win-ver">0.4.0</span></h2>
-      <p class="req">Windows 10 or 11, 64-bit. Nothing to install: .NET and FFmpeg are inside the folder.</p>
-      <a class="btn" id="win-btn" href="https://github.com/uusitalo/airsoft-video-machine/releases/download/windows-v0.4.0/AVM-Windows-0.4.0.zip">Download for Windows <small id="win-size">208 MB</small></a>
-      <details>
-        <summary>How to start it</summary>
-        <ol>
-          <li>Unzip the download (right-click › Extract All).</li>
-          <li>Open the folder and double-click <b>AVM.exe</b>.</li>
-          <li>If Windows says "Windows protected your PC", click <b>More info</b> › <b>Run anyway</b> (the app isn't signed).</li>
-        </ol>
-        Your projects and exports go to <code>Documents\AVM</code>.
-      </details>
-    </div>
-    <div class="card">
-      <h2>Mac <span class="ver" id="mac-ver">1.6.46</span></h2>
-      <p class="req">macOS 14 Sonoma or newer, Apple silicon (M1 or newer).</p>
-      <a class="btn" id="mac-btn" href="https://github.com/uusitalo/airsoft-video-machine/releases/download/mac-v1.6.46/AVM-Swift-1.6.46-mac.zip">Download for Mac <small id="mac-size">11 MB</small></a>
-      <details>
-        <summary>How to start it</summary>
-        <ol>
-          <li>Unzip it and drag <b>AVM Swift</b> to Applications.</li>
-          <li>The first time, right-click the app › <b>Open</b> › <b>Open</b>. If macOS still refuses, open System Settings › Privacy &amp; Security and click <b>Open Anyway</b>.</li>
-        </ol>
-        <div class="note">The app isn't signed by Apple, so macOS asks once. If it says the app is "damaged", run this once in Terminal:
-          <code>xattr -dr com.apple.quarantine "/Applications/AVM Swift.app"</code></div>
-      </details>
+<nav class="top">
+  <div class="wrap">
+    <a class="me" href="#"><img src="docs/previews/avm-logo-180.png" alt="">AVM</a>
+    <div class="links">
+      <a href="#download">Download</a>
+      <a href="#screens">The app</a>
+      <a href="#features">Features</a>
+      <a href="#effects">Effects</a>
+      <a href="#versions">All versions</a>
     </div>
   </div>
-  <p class="req">Projects are the same on both: a project made on a Mac opens on Windows and the other way round.
-    The older Python version for Windows (3.x) is still under All versions.</p>
+</nav>
 
-  <section>
-    <h3>What it does</h3>
-    <div class="feat">
-      <div><b>Live HUD</b><span>Heart rate, map with your route, speed, distance, clock and shots, in several themes.</span></div>
-      <div><b>AVM Tracker</b><span>Our own Apple Watch + iPhone app: heart rate, 10 Hz route, facing, wrist shots, rounds — sent to the editor by itself. <a href="tracker/">See it</a> · <a href="tracker/#beta">Get it on TestFlight</a>.</span></div>
-      <div><b>Watch data</b><span>Apple Health export, GPX or TCX from Garmin, Polar, Suunto, Strava…</span></div>
-      <div><b>Friends' angles</b><span>Their videos on Video 2, lined up by clock or by sound; their dots on your map.</span></div>
-      <div><b>Cards</b><span>Story, war, funny and game cards, titles, generators and motion cards with you cut out of the video.</span></div>
-      <div><b>Multitrack editor</b><span>Cut, trim, move, magnetic edges, music, undo; live preview with sound.</span></div>
-      <div><b>Export</b><span>720p to 4K using your graphics card's encoder when there is one.</span></div>
-      <div><b>Shots and hits</b><span>Your shots found from the sound and counted from the magazine; hits flatline the heartbeat.</span></div>
-      <div><b>Game styles</b><span>40+ looks, each with its own HUD, menus, titles, transitions and shot marks.</span></div>
-      <div><b>Effects</b><span>Looks, LUTs, cinema look, camera effects, slow motion, replays, and smoke, fire and burning logo transitions.</span></div>
-      <div><b>Subtitles</b><span>Speech to text and English subtitles made on your own computer (Mac); friends' lines in their colours.</span></div>
-      <div><b>Field planner</b><span>Draw the field, bases and routes on a satellite map; briefing maps and a 3D flyover from it.</span></div>
-      <div><b>kuulaportti.fi</b><span>The day's game, players, factions, history and weather found by themselves.</span></div>
-      <div><b>Tech cards</b><span>Gun teardown, chronograph, HPA and kit cards, drawn for your own gear.</span></div>
-      <div><b>Narration and music</b><span>Text-to-speech narration, songs, beat edits and music videos; the game sound ducks under the voice.</span></div>
-      <div><b>Media library</b><span>All your videos from folders, drives and NAS, by day, event or on a map, with smooth-play copies.</span></div>
-      <div><b>Reels and YouTube</b><span>Vertical 9:16 Reels that follow the action, short clips, thumbnails and YouTube chapters (Mac).</span></div>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="brand-row"><img src="docs/previews/avm-logo.png" alt="AVM app icon"><div class="brand">Automatic Airsoft Video Machine</div></div>
+      <h1>Your airsoft game, with your <em>heart rate</em>, route and story on the video.</h1>
+      <p class="lead">Drop in your helmet-cam clips and your watch's data. It puts a live HUD on the video (heart rate, map, speed, shots),
+        lines up your friends' cameras, lets you cut on a multitrack timeline, adds story and game cards, and exports a finished movie.</p>
+      <div class="cta">
+        <a class="btn" href="#download">Download - free</a>
+        <a class="btn ghost" href="#screens">See the app</a>
+      </div>
     </div>
-    <p class="req">Every feature, with pictures: <a href="https://github.com/uusitalo/airsoft-video-machine#everything-it-does">the full list on GitHub</a>.</p>
+    <div>
+      <div class="shot">
+        <video controls preload="none" playsinline poster="docs/previews/example-game.jpg" src="docs/previews/example-game.mp4"></video>
+      </div>
+      <p class="cap">An example film made by the app: the Airsoft HUD with the field map and a 3D team badge, a hit, a briefing map and a gun teardown card.</p>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div><b>3 apps</b><span>Mac, Windows and Linux - the same projects open on all three</span></div>
+    <div><b>45</b><span>game styles, each with its own HUD, menus, titles and transitions</span></div>
+    <div><b>Up to 4K</b><span>on your graphics card's encoder</span></div>
+    <div><b>On your computer</b><span>nothing is uploaded unless you publish it</span></div>
+  </div>
+
+  <section id="download">
+    <h2>Download</h2>
+    <p class="sub">Free. The apps update themselves when a new version is out.</p>
+    <div class="grid">
+      <div class="card">
+        <h2>Mac <span class="ver" id="mac-ver">1.7</span></h2>
+        <p class="req">macOS 14 Sonoma or newer, Apple silicon (M1 or newer).</p>
+        <a class="btn" id="mac-btn" href="https://github.com/uusitalo/airsoft-video-machine/releases">Download for Mac <small id="mac-size"></small></a>
+        <details>
+          <summary>How to start it</summary>
+          <ol>
+            <li>Unzip it and drag <b>AVM Swift</b> to Applications.</li>
+            <li>The first time, right-click the app › <b>Open</b> › <b>Open</b>. If macOS still refuses, open System Settings › Privacy &amp; Security and click <b>Open Anyway</b>.</li>
+          </ol>
+          <div class="note">The app isn't signed by Apple, so macOS asks once. If it says the app is "damaged", run this once in Terminal:
+            <code>xattr -dr com.apple.quarantine "/Applications/AVM Swift.app"</code></div>
+        </details>
+      </div>
+      <div class="card">
+        <h2>Windows <span class="ver" id="win-ver">1.7</span></h2>
+        <p class="req">Windows 10 or 11, 64-bit. Nothing to install: .NET and FFmpeg are inside the folder.</p>
+        <a class="btn" id="win-btn" href="https://github.com/uusitalo/airsoft-video-machine/releases">Download for Windows <small id="win-size"></small></a>
+        <details>
+          <summary>How to start it</summary>
+          <ol>
+            <li>Unzip the download (right-click › Extract All).</li>
+            <li>Open the folder and double-click <b>AVM.exe</b>.</li>
+            <li>If Windows says "Windows protected your PC", click <b>More info</b> › <b>Run anyway</b> (the app isn't signed).</li>
+          </ol>
+          Your projects and exports go to <code>Documents\AVM</code>.
+        </details>
+      </div>
+      <div class="card">
+        <h2>Linux <span class="ver" id="lin-ver">1.7</span></h2>
+        <p class="req">64-bit Linux with FFmpeg (<code>sudo apt install ffmpeg</code>). Uses VAAPI for video when the graphics card has it.</p>
+        <a class="btn" id="lin-btn" href="https://github.com/uusitalo/airsoft-video-machine/releases">Download for Linux <small id="lin-size"></small></a>
+        <details>
+          <summary>How to start it</summary>
+          <ol>
+            <li>Unpack it: <code>tar xzf AVM-Linux-*.tar.gz</code></li>
+            <li>Run <code>./install.sh</code> in the folder for a menu entry, or start <code>./AVM</code> straight away.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+    <p class="req">Projects are the same on all three: a project made on a Mac opens on Windows and Linux and the other way round.
+      Features marked <span class="mac">(Mac)</span> are only in the Mac app so far. The older Python version for Windows (3.x) is still under All versions.</p>
   </section>
 
   <section>
-    <h3>All versions</h3>
+    <h2>How it works</h2>
+    <p class="sub">Most of the work is done by the app. You choose what goes in.</p>
+    <div class="steps">
+      <div><b>Add your videos</b><span>From the camera, a folder, a drive or your NAS. The Media page shows every video by day, game or on a map.</span></div>
+      <div><b>It finds the rest</b><span>Heart rate and route from your watch, the day's game and players from kuulaportti.fi, the weather, your shots from the sound.</span></div>
+      <div><b>Edit - or let it edit</b><span>Auto edit makes a first cut. Add friends' cameras, cards, titles, subtitles and music on the multitrack timeline.</span></div>
+      <div><b>Export and share</b><span>A movie up to 4K, a vertical Reel, short clips, subtitles and YouTube chapters.</span></div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <h2>The app</h2>
+    <p class="sub">One window with a page for each step: Project, Media, Clips, Edit, Timeline, Storyboard, Reels, Export and the Map. Click a picture to see it big.</p>
+    <div class="gallery">
+      <figure><a href="docs/previews/mac-project.jpg"><div class="shot"><img loading="lazy" src="docs/previews/mac-project.jpg" alt="The Project page on the Mac"></div></a>
+        <figcaption class="cap"><b>Project</b> <span class="mac">(Mac)</span> - your projects with previews on the left; the game, players, weather, heart rate, route, shots and subtitles found for this one.</figcaption></figure>
+      <figure><a href="docs/previews/mac-map.jpg"><div class="shot"><img loading="lazy" src="docs/previews/mac-map.jpg" alt="The Map planner on the Mac"></div></a>
+        <figcaption class="cap"><b>Map planner</b> <span class="mac">(Mac)</span> - your GPS tracks over the satellite map; draw bases, flags, zones and routes for the briefing cards.</figcaption></figure>
+      <figure><a href="docs/previews/app-timeline.jpg"><div class="shot"><img loading="lazy" src="docs/previews/app-timeline.jpg" alt="The Timeline page"></div></a>
+        <figcaption class="cap"><b>Timeline</b> - Video 1 and 2, cards, titles, subtitles, music, narration, shots and events on their own tracks, with the inspector on the right.</figcaption></figure>
+      <figure><a href="docs/previews/app-edit.jpg"><div class="shot"><img loading="lazy" src="docs/previews/app-edit.jpg" alt="The Edit page"></div></a>
+        <figcaption class="cap"><b>Edit</b> - one clip at a time: cut it, set its HUD, mark shots and hits on its sound strip.</figcaption></figure>
+      <figure><a href="docs/previews/app-storyboard.jpg"><div class="shot"><img loading="lazy" src="docs/previews/app-storyboard.jpg" alt="The Storyboard page"></div></a>
+        <figcaption class="cap"><b>Storyboard</b> - the movie as cards you drag into order, by chapter.</figcaption></figure>
+      <figure><a href="docs/previews/app-map.jpg"><div class="shot"><img loading="lazy" src="docs/previews/app-map.jpg" alt="The Map page"></div></a>
+        <figcaption class="cap"><b>Map</b> - plan the field on a satellite map: bases, flags, routes, spawn points, game modes and teams.</figcaption></figure>
+      <figure><a href="docs/previews/app-card.jpg"><div class="shot"><img loading="lazy" src="docs/previews/app-card.jpg" alt="A card on the timeline"></div></a>
+        <figcaption class="cap"><b>Cards</b> - pick a card from the browser, drop it on the timeline and change its words, look and timing.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>What it does</h2>
+    <p class="sub">A full video editor made for airsoft games.</p>
+
+    <div class="row">
+      <div class="shot"><img loading="lazy" src="docs/previews/airsoft-hud.webp" alt="The Airsoft HUD"></div>
+      <div>
+        <h3>Your data on the video</h3>
+        <ul>
+          <li><b>Heart rate and route</b> from an Apple Health export, GPX, TCX or CSV (Garmin, Polar, Suunto, Strava…), or from the AVM Tracker watch app.</li>
+          <li><b>On the picture:</b> heart rate with zones and a graph, the map with your route, speed, distance, the clock and shots fired.</li>
+          <li><b>Dozens of HUD themes,</b> each with its own layout - from classic and Pro to the Airsoft HUD with a satellite map, a 3D team badge and a Doom-style face that reacts to the game.</li>
+          <li><b>When you are hit,</b> the heartbeat flatlines with a heart monitor and a long beep.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row flip">
+      <div class="shot"><img loading="lazy" src="docs/previews/friends-hud.webp" alt="Friends on the HUD"></div>
+      <div>
+        <h3>Friends' cameras</h3>
+        <ul>
+          <li><b>Their videos on Video 2,</b> lined up by the clock or automatically <b>by sound</b> - exact even when a camera's clock is hours off, and kept in sync while you edit.</li>
+          <li><b>Picture-in-picture, split screen</b> or switching to their camera with a transition; their name and picture on their video.</li>
+          <li><b>Their route and heart rate</b> on your HUD: a squad list, their dots on your map and their hits.</li>
+          <li><b>Player profiles</b> share your name, colour, picture, faces and gear with friends.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="shot"><img loading="lazy" src="docs/previews/app-timeline.jpg" alt="The timeline"></div>
+      <div>
+        <h3>Editing</h3>
+        <ul>
+          <li><b>Multitrack timeline:</b> cut, trim, split, ripple or place freely; magnetic edges, box selection, skimming and a live preview with sound.</li>
+          <li><b>Auto edit</b> makes a first edit by itself <span class="mac">(Mac: it can let an on-device AI look at the moments)</span>; <b>beat edit</b> cuts to a song.</li>
+          <li><b>Slow motion, instant replays, rewinds,</b> looks, LUTs, the cinema look, steadying and slow zooms.</li>
+          <li><b>Undo, saved versions</b> and snapshots; shortcut sets like Final Cut Pro's or DaVinci Resolve's.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row flip">
+      <div class="shot"><img loading="lazy" src="docs/previews/mode-and-place-cards.webp" alt="Game mode and place cards"></div>
+      <div>
+        <h3>Cards and titles</h3>
+        <ul>
+          <li><b>Story, game, war, funny and generated cards;</b> intro, game mode, place, stats and end cards; credits.</li>
+          <li><b>Motion cards cut you out of the video:</b> freeze frames, posters, holograms, stickers, pop-ups and stop motion over drawn backdrops.</li>
+          <li><b>Game cards:</b> game menus, loadouts from photos of your own gear, briefing maps, a 3D flyover of your route and radio calls.</li>
+          <li><b>Event packs</b> such as Battlegroup 27, advert breaks for your friends' shops, and memes.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="shot"><img loading="lazy" src="docs/previews/card-hpa.jpg" alt="The HPA tech card"></div>
+      <div>
+        <h3>Drawn tech cards</h3>
+        <ul>
+          <li><b>Gun teardown:</b> a gun taken apart, with what was wrong and the fix.</li>
+          <li><b>Chronograph:</b> a reading with the BB's flight.</li>
+          <li><b>HPA:</b> how the air gets from the tank to the BB.</li>
+          <li><b>Kit:</b> your kit laid out piece by piece.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row flip">
+      <div class="shot"><img loading="lazy" src="docs/previews/events-subtitles.webp" alt="Events and subtitles"></div>
+      <div>
+        <h3>Sound, speech and subtitles</h3>
+        <ul>
+          <li><b>Your shots found from the sound,</b> counted from your magazine: weapon changes, reloads and ammo on the HUD.</li>
+          <li><b>Speech to text with Whisper</b> on your own computer, with English subtitles; friends' lines in their own colours.</li>
+          <li><b>Subtitle looks</b> per game style and word-by-word; saved into the movie as tracks plus <code>.srt</code> files.</li>
+          <li><b>Narration</b> with text-to-speech; music with fades; the game sound ducks under the voice.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="shot"><img loading="lazy" src="docs/previews/briefing-map.webp" alt="A briefing map card"></div>
+      <div>
+        <h3>Game day</h3>
+        <ul>
+          <li><b>kuulaportti.fi:</b> the day's game found by place and time, with the players, factions, your history and statistics.</li>
+          <li><b>Weather</b> from the forecast archive or your watch.</li>
+          <li><b>Map page:</b> draw the field, plan teams and game modes, see a heat map of where you went; share fields as <code>.aavmfield</code>, GeoJSON, KML or GPX.</li>
+          <li><b>AVM Tracker</b> (iPhone and Apple Watch): the game's route, heart rate, your wrist shots and highlight marks come in by themselves - indoors too, on a floor plan. <span class="mac">(Mac)</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:28px">And more</h3>
+    <div class="feat">
+      <div><b>Media library</b><span>All your videos from folders, drives and NAS, by day, game, month or folder, or on a map, with skimming previews.</span></div>
+      <div><b>Smooth editing</b><span>Smooth-play copies and the camera's own low-res files; a home server can make them for you.</span></div>
+      <div><b>Projects</b><span>Your projects with previews in a list, their disk use, and one click to free space.</span></div>
+      <div><b>Export</b><span>Your clips' own size and frame rate, up to 4K, on NVENC, Quick Sync, AMF, VAAPI or Apple HEVC.</span></div>
+      <div><b>Reels</b><span>Vertical 9:16 Reels that follow the action, short clips, thumbnails and YouTube chapters.</span></div>
+      <div><b>Game styles</b><span>45 looks - shooter, royale, retro, cinema, noir, samurai… - each with its own HUD, menus and titles.</span></div>
+      <div><b>Cinema pack</b><span>Film grades, film gate, embers, bokeh, letterbox and focus-pull transitions, cinematic and movie titles.</span></div>
+      <div><b>Copy to the NAS</b><span>Your new videos copied to the NAS after import, with progress. <span class="mac">(Mac)</span></span></div>
+      <div><b>Notifications</b><span>The system's own notifications for updates, finished jobs and new products in the shops.</span></div>
+      <div><b>Phone remote</b><span>Control the timeline and start jobs from your phone, also with Siri shortcuts. <span class="mac">(Mac)</span></span></div>
+      <div><b>Apple Watch marks</b><span>Tap your watch during the game and the moment is starred on the timeline. <span class="mac">(Mac)</span></span></div>
+      <div><b>Updates</b><span>The apps update themselves from this page's releases.</span></div>
+    </div>
+    <p class="req" style="margin-top:14px">Every feature, with pictures: <a href="https://github.com/uusitalo/airsoft-video-machine#everything-it-does">the full list on GitHub</a>.</p>
+  </section>
+
+  <section id="effects">
+    <h2>Looks and effects</h2>
+    <p class="sub">All made by the app itself. Big animations - they load as you scroll.</p>
+    <div class="gallery">
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/film-styles.webp" alt="Film styles"></div><figcaption class="cap"><b>Film styles</b> - noir, war documentary, sci-fi epic and samurai.</figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/cinematic-titles.webp" alt="Cinematic titles"></div><figcaption class="cap"><b>Cinematic titles</b></figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/movie-titles.webp" alt="Movie titles"></div><figcaption class="cap"><b>Movie titles</b> - gold, chrome, glass, neon, forged iron, credits…</figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/cinema-effects.webp" alt="Cinema effects"></div><figcaption class="cap"><b>Cinema effects</b> - film gate, embers, ash and bokeh.</figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/camera-effects.webp" alt="Camera effects"></div><figcaption class="cap"><b>Camera effects</b> - shake, fog, smoke, rain, mud, film burn, flares.</figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/friend-views.webp" alt="Friends' views"></div><figcaption class="cap"><b>Friends' views</b> - picture-in-picture, split screen and their camera.</figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/radio-call.webp" alt="Radio call card"></div><figcaption class="cap"><b>Radio call</b> - walkie-talkie, static and radio subtitles.</figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/gun-teardown.webp" alt="Gun teardown"></div><figcaption class="cap"><b>Gun teardown</b></figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/burning-logo.webp" alt="Burning logo transition"></div><figcaption class="cap"><b>Team-logo transitions</b> - burning logo with ash and embers.</figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/smoke-logo.webp" alt="Smoke logo transition"></div><figcaption class="cap"><b>Smoke logo</b></figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/fire-and-smoke-logo.webp" alt="Fire and smoke logo transition"></div><figcaption class="cap"><b>Fire &amp; smoke logo</b></figcaption></figure>
+      <figure><div class="shot"><img loading="lazy" src="docs/previews/logo-on-fire.webp" alt="Logo on fire transition"></div><figcaption class="cap"><b>Logo on fire</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="versions">
+    <h2>All versions</h2>
     <div class="tabs" role="group" aria-label="Which app">
-      <button type="button" data-k="windows" aria-pressed="true">Windows</button>
-      <button type="button" data-k="mac" aria-pressed="false">Mac</button>
+      <button type="button" data-k="mac" aria-pressed="true">Mac</button>
+      <button type="button" data-k="windows" aria-pressed="false">Windows</button>
+      <button type="button" data-k="linux" aria-pressed="false">Linux</button>
       <button type="button" data-k="python" aria-pressed="false">Windows, old Python app</button>
     </div>
     <div id="releases"><p class="req">Loading the versions…</p></div>
     <p class="req">Every version with its changes is also on the <a id="all-link" href="https://github.com/uusitalo/airsoft-video-machine/releases">Releases page</a>.</p>
+  </section>
+
+  <section>
+    <div class="brandstrip">
+      <img src="docs/previews/avm-logo.png" alt="AVM app icon">
+      <img class="word" src="docs/previews/uusitalo-wordmark.png" alt="Uusitalo Airsoft">
+      <img src="docs/previews/uusitalo-roundel.png" alt="Uusitalo Airsoft roundel">
+    </div>
   </section>
 
   <footer>
@@ -152,13 +390,16 @@ code { background: var(--edge); padding: 1px 6px; border-radius: 6px; font-size:
   var repo = host.endsWith('.github.io') && path.length ? path[0] : 'airsoft-video-machine';
   document.querySelectorAll('a[href*="uusitalo"]').forEach(function (a) { a.href = a.href.replace('uusitalo', owner).replace('airsoft-video-machine', repo); });
 
-  var all = [], show = 'windows';
+  var all = [], show = 'mac';
   // which app a file is: by its name (one release can hold files of several apps)
   function kindOf(name, tag) {
     if (/AVM-Swift|[-_]mac\.zip$/i.test(name)) return 'mac';
+    if (/^AVM-Linux/i.test(name)) return 'linux';
     if (/^AVM-Windows/i.test(name)) return 'windows';
     if (/AutomaticAirsoftVideoMachine/i.test(name)) return 'python';
-    return /^mac/i.test(tag) ? 'mac' : 'windows';
+    if (/^mac/i.test(tag)) return 'mac';
+    if (/^linux/i.test(tag)) return 'linux';
+    return 'windows';
   }
   function filesOf(r, k) { return (r.assets || []).filter(function (x) { return kindOf(x.name, r.tag_name) === k; }); }
   function verOf(name) { var m = name.match(/(\d+\.\d+\.\d+)/); return m ? m[1] : ''; }
@@ -169,7 +410,7 @@ code { background: var(--edge); padding: 1px 6px; border-radius: 6px; font-size:
   function render() {
     var box = document.getElementById('releases');
     box.textContent = '';
-    var list = all.filter(function (r) { return !r.draft && filesOf(r, show).length; });
+    var list = all.filter(function (r) { return !r.draft && filesOf(r, show).length; }).slice(0, 30);
     if (!list.length) { box.appendChild(el('p', 'req', 'No versions here yet.')); return; }
     list.forEach(function (r) {
       var d = el('div', 'rel');
@@ -210,12 +451,20 @@ code { background: var(--edge); padding: 1px 6px; border-radius: 6px; font-size:
     });
   });
 
-  fetch('https://api.github.com/repos/' + owner + '/' + repo + '/releases?per_page=100')
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  // up to 3 pages of 100 (the Mac, Windows and Linux releases share one list)
+  function page(n) {
+    return fetch('https://api.github.com/repos/' + owner + '/' + repo + '/releases?per_page=100&page=' + n)
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  page(1).then(function (a) {
+    if (a.length < 100) return a;
+    return page(2).then(function (b) { return b.length < 100 ? a.concat(b) : page(3).then(function (c) { return a.concat(b, c); }, function () { return a.concat(b); }); }, function () { return a; });
+  })
     .then(function (list) {
       all = list.sort(function (a, b) { return new Date(b.published_at) - new Date(a.published_at); });
-      latest('windows', 'win-ver', 'win-btn', 'win-size');
       latest('mac', 'mac-ver', 'mac-btn', 'mac-size');
+      latest('windows', 'win-ver', 'win-btn', 'win-size');
+      latest('linux', 'lin-ver', 'lin-btn', 'lin-size');
       render();
     })
     .catch(function () {
