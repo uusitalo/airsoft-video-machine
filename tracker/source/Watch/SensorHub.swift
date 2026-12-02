@@ -225,10 +225,12 @@ final class SensorHub: NSObject, CLLocationManagerDelegate {
             m.onSound = { [weak self] t, db in
                 self?.motionQueue.addOperation { self?.fusion.addSound(t: t, db: db) }
             }
-            m.start()
             mic = m
-            writer?.write(JSONLine("state", t: Date().timeIntervalSince1970).str("state", m.running ? "mic-on" : "mic-failed")
-                .str("gun", options.gun?.name).str("mode", options.gun?.kindText).num("gunDB", options.gun?.soundDB, 1))
+            let gun = options.gun
+            m.start { [weak self] ok, _ in
+                self?.writer?.write(JSONLine("state", t: Date().timeIntervalSince1970).str("state", ok ? "mic-on" : "mic-failed")
+                    .str("gun", gun?.name).str("mode", gun?.kindText).num("gunDB", gun?.soundDB, 1))
+            }
         }
     }
 

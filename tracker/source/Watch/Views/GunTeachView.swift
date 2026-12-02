@@ -45,8 +45,17 @@ final class GunTeacher: ObservableObject {
                 self.lastDB = db
             }
         }
-        mic.start()
-        guard mic.running else { problem = mic.failed ?? "The microphone did not start."; step = .failed; return }
+        // (1.20.5) the microphone starts off the main thread; carry on when it is on
+        mic.start { [weak self] ok, why in
+            guard let self else { return }
+            Task { @MainActor in
+                guard ok else { self.problem = why ?? "The microphone did not start."; self.step = .failed; return }
+                self.startListening()
+            }
+        }
+    }
+
+    @MainActor private func startListening() {
         if motion.isAccelerometerAvailable {
             let det = RecoilDetector(config: .forRate(100))
             det.onRecoil = { [weak self] t, _ in

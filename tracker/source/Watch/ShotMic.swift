@@ -15,6 +15,9 @@ final class ShotMic {
     private(set) var failed: String?
 
     private let engine = AVAudioEngine()
+    /// (1.20.5) the audio session is switched on and off here, never on the main thread
+    /// (setActive can take a moment and froze the screen – Xcode warned about it)
+    private let audioQueue = DispatchQueue(label: "avm.shotmic", qos: .userInitiated)
     private let detector = SoundOnsetDetector()
     private var wanted = false
     private var observers: [NSObjectProtocol] = []
@@ -37,10 +40,20 @@ final class ShotMic {
         AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { done(ok) } }
     }
 
-    /// Call with the app on screen (when a game starts).
-    func start() {
+    /// Call with the app on screen (when a game starts). Returns at once; the microphone starts a moment later.
+    /// `done` (main thread): did it start, and why not.
+    func start(done: ((Bool, String?) -> Void)? = nil) {
         wanted = true
-        guard !running else { return }
+        guard !running else { done?(true, nil); return }
+        audioQueue.async {
+            self.startNow()
+            let ok = self.running, why = self.failed
+            DispatchQueue.main.async { done?(ok, why) }
+        }
+    }
+
+    private func startNow() {
+        guard wanted, !running else { return }
         do {
             let session = AVAudioSession.sharedInstance()
             // .measurement: no automatic gain, so a shot's loudness means the same every time
@@ -79,9 +92,11 @@ final class ShotMic {
 
     func stop() {
         wanted = false
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        running = false
+        audioQueue.async {
+            self.engine.inputNode.removeTap(onBus: 0)
+            self.engine.stop()
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            self.running = false
+        }
     }
 }

@@ -4,6 +4,10 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.20.5 – 2026-12-02
+
+- **Watch: the microphone is switched on in the background**, not on the screen's thread. Xcode warned that `AVAudioSession setActive` “can lead to UI unresponsiveness if called on the main thread” – starting a game (and the gun teaching) could stutter for a moment. The game log still notes `mic-on` / `mic-failed` once it has started.
+
 ## 1.20.4 – 2026-12-01
 
 - **Ready for TestFlight** (sharing the app with friends). See **TESTFLIGHT.md**: the once-only steps, every text to paste into App Store Connect (description, review notes for Apple, privacy policy link), each-version steps and a message for your friends.
