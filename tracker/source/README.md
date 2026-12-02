@@ -65,6 +65,11 @@ a game the watch's **Team** page (swipe down from the map) shows a radar: you in
 coloured dots, the nearest with distance and clock direction. They show on the Map page too, next to your route (1.21.1), and afterwards in the video editor: AVM Swift / Windows 1.7.150 add your teammates' paths to the HUD's map (1.22.0). Needs mobile data and iCloud on the iPhone; your
 position is taken off when the game ends. Check the game's rules – some games don't allow live positions.
 
+## AVM Live on Apple TV (1.23.0)
+For people at home: the AVM Live app on an Apple TV follows a team code and shows the players live on a satellite map,
+the kuulaportti.fi game they are at, and – for players who switch on *Show me on AVM Live* in iPhone › Settings › Team
+map – their heart rate, shots, kills, hits and round. Needs Team map on in the players' iPhones.
+
 ## Themes (1.20.0)
 Four looks for the watch's first game page, each with its own layout – Glass, Tactical, Tiles (lightest
 on the battery) and Night ring (dim red for night games). Watch › Settings › Theme, or iPhone › Settings › Watch theme.

@@ -111,6 +111,7 @@ struct PhoneSettingsView: View {
     @AppStorage(TeamShare.Keys.on) private var teamOn = false              // (1.21.0)
     @AppStorage(TeamShare.Keys.code) private var teamCode = ""
     @AppStorage(TeamShare.Keys.name) private var teamName = ""
+    @AppStorage(TeamShare.Keys.viewers) private var teamViewers = false     // (1.23.0)
     @ObservedObject private var team = TeamShare.shared
     @State private var uploading = false
     @State private var uploadResult: String?
@@ -230,6 +231,7 @@ struct PhoneSettingsView: View {
                             }
                         }
                     }
+                    Toggle("Show me on AVM Live (Apple TV)", isOn: $teamViewers)      // (1.23.0)
                     LabeledContent("Now", value: team.status)
                     if team.running && !team.mates.isEmpty {
                         Text(team.mates.map(\.name).joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
@@ -237,7 +239,7 @@ struct PhoneSettingsView: View {
                 } header: {
                     Text("Team map")
                 } footer: {
-                    Text("While a game is recording, your position goes to iCloud every few seconds under the team code, and your teammates appear on the watch's Team page (swipe down from the map). Everyone uses the same code. Needs mobile data and iCloud on the iPhone. Your position is taken off when the game ends. Check the game's rules: some games don't allow live positions.")
+                    Text("While a game is recording, your position goes to iCloud every few seconds under the team code, and your teammates appear on the watch's Team page (swipe down from the map). Everyone uses the same code. Needs mobile data and iCloud on the iPhone. Your position is taken off when the game ends. Check the game's rules: some games don't allow live positions. Show me on AVM Live: people watching the team code on an Apple TV also see your heart rate, shots, hits, kills, round and the kuulaportti.fi game you are at.")
                 }
 
                 Section {

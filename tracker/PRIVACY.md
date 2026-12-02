@@ -1,11 +1,13 @@
 # AVM Tracker – Privacy
 
-*Last updated 1 December 2026*
+*Last updated 2 December 2026*
 
 AVM Tracker records your airsoft games, fishing trips and walks on your Apple Watch and iPhone so that you can put
 heart rate, route and markers on your own videos.
 
-**The developer collects nothing.** There is no account, no server, no analytics, no ads and no tracking.
+**The developer collects nothing.** There is no account, no server of our own, no analytics, no ads and no tracking.
+
+**Team map and AVM Live (optional, off by default).** When you switch on *Share with my team*, while a game records your iPhone puts your name, team colour and position (and which way you face) in the app's iCloud database every few seconds under the team code you chose; anyone using the same code sees them, in AVM Tracker and in the AVM Live Apple TV app. With *Show me on AVM Live* also on, your heart rate, shots, hits, kills, round and the kuulaportti.fi game you are at go with it. Only the last two minutes are read, and your record is deleted when the game ends. Teammates' positions your iPhone receives are kept in your own game's file, so your video editor can draw them.
 
 What the app uses, and where it stays:
 

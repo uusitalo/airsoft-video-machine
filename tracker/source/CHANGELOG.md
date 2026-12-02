@@ -4,6 +4,17 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.23.0 – 2026-12-02
+
+- **AVM Live – a new Apple TV app** for family and friends who are not playing. Type the team code once and the TV shows, live (every 4 s):
+  - a satellite map with every player sharing the code: a dot in their team colour with their initial, and their way of the last 10 minutes; the map zooms to fit everyone;
+  - the kuulaportti.fi game they are at, with the place;
+  - a card per player: heart rate (in its zone colour), round or between rounds, shots, kills and hits, and "last seen … ago" when a player stops sending.
+- **iPhone › Settings › Team map › Show me on AVM Live (Apple TV)** (off by default): only then are your heart rate, shots, hits, kills, round and the game sent with your position. Without it the TV shows only your dot.
+- The iPhone finds the kuulaportti.fi game you are at (within 5 km, from 3 h before to 1 h after it) every 10 minutes.
+- New Xcode target **AVMLive** (tvOS 17+, same bundle ID as the iPhone app, so it is the same App Store / TestFlight app with Apple TV added). Icon and Top Shelf picture from the Uusitalo logo.
+- App build 50.
+
 ## 1.22.0 – 2026-12-02
 
 - **Teammates' paths in the video editor afterwards.** With Team map on, the iPhone now also keeps every teammate position it gets (about every 4 s each) in the game's log (`pmate` lines). The game's package gets one `teammate_<n>_<name>.gpx` per teammate and a `teammates.csv`. AVM Swift / AVM Windows 1.7.150 add them as friends with their route in their team colour, so the HUD's map shows them next to you and the squad list how far each one is.
