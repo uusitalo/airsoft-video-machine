@@ -17,8 +17,14 @@ figcaption{color:var(--dim);font-size:14px;margin-top:6px}.note{color:var(--dim)
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:4px 16px}summary{cursor:pointer;padding:10px 0;display:flex;gap:14px;align-items:baseline}
 .v{font-weight:800;font-size:18px}.d{color:var(--dim);font-size:14px}li{margin:4px 0;color:#d6d6dd}li.sub{margin-left:22px;list-style:circle}code{background:#26262c;padding:1px 6px;border-radius:6px;font-size:13px}
 ol li{margin:6px 0}footer{padding:30px 0 50px;color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
-</style></head><body>
-<header><div class="wrap"><img src="logo/app-icon-watch.png" alt="AVM Tracker icon" width="88" height="88" style="display:block;border-radius:50%;margin-bottom:18px"><div class="badge">Apple Watch + iPhone · v1.20.7</div>
+.lang{position:absolute;top:18px;right:22px;padding:6px 12px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--txt);text-decoration:none;font-size:14px}header{position:relative}
+</style><script>
+// Finnish browsers get the Finnish page; ?lang=en or a saved choice wins
+(function(){try{var q=new URLSearchParams(location.search).get("lang");if(q){localStorage.setItem("avmLang",q);}
+var c=q||localStorage.getItem("avmLang");var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";
+if(c?c==="fi":/^fi\b/i.test(l)){location.replace("fi.html"+location.hash);}}catch(e){}})();
+</script></head><body>
+<header><a class="lang" href="fi.html?lang=fi" onclick="try{localStorage.setItem('avmLang','fi')}catch(e){}">Suomeksi</a><div class="wrap"><img src="logo/app-icon-watch.png" alt="AVM Tracker icon" width="88" height="88" style="display:block;border-radius:50%;margin-bottom:18px"><div class="badge">Apple Watch + iPhone · v1.20.7</div>
 <h1>AVM <span>Tracker</span></h1>
 <p class="lead">Heart rate, smooth GPS route, facing direction, wrist shots and game rounds – recorded on the Apple Watch for airsoft videos, made to work with the <a href="https://github.com/uusitalo/airsoft-video-machine">Automatic Airsoft Video Machine</a>.</p>
 <div class="btns"><a class="btn tf" id="tf-btn" href="#beta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="vertical-align:-3px;margin-right:8px"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 6v12M6 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Get it on TestFlight</a><a class="btn s" href="#use">How to use it</a><a class="btn s" href="#req">What you need</a><a class="btn s" href="https://github.com/uusitalo/airsoft-video-machine/tree/main/tracker">GitHub</a><a class="btn s" href="../">The video editor</a><a class="btn s" href="#history">Version history</a></div>
