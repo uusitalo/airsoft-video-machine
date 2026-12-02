@@ -108,7 +108,7 @@ struct StatsView: View {
                             NavigationLink(value: Route.session(r.sessionID)) {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(r.title).font(.subheadline)
+                                        Text(tr(r.title)).font(.subheadline)
                                         Text("\(r.sessionName) · \(Date(timeIntervalSince1970: r.date).formatted(date: .abbreviated, time: .omitted))")
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
@@ -188,15 +188,15 @@ struct StatsView: View {
 
     private func cell(_ title: String, _ value: String, _ color: Color = .primary) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.headline).monospacedDigit().foregroundStyle(color)
+            Text(tr(title)).font(.caption2).foregroundStyle(.secondary)
+            Text(tr(value)).font(.headline).monospacedDigit().foregroundStyle(color)
         }
     }
 
     private func big(_ value: String, _ title: String, _ color: Color) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.system(.title, design: .rounded).bold()).monospacedDigit().foregroundStyle(color)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(tr(value)).font(.system(.title, design: .rounded).bold()).monospacedDigit().foregroundStyle(color)
+            Text(tr(title)).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
     }

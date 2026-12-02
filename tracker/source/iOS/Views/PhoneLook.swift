@@ -56,9 +56,9 @@ struct StatTile: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.caption.weight(.bold)).foregroundStyle(color)
-                Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(tr(title)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-            Text(value)
+            Text(tr(value))
                 .font(.system(.title3, design: .rounded).weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -109,9 +109,9 @@ struct SessionHero: View {
 
     private func big(_ value: String, _ label: String, _ c: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
+            Text(tr(value)).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
                 .foregroundStyle(c).lineLimit(1).minimumScaleFactor(0.5)
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(tr(label)).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

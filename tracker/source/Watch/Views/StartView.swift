@@ -57,13 +57,13 @@ struct StartView: View {
                                     .frame(width: 34, height: 34)
                                     .background { Circle().fill(iconFill(kind)) }
                                 VStack(alignment: .leading, spacing: 0) {
-                                    Text(kind.title)
+                                    Text(tr(kind.title))
                                         .font(.system(size: 16, weight: .semibold, design: .rounded))
                                         .foregroundStyle(.primary)
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.75)
                                     if let sub = subtitle(kind) {
-                                        Text(sub).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7)).lineLimit(1)
+                                        Text(tr(sub)).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7)).lineLimit(1)
                                     }
                                 }
                                 Spacer(minLength: 0)

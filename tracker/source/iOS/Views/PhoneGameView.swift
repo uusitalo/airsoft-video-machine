@@ -80,7 +80,7 @@ struct PhoneGameView: View {
                         Label("–", systemImage: "heart.slash").font(.title2).foregroundStyle(.secondary)
                     }
                 }
-                Text(sensor.status).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
+                Text(tr(sensor.status)).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
 
                 Button { game.roundCall(start: !game.inRound) } label: {
                     VStack(spacing: 4) {

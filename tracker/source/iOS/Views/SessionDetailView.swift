@@ -86,7 +86,7 @@ struct SessionDetailView: View {
                                     .foregroundStyle(ActionMomentStyle.color(a.kind))
                                     .frame(width: 24)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(a.title).font(.subheadline)
+                                    Text(tr(a.title)).font(.subheadline)
                                     Text("\(Fmt.duration(a.start - s.startTime)) · \(Int(a.duration.rounded())) s")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
@@ -123,7 +123,7 @@ struct SessionDetailView: View {
                                 Image(systemName: PhoneColors.markerSymbol(m.type))
                                     .foregroundStyle(PhoneColors.marker(m.type))
                                     .frame(width: 24)
-                                Text(m.title)
+                                Text(tr(m.title))
                                 Spacer()
                                 Text(Fmt.duration(m.t - s.startTime))
                                     .monospacedDigit()
@@ -346,9 +346,9 @@ struct SessionDetailView: View {
 
     private func info(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title)
+            Text(tr(title))
             Spacer()
-            Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+            Text(tr(value)).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
     }
