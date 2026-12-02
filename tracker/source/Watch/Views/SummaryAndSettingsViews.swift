@@ -87,9 +87,9 @@ struct SummaryView: View {
 
     private func bigTile(_ value: String, _ label: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.system(size: 18, weight: .bold, design: .rounded)).monospacedDigit()
+            Text(tr(value)).font(.system(size: 18, weight: .bold, design: .rounded)).monospacedDigit()
                 .foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.system(size: 10)).foregroundStyle(.secondary)
+            Text(tr(label)).font(.system(size: 10)).foregroundStyle(.secondary)
         }
         .padding(6)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -98,9 +98,9 @@ struct SummaryView: View {
 
     private func row(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(tr(title)).foregroundStyle(.secondary)
             Spacer()
-            Text(value).monospacedDigit()
+            Text(tr(value)).monospacedDigit()
         }
         .font(.footnote)
     }
@@ -119,7 +119,7 @@ struct CompactStepper: View {
         HStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 13)).foregroundStyle(color).frame(width: 18)
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                Text(tr(title)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 Text("\(value)\(suffix)").font(.system(size: 17, weight: .semibold, design: .rounded)).monospacedDigit()
             }
             Spacer(minLength: 2)
@@ -164,14 +164,14 @@ struct WatchSettingsView: View {
     var body: some View {
         List {
             Picker(selection: $team) {
-                ForEach(Team.allCases) { t in Text(t.title).tag(t.rawValue) }
+                ForEach(Team.allCases) { t in Text(tr(t.title)).tag(t.rawValue) }
             } label: {
                 Label { Text("Team") } icon: { Image(systemName: "flag.fill").foregroundStyle((Team(rawValue: team) ?? Team.none).color) }
             }
 
             // (1.20.0) the look of the first game page – also from the iPhone
             Picker(selection: $theme) {
-                ForEach(WatchTheme.allCases) { t in Text(t.title).tag(t.rawValue) }
+                ForEach(WatchTheme.allCases) { t in Text(tr(t.title)).tag(t.rawValue) }
             } label: {
                 Label { Text("Theme") } icon: { Image(systemName: (WatchTheme(rawValue: theme) ?? .glass).icon).foregroundStyle(.purple) }
             }
@@ -224,7 +224,7 @@ struct WatchSettingsView: View {
             }
 
             Picker(selection: $quick) {
-                ForEach(MarkerType.list(for: .airsoft)) { t in Text(t.title).tag(t.rawValue) }
+                ForEach(MarkerType.list(for: .airsoft)) { t in Text(tr(t.title)).tag(t.rawValue) }
             } label: {
                 Label { Text("Quick button") } icon: { Image(systemName: "star.fill").foregroundStyle(.yellow) }
             }

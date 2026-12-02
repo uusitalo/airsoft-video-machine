@@ -58,6 +58,10 @@ Start screen: **Airsoft** (team colour from Settings), Fishing, Walk. While reco
 
 Ending saves the workout and route to Health and sends the session to the iPhone. **Settings:** team, max HR, GPS (every second / battery saver), iPhone compass on/off, wrist shot detection and sensitivity, quick-button marker.
 
+## Suomeksi / Finnish (1.25.0)
+
+iPhone › ⋯ › Settings › **Language**: System, English or Suomi. The watch follows the iPhone. Restart the app after changing it. The texts live in `Shared/Localizable.xcstrings` and `TV/Localizable.xcstrings` (Xcode's String Catalog editor).
+
 ## Team map (1.21.0)
 See your teammates on the watch while you play. iPhone › Settings › **Team map**: switch on *Share with my team*,
 type your name and a team code (or tap *New* and share it) – everyone with the same code sees each other. During

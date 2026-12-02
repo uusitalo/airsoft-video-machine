@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.25.0 – 2026-12-02
+
+- **Suomeksi – Finnish language.** Every screen on the iPhone, watch, widgets and AVM Live (Apple TV) is translated. iPhone › ⋯ › Settings › **Language**: System / English / Suomi. The watch follows the iPhone's choice. Restart AVM Tracker (and the watch app) after changing it. *System* follows the phone's own language.
+- App build 53.
+
 ## 1.24.0 – 2026-12-02
 
 - **Games without an Apple Watch – Garmin fēnix 8 Pro and others.** iPhone › ⋯ › **Game on iPhone only (Garmin / no watch)**: a full-screen game page with big buttons (GAME ON / GAME OVER, Highlight, Kill, Hit, Note), the game time and live heart rate. The iPhone records the route (GPS) and which way you face; the game is saved like a watch game (game list, kuulaportti.fi name, export for AVM Swift / Windows), and Team map and AVM Live work with it.

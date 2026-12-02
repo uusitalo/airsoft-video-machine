@@ -82,7 +82,7 @@ struct LastGameView: View {
     private func stat(_ symbol: String, _ text: String, _ color: Color) -> some View {
         HStack(spacing: 6) {
             Image(systemName: symbol).foregroundStyle(color).frame(width: 16)
-            Text(text).monospacedDigit()
+            Text(tr(text)).monospacedDigit()
         }
         .font(.caption)
     }

@@ -183,7 +183,7 @@ struct GunTeachView: View {
                     }
                 case .failed:
                     Text("Didn't learn it").font(.headline).foregroundStyle(.orange)
-                    Text(teacher.problem).font(.footnote)
+                    Text(tr(teacher.problem)).font(.footnote)
                     Button { teacher.start() } label: { Text("Try again").frame(maxWidth: .infinity) }
                         .buttonBorderShape(.capsule)
                         .secondaryGlassButton()

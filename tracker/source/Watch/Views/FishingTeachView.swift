@@ -158,11 +158,11 @@ struct FishingTeachView: View {
     private func phase(_ title: String, _ sub: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(color)
+                Text(tr(title)).font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(color)
                 Spacer()
                 Text("\(teacher.left)").font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
             }
-            Text(sub).font(.caption2).foregroundStyle(.secondary)
+            Text(tr(sub)).font(.caption2).foregroundStyle(.secondary)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.12))

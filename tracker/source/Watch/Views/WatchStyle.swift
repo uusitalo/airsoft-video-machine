@@ -134,7 +134,7 @@ struct StatChip: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: icon).font(.system(size: 10, weight: .bold)).foregroundStyle(color)
-            Text(value).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(tr(value)).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(.horizontal, 7)
@@ -159,7 +159,7 @@ struct RoundControl: View {
                     .foregroundStyle(color)
                     .frame(width: 54, height: 54)
                     .glassTile(Circle(), fallback: color.opacity(0.22))
-                Text(title).font(.caption2).foregroundStyle(.secondary)
+                Text(tr(title)).font(.caption2).foregroundStyle(.secondary)
             }
         }
         .buttonStyle(.plain)
@@ -275,7 +275,7 @@ struct GlassStat: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 11, weight: .bold)).foregroundStyle(color)
-            Text(value).font(.system(size: 14, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(tr(value)).font(.system(size: 14, weight: .semibold, design: .rounded)).monospacedDigit()
                 .foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(.horizontal, 8)
@@ -392,7 +392,7 @@ struct StopCountdownOverlay: View {
             ZStack {
                 Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
                 VStack(spacing: 2) {
-                    Text(stop.title).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
+                    Text(tr(stop.title)).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
                     Text("\(n)")
                         .font(.system(size: 84, weight: .heavy, design: .rounded))
                         .monospacedDigit()

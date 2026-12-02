@@ -123,7 +123,7 @@ struct MetricsPage: View {
                             .shadow(color: .black.opacity(0.6), radius: 3)
                         VStack(alignment: .leading, spacing: 0) {
                             Text("BPM").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                            Text(zoneText).font(.system(size: 11, weight: .heavy)).foregroundStyle(hrColor)
+                            Text(tr(zoneText)).font(.system(size: 11, weight: .heavy)).foregroundStyle(hrColor)
                         }
                         Spacer(minLength: 0)
                     }
@@ -279,7 +279,7 @@ struct MainActionButton: View {
             Label("GAME ON", systemImage: "play.fill")
         } else {
             Label {
-                Text(quick.title)
+                Text(tr(quick.title))
             } icon: {
                 Image(systemName: quick.symbol).foregroundStyle(teamColor == nil ? quick.color : Color.primary)
             }
@@ -357,7 +357,7 @@ struct MarkerTile: View {
                 Image(systemName: type.symbol)
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(type.color)
-                Text(type.title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary)
+                Text(tr(type.title)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
             .glassTile(RoundedRectangle(cornerRadius: 14, style: .continuous), fallback: type.color.opacity(0.2))
@@ -396,7 +396,7 @@ struct MarkersPage: View {
                 }
 
                 if let last = manager.lastMarkerText {
-                    Text(last).font(.caption2).foregroundStyle(.secondary)
+                    Text(tr(last)).font(.caption2).foregroundStyle(.secondary)
                 }
 
                 TeamSwitcher()
@@ -441,7 +441,7 @@ struct RoundFollowUp: View {
         Button {
             manager.setRoundResult(r.n, key)
         } label: {
-            Text(title)
+            Text(tr(title))
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(r.result == key ? Color.black : color)
                 .frame(maxWidth: .infinity, minHeight: 28)
@@ -494,7 +494,7 @@ struct RoundHistory: View {
                 HStack {
                     Text("ROUNDS").font(.system(size: 10, weight: .heavy)).foregroundStyle(.secondary)
                     Spacer()
-                    Text(score).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text(tr(score)).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit()
                 }
                 ForEach(manager.liveRounds.reversed()) { r in
                     Button {
@@ -667,7 +667,7 @@ struct FishingMarkersPage: View {
                     }
                 }
                 if let last = manager.lastMarkerText {
-                    Text(last).font(.caption2).foregroundStyle(.secondary)
+                    Text(tr(last)).font(.caption2).foregroundStyle(.secondary)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -713,9 +713,9 @@ struct FishingMarkersPage: View {
 
     private func row(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(tr(title)).foregroundStyle(.secondary)
             Spacer()
-            Text(value).monospacedDigit()
+            Text(tr(value)).monospacedDigit()
         }
         .font(.footnote)
     }
@@ -991,7 +991,7 @@ struct CameraStatusPill: View {
                     if remote.recording {
                         Circle().fill(.red).frame(width: 7, height: 7)
                             .modifier(PulseIf(on: !dimmed && isVisible))
-                        Text(recText).foregroundStyle(.red)
+                        Text(tr(recText)).foregroundStyle(.red)
                     } else {
                         Image(systemName: "video.fill").foregroundStyle(.secondary)
                     }
@@ -1040,7 +1040,7 @@ struct CameraRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "camera.fill").foregroundStyle(remote.recording ? .red : .yellow)
-                Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                Text(tr(title)).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
                 if remote.recording { Circle().fill(.red).frame(width: 8, height: 8) }
             }
@@ -1222,11 +1222,11 @@ extension MetricsPage {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 3) {
                 Image(systemName: icon)
-                Text(label).lineLimit(1).minimumScaleFactor(0.7)
+                Text(tr(label)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .font(.system(size: 9, weight: .heavy)).foregroundStyle(color)
             Spacer(minLength: 0)
-            Text(value)
+            Text(tr(value))
                 .font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .contentTransition(.numericText())

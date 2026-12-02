@@ -110,6 +110,10 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         if let t = m["theme"] as? String, WatchTheme(rawValue: t) != nil {
             DispatchQueue.main.async { UserDefaults.standard.set(t, forKey: WatchTheme.key) }
         }
+        // (1.25.0) the iPhone's language choice (used from the watch app's next start)
+        if let l = m["lang"] as? String, let lang = AppLanguage(rawValue: l) {
+            DispatchQueue.main.async { AppLanguage.apply(lang) }
+        }
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { receive(userInfo) }

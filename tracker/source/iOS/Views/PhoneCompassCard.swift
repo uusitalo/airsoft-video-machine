@@ -15,7 +15,7 @@ struct PhoneCompassCard: View {
                     .rotationEffect(.degrees(recorder.liveHeading ?? 0))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("iPhone compass").font(.headline)
-                    Text(statusLine).font(.caption).foregroundStyle(.secondary)
+                    Text(tr(statusLine)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button(recorder.isRecording ? "Stop" : "Start") {
@@ -34,7 +34,7 @@ struct PhoneCompassCard: View {
                     if let h = recorder.liveHeading {
                         Text(String(format: "%03.0f°", h)).font(.title3.monospacedDigit().bold())
                     }
-                    Text(recorder.calibration).font(.caption).foregroundStyle(.secondary)
+                    Text(tr(recorder.calibration)).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     if let since = recorder.startedAt {
                         Text(since, style: .timer).font(.caption.monospacedDigit()).foregroundStyle(.secondary)

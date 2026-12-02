@@ -108,6 +108,7 @@ struct PhoneSettingsView: View {
     @AppStorage(PhoneSettings.Keys.gpxHz) private var gpxHz = 10
     @AppStorage(PhoneSettings.Keys.iCloudDrop) private var iCloudDrop = true
     @AppStorage(WatchTheme.key) private var watchTheme = WatchTheme.glass.rawValue
+    @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue   // (1.25.0)
     @AppStorage(TeamShare.Keys.on) private var teamOn = false              // (1.21.0)
     @AppStorage(TeamShare.Keys.code) private var teamCode = ""
     @AppStorage(TeamShare.Keys.name) private var teamName = ""
@@ -184,6 +185,20 @@ struct PhoneSettingsView: View {
                     Text("When a session arrives, the game played where and when you recorded is looked up on kuulaportti.fi, and the session is named after it (e.g. “Häämäki – Häämäen lauantaipelit”). If two games fit, the one you signed up for wins and your side is saved too. No game that day: the field's name is used.")
                 }
 
+                // (1.25.0) language: system, English or Finnish (the watch follows)
+                Section {
+                    Picker("Language", selection: $language) {
+                        ForEach(AppLanguage.allCases) { l in Text(l.title).tag(l.rawValue) }
+                    }
+                    .onChange(of: language) { _, v in
+                        let l = AppLanguage(rawValue: v) ?? .system
+                        AppLanguage.apply(l)
+                        WatchLink.shared.sendLanguage(l.rawValue)
+                    }
+                } footer: {
+                    Text("Restart AVM Tracker to change the language (close it from the app switcher and open it again). The watch changes too.")
+                }
+
                 // (1.20.0) the watch's game page look – the watch follows at once (or when it is next in reach)
                 Section {
                     ForEach(WatchTheme.allCases) { t in
@@ -195,8 +210,8 @@ struct PhoneSettingsView: View {
                                 Image(systemName: t.icon).frame(width: 26)
                                     .foregroundStyle(t == .night ? Color.red : (t == .hud ? Color.green : (t == .stack ? Color.white : Color.cyan)))
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(t.title).foregroundStyle(.primary)
-                                    Text(t.blurb).font(.caption).foregroundStyle(.secondary)
+                                    Text(tr(t.title)).foregroundStyle(.primary)
+                                    Text(tr(t.blurb)).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 if watchTheme == t.rawValue { Image(systemName: "checkmark").foregroundStyle(.yellow) }

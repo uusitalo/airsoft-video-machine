@@ -94,7 +94,7 @@ private struct CameraRow: View {
                     .background { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(cam.recording ? Color.red : Color.gray.opacity(0.5)) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(cam.name).font(.headline).lineLimit(1)
-                    Text(statusLine).font(.caption).foregroundStyle(stateColor)
+                    Text(tr(statusLine)).font(.caption).foregroundStyle(stateColor)
                     // (1.19.3) what the camera says: resolution, card time / space left, heat
                     if cam.isReady, !cardLine.isEmpty {
                         Text(cardLine).font(.caption).foregroundStyle(cardLow ? Color.orange : Color.secondary)

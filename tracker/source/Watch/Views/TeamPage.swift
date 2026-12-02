@@ -122,7 +122,7 @@ struct RadarView: View {
             }
             // range label
             let label = range >= 1000 ? String(format: "%.0f km", range / 1000) : "\(Int(range)) m"
-            ctx.draw(Text(label).font(.system(size: 9)).foregroundColor(.secondary),
+            ctx.draw(Text(tr(label)).font(.system(size: 9)).foregroundColor(.secondary),
                      at: CGPoint(x: c.x + r * 0.72, y: c.y + r * 0.86))
         }
     }

@@ -184,15 +184,15 @@ struct LiveView: View {
 
     private func miniStat(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.subheadline.weight(.semibold).monospacedDigit())
+            Text(tr(label)).font(.caption2).foregroundStyle(.secondary)
+            Text(tr(value)).font(.subheadline.weight(.semibold).monospacedDigit())
         }
     }
 
     private func tile(_ icon: String, _ title: String, _ value: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: icon).font(.caption).foregroundStyle(color).lineLimit(1)
-            Text(value).font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+            Text(tr(value)).font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -83,6 +83,12 @@ final class WatchLink: NSObject, WCSessionDelegate {
         else { s.transferUserInfo(["theme": raw]) }
     }
 
+    /// (1.25.0) The language chosen in Settings: the watch uses it from its next start.
+    func sendLanguage(_ raw: String) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(["lang": raw])
+    }
+
     private func handle(_ m: [String: Any]) {
         // (1.20.0) the watch's Settings changed the theme
         if let t = m["theme"] as? String, WatchTheme(rawValue: t) != nil {

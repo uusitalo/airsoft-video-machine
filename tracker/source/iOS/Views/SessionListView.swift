@@ -190,7 +190,7 @@ struct SessionRow: View {
     private func pill(_ icon: String, _ text: String, _ color: Color) -> some View {
         HStack(spacing: 3) {
             Image(systemName: icon).font(.system(size: 9, weight: .bold)).foregroundStyle(color)
-            Text(text).font(.caption.weight(.medium)).monospacedDigit().lineLimit(1)
+            Text(tr(text)).font(.caption.weight(.medium)).monospacedDigit().lineLimit(1)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
