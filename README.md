@@ -198,6 +198,16 @@ Made by the app itself (AVM Windows and Linux 1.6.88 / AVM Swift 1.6.88) from on
 
 ![Game events and subtitles](docs/previews/events-subtitles.webp)
 
+## Uusitalo Airsoft
+
+<p align="center"><img src="docs/previews/uusitalo-wordmark.png" width="420" alt="Uusitalo Airsoft"></p>
+
+The app's own icon is the **green house patch** (a house with a scope and a heartbeat, on an olive patch with stitching) - it is what you see in the Dock, the taskbar and on this page. The badges below are from the same design, for videos, cards and team gear:
+
+| Roundel | Heartbeat house | Shield |
+|:---:|:---:|:---:|
+| <img src="docs/previews/uusitalo-roundel.png" width="200" alt="Uusitalo Airsoft roundel"> | <img src="docs/previews/uusitalo-heartbeat-house.png" width="200" alt="Uusitalo Airsoft heartbeat house"> | <img src="docs/previews/uusitalo-shield.png" width="200" alt="Uusitalo Airsoft shield"> |
+
 ## The app
 
 | Timeline | Storyboard |

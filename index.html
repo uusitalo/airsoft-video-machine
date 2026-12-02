@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Airsoft Video Machine</title>
-<link rel="icon" type="image/png" href="docs/logo/favicon.png">
+<link rel="icon" type="image/png" href="docs/previews/avm-favicon.png">
+<link rel="apple-touch-icon" href="docs/previews/avm-logo-180.png">
+<meta property="og:image" content="https://uusitalo.github.io/airsoft-video-machine/docs/previews/avm-logo.png">
 <meta name="description" content="Heart rate, GPS route, shots and story cards on your airsoft videos. Downloads for Windows and Mac.">
 <style>
 :root {
@@ -19,6 +21,8 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 sys
 a { color: var(--accent); }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
 header { padding: 56px 0 28px; }
+.brand-row { display: flex; align-items: center; gap: 14px; }
+.brand-row img { width: 72px; height: 72px; border-radius: 16px; }
 .brand { font-weight: 800; letter-spacing: .04em; color: var(--accent); font-size: 14px; text-transform: uppercase; }
 h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; margin: 8px 0 12px; letter-spacing: -.02em; }
 .lead { color: var(--dim); max-width: 680px; font-size: 18px; margin: 0; }
@@ -59,8 +63,7 @@ code { background: var(--edge); padding: 1px 6px; border-radius: 6px; font-size:
 <body>
 <div class="wrap">
   <header>
-    <div class="brand">Automatic Airsoft Video Machine</div>
-    <img src="docs/logo/uusitalo-airsoft.svg" alt="Uusitalo Airsoft logo" width="96" height="96" style="display:block;margin-bottom:18px">
+    <div class="brand-row"><img src="docs/previews/avm-logo.png" alt="AVM app icon"><div class="brand">Automatic Airsoft Video Machine</div></div>
     <h1>Your airsoft game, with your heart rate, route and story on the video.</h1>
     <p class="lead">Drop in your helmet-cam clips and your watch's data. It puts a live HUD on the video (heart rate, map, speed, shots),
       lets you cut on a multitrack timeline, add story and game cards, and exports a finished movie.</p>
@@ -135,6 +138,7 @@ code { background: var(--edge); padding: 1px 6px; border-radius: 6px; font-size:
   </section>
 
   <footer>
+    <p><img src="docs/previews/uusitalo-wordmark.png" alt="Uusitalo Airsoft" style="width:220px;max-width:60%;opacity:.9"></p>
     Made for our own games. Windows builds include FFmpeg (GPL, from gyan.dev; licence in the <code>ffmpeg</code> folder) and a person-finder model
     from torchvision (BSD 3-Clause). Fonts: Inter, Lora, Share Tech Mono, Orbitron, Rajdhani (SIL Open Font License).
   </footer>
