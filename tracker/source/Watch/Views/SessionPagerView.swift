@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import CoreLocation
 import WatchKit
 
 /// Swipe up/down (or turn the crown) between pages while recording.
@@ -724,6 +725,7 @@ struct FishingMarkersPage: View {
 
 struct MapPage: View {
     @EnvironmentObject private var manager: WorkoutManager
+    @ObservedObject private var radar = TeamRadar.shared          // (1.21.1) teammates on the map
     @State private var position: MapCameraPosition = .userLocation(followsHeading: false, fallback: .automatic)
 
     var body: some View {
@@ -735,6 +737,19 @@ struct MapPage: View {
                     .stroke(ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR) == .gray ? Color.yellow
                             : ZoneColor.color(bpm: manager.heartRate, maxHR: manager.maxHR),
                             style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            }
+            // (1.21.1) teammates from Team map: dot in their team colour with their initial
+            ForEach(radar.mates.filter { $0.lat != nil && $0.lon != nil }) { m in
+                Annotation("", coordinate: CLLocationCoordinate2D(latitude: m.lat!, longitude: m.lon!), anchor: .center) {
+                    ZStack {
+                        Circle().fill((Team(rawValue: m.side) ?? .none).mateColor)
+                        Circle().stroke(.black.opacity(0.6), lineWidth: 1)
+                        Text(String(m.name.prefix(1)).uppercased())
+                            .font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
+                    }
+                    .frame(width: 16, height: 16)
+                    .opacity(m.age > 30 ? 0.45 : 1)
+                }
             }
         }
         .overlay(alignment: .bottom) {

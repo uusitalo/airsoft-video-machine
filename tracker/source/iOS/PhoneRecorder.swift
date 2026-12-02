@@ -182,6 +182,15 @@ final class PhoneRecorder: NSObject, ObservableObject, CLLocationManagerDelegate
         }
     }
 
+    /// (1.22.0) A teammate's position from Team map, kept in the game's log so the
+    /// video editor can draw your teammates' paths afterwards.
+    func logTeammate(id: String, name: String, side: String, lat: Double, lon: Double, heading: Double?, at: Date) {
+        writer?.write(JSONLine("pmate", t: at.timeIntervalSince1970)
+            .str("id", id).str("name", name).str("side", side)
+            .num("lat", lat, 7).num("lon", lon, 7)
+            .num("hdg", heading, 0))
+    }
+
     // MARK: CLLocationManagerDelegate
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
