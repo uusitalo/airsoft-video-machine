@@ -77,6 +77,7 @@ Paste these.
 TestFlight › **External Testing › +** › name it *Friends* › add the build › answer “What to Test” (below) ›
 **Submit for Review**. The first build of a version is checked by Apple, usually within a day.
 When it says *Ready to Test*: the group › **Public Link › Create Public Link** – that is the link you send.
+Put it on the GitHub page too: `tracker/index.html` › `const TESTFLIGHT_URL = "";` – paste the link between the quotes (or send it to Claude) and the *Get it on TestFlight* buttons switch on.
 
 ---
 
