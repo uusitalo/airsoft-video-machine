@@ -19,6 +19,7 @@ final class TeamShare: ObservableObject {
         static let code = "teamCode"
         static let name = "teamPlayerName"
         static let player = "teamPlayerID"
+        static let viewers = "teamViewers"        // (1.23.0) also heart rate, shots, round and the game for AVM Live (Apple TV)
     }
 
     struct Mate: Identifiable {
@@ -47,7 +48,9 @@ final class TeamShare: ObservableObject {
     private var saving = false
     private var fetching = false
     private var savedOnce = false
-    private var logged: [String: Date] = [:]      // (1.22.0) newest position already in the log, per teammate
+    private var logged: [String: Date] = [:]
+    private var game: (name: String, place: String, url: String)?     // (1.23.0) the kuulaportti game here now
+    private var gameChecked: Date?      // (1.22.0) newest position already in the log, per teammate
 
     var isOn: Bool { UserDefaults.standard.bool(forKey: Keys.on) }
 
@@ -138,6 +141,22 @@ final class TeamShare: ObservableObject {
         r["lon"] = l.coordinate.longitude as CKRecordValue
         if let h = heading { r["hdg"] = h as CKRecordValue }
         r["at"] = Date() as CKRecordValue
+        // (1.23.0) for viewers on AVM Live (Apple TV): heart rate, shots, hits, kills, round and the game – only when allowed
+        let live = LiveSession.shared
+        let fresh = live.bpmTime.map { Date().timeIntervalSince($0) < 60 } ?? false
+        if UserDefaults.standard.bool(forKey: Keys.viewers) {
+            r["hr"] = (fresh ? live.bpm : -1) as CKRecordValue
+            r["maxhr"] = live.maxHR as CKRecordValue
+            r["shots"] = Double(live.shots) as CKRecordValue
+            r["hits"] = Double(live.markers["hit"] ?? 0) as CKRecordValue
+            r["kills"] = Double(live.markers["kill"] ?? 0) as CKRecordValue
+            r["round"] = Double(live.round) as CKRecordValue
+            r["inround"] = (live.inRound ? 1.0 : 0.0) as CKRecordValue
+            r["event"] = (game?.name ?? "") as CKRecordValue
+            r["place"] = (game?.place ?? "") as CKRecordValue
+            r["url"] = (game?.url ?? "") as CKRecordValue
+        }   // (off: the extra fields are left out altogether, so Team map works even where iCloud does not know them yet)
+        checkGame(near: l)
         let op = CKModifyRecordsOperation(recordsToSave: [r], recordIDsToDelete: nil)
         op.savePolicy = .allKeys               // one record per player: overwrite it
         op.qualityOfService = .userInitiated
@@ -190,6 +209,27 @@ final class TeamShare: ObservableObject {
                 case .failure(let e):
                     self.status = Self.describe(e)
                 }
+            }
+        }
+    }
+
+    /// (1.23.0) Which kuulaportti.fi game is on here now (checked every 10 minutes, from the cached event list).
+    private func checkGame(near l: CLLocation) {
+        guard UserDefaults.standard.bool(forKey: Keys.viewers) else { return }
+        if let c = gameChecked, Date().timeIntervalSince(c) < 600 { return }
+        gameChecked = Date()
+        Task {
+            guard let list = try? await KuulaportiService.shared.events().events else { return }
+            let now = Date().timeIntervalSince1970
+            let here = list.filter { !$0.cancelled && $0.start - 3 * 3600 <= now && now <= $0.end + 3600 }
+                .compactMap { e -> (KPEvent, Double)? in
+                    guard let lat = e.lat, let lon = e.lon else { return nil }
+                    let d = l.distance(from: CLLocation(latitude: lat, longitude: lon))
+                    return d < 5000 ? (e, d) : nil
+                }
+                .min { $0.1 < $1.1 }?.0
+            await MainActor.run {
+                self.game = here.map { (name: $0.name, place: $0.location, url: $0.url) }
             }
         }
     }

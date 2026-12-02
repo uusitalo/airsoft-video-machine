@@ -81,6 +81,8 @@
 		A722DCAF7CF209FB81F5A5D3 /* Watch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Watch-Info.plist"; sourceTree = "<group>"; };
 		A77F93EDC9460012854E6256 /* WidgetsiOS-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "WidgetsiOS-Info.plist"; sourceTree = "<group>"; };
 		A74B421C3CAAAF1FC24A3A5C /* WidgetsWatch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "WidgetsWatch-Info.plist"; sourceTree = "<group>"; };
+		A74B7569E58CC5F6DC5A3575 /* AVMLive.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "AVMLive.entitlements"; sourceTree = "<group>"; };
+		A733FDC5F4D2B93F2A291AF5 /* TV-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "TV-Info.plist"; sourceTree = "<group>"; };
 		A745863FDC71D1A7C35365E5 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "README.md"; sourceTree = "<group>"; };
 		A760DC214184F24F959D45B2 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "CHANGELOG.md"; sourceTree = "<group>"; };
 		A7EC01A7A4527280E85F85EA /* FORMAT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "FORMAT.md"; sourceTree = "<group>"; };
@@ -88,6 +90,7 @@
 		A7B34170D674ADAB5DB06D65 /* AVMTrackerWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AVMTrackerWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A7FD98E41186829F4FF4167D /* AVMTrackerWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AVMTrackerWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A71D8088A0D56D3DB0E730B5 /* AVMWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AVMWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A74FB1821D4BF6A5C20E2C90 /* AVMLive.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AVMLive.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -96,6 +99,7 @@
 		A730C2E13088AE2780A6F16E /* iOS */ = {isa = PBXFileSystemSynchronizedRootGroup; path = iOS; sourceTree = "<group>"; };
 		A78EFC0A0D90CC8E9B645B94 /* WidgetsiOS */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WidgetsiOS; sourceTree = "<group>"; };
 		A758DCFA532E17CB972D70E2 /* WidgetsWatch */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WidgetsWatch; sourceTree = "<group>"; };
+		A7FF18985210D20FC66F3FFD /* TV */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TV; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -127,6 +131,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A728AC71B88BB4ABB0A423AC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -141,6 +152,7 @@
 				A730C2E13088AE2780A6F16E /* iOS */,
 				A78EFC0A0D90CC8E9B645B94 /* WidgetsiOS */,
 				A758DCFA532E17CB972D70E2 /* WidgetsWatch */,
+				A7FF18985210D20FC66F3FFD /* TV */,
 				A789B104369EBC5E85E7E43C /* Config */,
 				A7113236722DEE1DC96F378B /* Products */,
 			);
@@ -157,6 +169,8 @@
 				A722DCAF7CF209FB81F5A5D3 /* Watch-Info.plist */,
 				A77F93EDC9460012854E6256 /* WidgetsiOS-Info.plist */,
 				A74B421C3CAAAF1FC24A3A5C /* WidgetsWatch-Info.plist */,
+				A74B7569E58CC5F6DC5A3575 /* AVMLive.entitlements */,
+				A733FDC5F4D2B93F2A291AF5 /* TV-Info.plist */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -168,6 +182,7 @@
 				A7B34170D674ADAB5DB06D65 /* AVMTrackerWatch.app */,
 				A7FD98E41186829F4FF4167D /* AVMTrackerWidgets.appex */,
 				A71D8088A0D56D3DB0E730B5 /* AVMWatchWidgets.appex */,
+				A74FB1821D4BF6A5C20E2C90 /* AVMLive.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -273,6 +288,28 @@
 			productReference = A71D8088A0D56D3DB0E730B5 /* AVMWatchWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A739F690280D50DA82546FCB /* AVMLive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A7A9485BF986508082A17BCC;
+			buildPhases = (
+				A71EECFE3712D8553743FB4F,
+				A728AC71B88BB4ABB0A423AC,
+				A71274BF97C73E9587551EC0,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A7FF18985210D20FC66F3FFD /* TV */,
+			);
+			name = AVMLive;
+			packageProductDependencies = (
+			);
+			productName = AVMLive;
+			productReference = A74FB1821D4BF6A5C20E2C90 /* AVMLive.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -295,6 +332,9 @@
 					A7A5BD9491F750E4A4399623 = {
 						CreatedOnToolsVersion = 26.0;
 					};
+					A739F690280D50DA82546FCB = {
+						CreatedOnToolsVersion = 26.0;
+					};
 				};
 			};
 			buildConfigurationList = A7F123AF3A535C094854444B /* Build configuration list for PBXProject "AVMTracker" */;
@@ -315,6 +355,7 @@
 				A7F37F820BB16E25F4930EB4 /* AVMTrackerWatch */,
 				A769D7114126971811B805C2 /* AVMTrackerWidgets */,
 				A7A5BD9491F750E4A4399623 /* AVMWatchWidgets */,
+				A739F690280D50DA82546FCB /* AVMLive */,
 			);
 		};
 /* End PBXProject section */
@@ -348,6 +389,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A71274BF97C73E9587551EC0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -373,6 +421,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A7E1D599ED5033FDC8A8D76F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A71EECFE3712D8553743FB4F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -640,6 +695,65 @@
 			};
 			name = Release;
 		};
+		A7B5DAB58785293393536E93 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Config/AVMLive.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = G9XK3P8L2L;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/TV-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "AVM Live";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "fi.osku.avmtracker";
+				PRODUCT_NAME = AVMLive;
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = "17.0";
+			};
+			name = Debug;
+		};
+		A70E6F89ABCB8060ECED24DC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Config/AVMLive.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = G9XK3P8L2L;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/TV-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "AVM Live";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "fi.osku.avmtracker";
+				PRODUCT_NAME = AVMLive;
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = "17.0";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		A7B929983A1309A3A2F67F07 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -651,7 +765,7 @@
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 50;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -665,7 +779,7 @@
 					"$(inherited)",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = "1.22.0";
+				MARKETING_VERSION = "1.23.0";
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -686,7 +800,7 @@
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 49;
+				CURRENT_PROJECT_VERSION = 50;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -694,7 +808,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = "1.22.0";
+				MARKETING_VERSION = "1.23.0";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -737,6 +851,15 @@
 			buildConfigurations = (
 				A77155DD7D02DA4D75DFD6A8 /* Debug */,
 				A7C4EF23064B03E3BA6FAE0B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A7A9485BF986508082A17BCC /* Build configuration list for PBXNativeTarget "AVMLive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7B5DAB58785293393536E93 /* Debug */,
+				A70E6F89ABCB8060ECED24DC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
