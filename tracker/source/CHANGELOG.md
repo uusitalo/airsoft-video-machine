@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.21.1 – 2026-12-02
+
+- **Teammates on the Map page too:** with Team map on, your friends appear on the watch's map as dots in their team colour with their initial, next to your own route. Positions older than 30 s fade. (The iPhone now sends each teammate's real position to the watch as well as the distance and direction.)
+- App build 48.
+
 ## 1.21.0 – 2026-12-02
 
 - **Team map:** see your teammates on the watch while you play. New **Team** page on the watch (swipe down from the map): a radar with you in the middle, turned the way you face (iPhone compass in the chest pouch), teammates as dots in their team colour with their initial, and the three nearest listed with distance and clock direction (“80 m · 2h”). The radar zooms by itself (50 m … 5 km). Old positions (over 30 s) fade.

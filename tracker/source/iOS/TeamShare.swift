@@ -196,8 +196,9 @@ final class TeamShare: ObservableObject {
             let now = Date()
             m["mates"] = mates.map { mate -> [Any] in
                 let d = Self.offset(from: me.coordinate, to: CLLocationCoordinate2D(latitude: mate.lat, longitude: mate.lon))
+                // (1.21.1) also the real position, for the watch's Map page
                 return [mate.name, mate.side, (d.east * 10).rounded() / 10, (d.north * 10).rounded() / 10,
-                        now.timeIntervalSince(mate.at).rounded(), mate.heading ?? -1]
+                        now.timeIntervalSince(mate.at).rounded(), mate.heading ?? -1, mate.lat, mate.lon]
             }
             if let h = heading { m["hdg"] = h }
             m["code"] = code

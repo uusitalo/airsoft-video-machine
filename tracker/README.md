@@ -53,7 +53,7 @@ editor by itself.
 See your teammates on the watch while you play. iPhone › Settings › **Team map**: switch on *Share with my team*,
 type your name and a team code (or tap *New* and share it) – everyone with the same code sees each other. During
 a game the watch's **Team** page (swipe down from the map) shows a radar: you in the middle facing up, teammates as
-coloured dots, the nearest with distance and clock direction. Needs mobile data and iCloud on the iPhone; your
+coloured dots, the nearest with distance and clock direction. They show on the Map page too, next to your route. Needs mobile data and iCloud on the iPhone; your
 position is taken off when the game ends. Check the game's rules – some games don't allow live positions.
 
 ## Themes (1.20.0)
