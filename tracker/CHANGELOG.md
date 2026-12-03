@@ -4,6 +4,15 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.30.0 – 2026-12-03
+
+- **AVM Live: new products from ARM as a pop-up.** Like AVM Swift's product notification: a glass card slides in at the lower-left corner – the product photo, *NEW AT ARM*, the name and the price – for 8 seconds, one product every 3 minutes (the first a minute after opening), in turns.
+  - The Apple TV finds them by itself: every 6 hours it reads the ARM shop's public product list (verkkokauppa.matriarkka.fi), and each product it has not seen before is read (name, price, picture). The first time it shows the five most recently changed products. Products stay in the turn for 30 days.
+  - Only ARM for now (Atom Airsoft not on the TV).
+  - On/off: AVM Live › Change › *Show new products from ARM* (on to start with).
+- In Finnish too.
+- App build 65.
+
 ## 1.29.0 – 2026-12-03
 
 - **AVM Live (Apple TV): a new, more modern look with smaller text.** The map fills the whole screen; the players are in a floating glass panel on the right (Liquid Glass on tvOS 26, frosted glass before), and a small *● LIVE · code · players* badge sits in the top-left corner. Each player is a compact card: team-colour dot, name, heart rate in a zone-coloured pill, watch battery, a round chip, and three small tiles for shots, kills and hits. Everything shown before is still there; the map now fits the players in the part the panel does not cover.

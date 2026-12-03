@@ -51,6 +51,7 @@ struct CodeView: View {
     @EnvironmentObject private var store: LiveStore
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @AppStorage(ShopAds.enabledKey) private var adsOn = true
 
     var body: some View {
         VStack(spacing: 40) {
@@ -63,6 +64,10 @@ struct CodeView: View {
                 .onSubmit { if !LiveStore.clean(text).isEmpty { store.follow(text); dismiss() } }
             Button("Follow") { store.follow(text); dismiss() }
                 .disabled(LiveStore.clean(text).isEmpty)
+            // (1.30.0)
+            Toggle("Show new products from ARM", isOn: $adsOn)
+                .frame(width: 700)
+                .onChange(of: adsOn) { _, _ in ShopAds.shared.start() }
         }
         .padding(80)
     }
@@ -75,6 +80,7 @@ struct LiveView: View {
     @State private var fitted = false
     @State private var lastFit = Date.distantPast
     @State private var lastCount = 0
+    @ObservedObject private var ads = ShopAds.shared      // (1.30.0) new products from ARM
 
     var body: some View {
         // (1.29.0) full-screen map with a floating glass panel on the right (was a solid black column)
@@ -96,6 +102,16 @@ struct LiveView: View {
             .padding(.vertical, 40)
         }
         .ignoresSafeArea()
+        .overlay(alignment: .bottomLeading) {
+            // (1.30.0) a new product from the ARM shop, every 3 minutes for 8 seconds
+            if let p = ads.showing {
+                ShopAdToast(p: p)
+                    .padding(.leading, 48).padding(.bottom, 48)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+        }
+        .onAppear { ads.start() }
+        .onDisappear { ads.stop() }
         .onPlayPauseCommand { askCode = true }
         .onAppear {
             if store.players.isEmpty, let a = UserDefaults.standard.array(forKey: "lastArea") as? [Double], a.count == 4 {
