@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import WatchKit
 
 /// (1.6.0) Streams what the watch is recording to the iPhone app while it is open:
 /// heart rate (with the last 15 minutes for the graph), time, round, shots,
@@ -80,6 +81,8 @@ final class LiveFeed {
             "markers": m.markerCounts,
             "maxHR": m.maxHR,
             "team": m.team.rawValue,           // (1.21.0) colour on teammates' team maps
+            "batt": Double(WKInterfaceDevice.current().batteryLevel),   // (1.28.0) 0…1, -1 unknown
+            "charging": WKInterfaceDevice.current().batteryState == .charging || WKInterfaceDevice.current().batteryState == .full,
             "full": full,
         ]
         if let id = m.sessionID { p["id"] = id }

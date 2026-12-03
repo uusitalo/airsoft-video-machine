@@ -34,6 +34,8 @@ final class LiveSession: ObservableObject {
     @Published private(set) var gpsAccuracy: Double?
     @Published private(set) var lastFix: Date?
     @Published private(set) var heartRate: [Point] = []
+    @Published private(set) var watchBattery: Double?      // (1.28.0) 0…1
+    @Published private(set) var watchCharging = false
     @Published private(set) var route: [CLLocationCoordinate2D] = []
     private var routeTimes: [Double] = []
 
@@ -73,6 +75,8 @@ final class LiveSession: ObservableObject {
         if let b = p["bpmT"] as? Double { bpmTime = Date(timeIntervalSince1970: b) }
         if let m = p["maxHR"] as? Double, m > 0 { maxHR = m }
         kcal = (p["kcal"] as? Double) ?? kcal
+        if let b = p["batt"] as? Double { watchBattery = b >= 0 ? b : nil }      // (1.28.0)
+        watchCharging = (p["charging"] as? Bool) ?? false
         distance = (p["dist"] as? Double) ?? distance
         inRound = (p["inRound"] as? Bool) ?? false
         round = (p["round"] as? Int) ?? round

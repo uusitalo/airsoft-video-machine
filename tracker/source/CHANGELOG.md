@@ -4,6 +4,12 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.28.0 – 2026-12-03
+
+- **Watch battery on the iPhone and the Apple TV.** iPhone › Live has a *Watch battery* tile (%, ⚡︎ while charging; yellow under 40 %, red under 20 %). AVM Live shows each player's watch battery next to their heart rate (with *Show me on AVM Live* on). In Finnish too.
+- iCloud: the team record gets a `batt` field (Number). Until it is set up in iCloud, the phone leaves it out by itself and Team map works as before.
+- App build 60.
+
 ## 1.27.1 – 2026-12-03
 
 - **Routes show up on the satellite map.** The route of a calm game (resting heart-rate zone) was drawn grey and disappeared on the satellite picture. Every route now has a dark edge under it, and the resting part is white; the other zones keep their colours (blue, green, yellow, orange, red). On a game's page and on Live.
