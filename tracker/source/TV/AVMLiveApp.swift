@@ -77,14 +77,23 @@ struct LiveView: View {
     @State private var lastCount = 0
 
     var body: some View {
-        HStack(spacing: 0) {
+        // (1.29.0) full-screen map with a floating glass panel on the right (was a solid black column)
+        ZStack(alignment: .topLeading) {
             // (1.28.1) the map follows the players by itself; it no longer takes the remote's focus,
             // so the sidebar's buttons are always reachable
             map.disabled(true)
-            sidebar
-                .frame(width: 620)
-                .background(.black.opacity(0.85))
-                .focusSection()
+                .safeAreaPadding(.trailing, 560)    // the players are fitted in the part the panel does not cover
+                .safeAreaPadding(.top, 60)
+            HStack(alignment: .top, spacing: 0) {
+                liveBadge
+                Spacer(minLength: 0)
+                sidebar
+                    .frame(width: 500)
+                    .liveGlass(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                    .focusSection()
+            }
+            .padding(.horizontal, 48)
+            .padding(.vertical, 40)
         }
         .ignoresSafeArea()
         .onPlayPauseCommand { askCode = true }
@@ -135,41 +144,70 @@ struct LiveView: View {
         lastFit = Date()
     }
 
+    /// LIVE · code · players, floating over the map's top-left corner.
+    private var liveBadge: some View {
+        HStack(spacing: 12) {
+            Circle().fill(.red).frame(width: 12, height: 12)
+                .shadow(color: .red, radius: 6)
+            Text("LIVE").font(.system(size: 20, weight: .heavy, design: .rounded)).foregroundStyle(.red)
+            Text(store.code).font(.system(size: 20, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.85))
+            if !store.players.isEmpty {
+                Text("·").foregroundStyle(.secondary)
+                Label("\(store.players.count)", systemImage: "person.2.fill")
+                    .font(.system(size: 19, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.85))
+            }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 12)
+        .liveGlass(Capsule())
+    }
+
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack {
-                Circle().fill(.red).frame(width: 18, height: 18)
-                Text("LIVE").font(.headline).foregroundStyle(.red)
-                Text("· \(store.code)").font(.headline).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 10) {
+                Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 20, weight: .semibold)).foregroundStyle(.green)
+                Text("AVM Live").font(.system(size: 24, weight: .bold, design: .rounded))
                 Spacer()
-                Button("Change") { askCode = true }.font(.caption).lineLimit(1).fixedSize()
+                Button("Change") { askCode = true }
+                    .font(.system(size: 18, weight: .semibold)).lineLimit(1).fixedSize()
+                    .buttonStyle(.bordered)
             }
             if let g = store.game {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(g.name).font(.title2.bold()).lineLimit(2)
-                    if let place = g.place { Label(place, systemImage: "mappin.and.ellipse").foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(g.name).font(.system(size: 22, weight: .semibold)).lineLimit(2)
+                    if let place = g.place {
+                        Label(place, systemImage: "mappin.and.ellipse").font(.system(size: 17)).foregroundStyle(.secondary)
+                    }
                 }
-                .padding(20)
+                .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LiveColors.olive.opacity(0.6), in: RoundedRectangle(cornerRadius: 18))
+                .background(LiveColors.olive.opacity(0.55), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 12) {
                     ForEach(store.players) { PlayerRow(p: $0) }
                     if store.players.isEmpty {
-                        Text("Waiting for players with the code “\(store.code)”.\nOn the iPhone: Settings › Team map › Share with my team, the same code, and a game recording on the watch.")
-                            .font(.callout).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Label("Waiting for players", systemImage: "hourglass").font(.system(size: 20, weight: .semibold))
+                            Text("Waiting for players with the code “\(store.code)”.\nOn the iPhone: Settings › Team map › Share with my team, the same code, and a game recording on the watch.")
+                                .font(.system(size: 17)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(18)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
             }
-            Button { askCode = true } label: { Label("Change team code", systemImage: "person.3") }
-            Text("Or press ⏯ on the remote.").font(.caption2).foregroundStyle(.secondary)
             Spacer(minLength: 0)
+            Button { askCode = true } label: {
+                Label("Change team code", systemImage: "person.3").font(.system(size: 19, weight: .semibold))
+            }
+            Text("Or press ⏯ on the remote.").font(.system(size: 15)).foregroundStyle(.secondary)
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                Text(footer(ctx.date)).font(.caption).foregroundStyle(.secondary)
+                Text(footer(ctx.date)).font(.system(size: 15)).foregroundStyle(.secondary)
             }
         }
-        .padding(40)
+        .padding(28)
     }
 
     private func footer(_ now: Date) -> String {
@@ -185,63 +223,94 @@ struct PlayerRow: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let age = Int(ctx.date.timeIntervalSince(p.at))
-            HStack(alignment: .top, spacing: 16) {
-                Circle().fill(LiveColors.side(p.side)).frame(width: 22, height: 22).padding(.top, 6)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(p.name).font(.title3.bold()).lineLimit(1)
-                        Spacer()
-                        if let hr = p.hr {
-                            Label("\(Int(hr))", systemImage: "heart.fill")
-                                .font(.title3.bold().monospacedDigit())
-                                .foregroundStyle(LiveColors.zone(hr, max: p.maxHR))
+            VStack(alignment: .leading, spacing: 10) {
+                // name, heart rate, watch battery
+                HStack(spacing: 12) {
+                    Circle().fill(LiveColors.side(p.side)).frame(width: 14, height: 14)
+                        .shadow(color: LiveColors.side(p.side).opacity(0.8), radius: 5)
+                    Text(p.name).font(.system(size: 24, weight: .semibold, design: .rounded)).lineLimit(1)
+                    Spacer(minLength: 8)
+                    if let b = p.battery {      // (1.28.0) watch battery
+                        Label("\(b)%", systemImage: b < 20 ? "battery.25percent" : (b < 60 ? "battery.50percent" : "battery.100percent"))
+                            .font(.system(size: 15, weight: .medium).monospacedDigit())
+                            .foregroundStyle(b < 20 ? .red : .secondary)
+                    }
+                    if let hr = p.hr {
+                        HStack(spacing: 6) {
+                            Image(systemName: "heart.fill").font(.system(size: 18))
+                            Text("\(Int(hr))").font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
                         }
-                        if let b = p.battery {      // (1.28.0) watch battery
-                            Label("\(b) %", systemImage: b < 20 ? "battery.25percent" : (b < 60 ? "battery.50percent" : "battery.100percent"))
-                                .font(.callout.monospacedDigit())
-                                .foregroundStyle(b < 20 ? .red : .secondary)
-                        }
-                        if p.hr == nil && p.sharesStats {
-                            // (1.26.0) the place for heart rate stays, so it is clear what is missing
-                            Label("–", systemImage: "heart")
-                                .font(.title3.bold().monospacedDigit())
-                                .foregroundStyle(.secondary)
+                        .foregroundStyle(LiveColors.zone(hr, max: p.maxHR))
+                        .padding(.horizontal, 12).padding(.vertical, 4)
+                        .background(LiveColors.zone(hr, max: p.maxHR).opacity(0.18), in: Capsule())
+                    } else if p.sharesStats {
+                        // (1.26.0) the place for heart rate stays, so it is clear what is missing
+                        Label("–", systemImage: "heart").font(.system(size: 22, weight: .bold, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if p.sharesStats {
+                    // (1.26.0) round, shots, kills and hits always shown, with names
+                    Group {
+                        if let r = p.round, r > 0 {
+                            Text(p.inRound == true ? "Round \(r)" : "Between rounds")
+                                .foregroundStyle(p.inRound == true ? .green : .secondary)
+                        } else {
+                            Text("Waiting for GAME ON").foregroundStyle(.secondary)
                         }
                     }
-                    if p.sharesStats {
-                        // (1.26.0) round, shots, kills and hits always shown, with names
-                        HStack(spacing: 22) {
-                            if let r = p.round, r > 0 {
-                                Text(p.inRound == true ? "Round \(r)" : "Between rounds")
-                                    .foregroundStyle(p.inRound == true ? .green : .secondary)
-                            } else {
-                                Text("Waiting for GAME ON").foregroundStyle(.secondary)
-                            }
-                        }
-                        .font(.callout)
-                        HStack(spacing: 22) {
-                            Label { Text("\(p.shots ?? 0) ").monospacedDigit() + Text("shots") } icon: { Image(systemName: "scope") }
-                            Label { Text("\(p.kills ?? 0) ").monospacedDigit() + Text("kills") } icon: { Image(systemName: "star.fill") }
-                            Label { Text("\(p.hits ?? 0) ").monospacedDigit() + Text("hits") } icon: { Image(systemName: "cross.case.fill") }
-                        }
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        if p.hr == nil {
-                            Text("No heart rate: start the game on the watch (or connect a heart-rate sensor on the iPhone).")
-                                .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-                        }
-                    } else {
-                        Text("Location only – turn on “Show me on AVM Live” in the iPhone's Team map settings for heart rate and shots.")
-                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 16, weight: .semibold))
+                    .padding(.horizontal, 10).padding(.vertical, 3)
+                    .background(.white.opacity(0.08), in: Capsule())
+                    HStack(spacing: 8) {
+                        stat("scope", p.shots ?? 0, "shots")
+                        stat("star.fill", p.kills ?? 0, "kills")
+                        stat("cross.case.fill", p.hits ?? 0, "hits")
                     }
-                    if age > 30 {
-                        Text("Last seen \(age) s ago").font(.caption).foregroundStyle(.orange)
+                    if p.hr == nil {
+                        Text("No heart rate: start the game on the watch (or connect a heart-rate sensor on the iPhone).")
+                            .font(.system(size: 14)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                     }
+                } else {
+                    Text("Location only – turn on “Show me on AVM Live” in the iPhone's Team map settings for heart rate and shots.")
+                        .font(.system(size: 14)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                if age > 30 {
+                    Text("Last seen \(age) s ago").font(.system(size: 14, weight: .medium)).foregroundStyle(.orange)
                 }
             }
             .padding(16)
-            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(.white.opacity(0.08), lineWidth: 1))
             .opacity(age > 60 ? 0.6 : 1)
+        }
+    }
+
+    /// A small tile: icon, number and what it counts.
+    private func stat(_ icon: String, _ n: Int, _ what: LocalizedStringKey) -> some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 14))
+                Text("\(n)").font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
+            }
+            Text(what).font(.system(size: 13)).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+
+extension View {
+    /// (1.29.0) Liquid Glass on tvOS 26, a dark frosted material before.
+    @ViewBuilder
+    func liveGlass<S: Shape>(_ shape: S) -> some View {
+        if #available(tvOS 26.0, *) {
+            self.glassEffect(.regular.tint(.black.opacity(0.35)), in: shape)
+        } else {
+            self.background(.ultraThinMaterial, in: shape)
+                .background(Color.black.opacity(0.35), in: shape)
         }
     }
 }

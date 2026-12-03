@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.29.0 – 2026-12-03
+
+- **AVM Live (Apple TV): a new, more modern look with smaller text.** The map fills the whole screen; the players are in a floating glass panel on the right (Liquid Glass on tvOS 26, frosted glass before), and a small *● LIVE · code · players* badge sits in the top-left corner. Each player is a compact card: team-colour dot, name, heart rate in a zone-coloured pill, watch battery, a round chip, and three small tiles for shots, kills and hits. Everything shown before is still there; the map now fits the players in the part the panel does not cover.
+- App build 64.
+
 ## 1.28.3 – 2026-12-03
 
 - **Watch: the pages scroll from the big button again – for good.** The GAME ON / Highlight / Fish! button still held on to a swipe that started on it. The button now has no gesture of its own: the hold-to-stop (5…0) reads the button's own pressed state, which watchOS lets go of the moment your finger starts to swipe. The marker tiles (Hit, Kill, Note…) no longer use the "interactive" glass that could also keep a swipe. Same look and same functions.

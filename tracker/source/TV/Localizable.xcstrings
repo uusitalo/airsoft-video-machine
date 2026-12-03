@@ -4984,6 +4984,17 @@
         }
       }
     },
+    "Waiting for players": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odotetaan pelaajia"
+          }
+        }
+      }
+    },
     "Waiting for players with the code “%@”.\nOn the iPhone: Settings › Team map › Share with my team, the same code, and a game recording on the watch.": {
       "extractionState": "manual",
       "localizations": {
