@@ -3125,6 +3125,17 @@
         }
       }
     },
+    "Or press ⏯ on the remote.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tai paina kaukosäätimen ⏯-painiketta."
+          }
+        }
+      }
+    },
     "Other": {
       "extractionState": "manual",
       "localizations": {
