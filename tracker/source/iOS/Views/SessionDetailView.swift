@@ -522,9 +522,14 @@ struct RouteMapView: View {
 
     var body: some View {
         Map(initialPosition: .automatic) {
+            // (1.27.1) a dark edge under the line, and white for the resting zone: grey on the satellite map could not be seen
             ForEach(segments) { seg in
                 MapPolyline(coordinates: seg.coords)
-                    .stroke(seg.color, lineWidth: 4)
+                    .stroke(.black.opacity(0.75), style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+            }
+            ForEach(segments) { seg in
+                MapPolyline(coordinates: seg.coords)
+                    .stroke(seg.color == .gray ? .white : seg.color, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
             }
             ForEach(pins) { pin in
                 Marker(pin.title, systemImage: pin.symbol, coordinate: pin.coord)

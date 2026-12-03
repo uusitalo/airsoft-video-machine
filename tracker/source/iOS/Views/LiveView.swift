@@ -134,7 +134,10 @@ struct LiveView: View {
 
     private var routeCard: some View {
         Map(position: $mapPosition) {
-            MapPolyline(coordinates: live.route).stroke(PhoneColors.zone(live.zone), lineWidth: 4)
+            MapPolyline(coordinates: live.route)
+                .stroke(.black.opacity(0.75), style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))   // (1.27.1)
+            MapPolyline(coordinates: live.route)
+                .stroke(live.zone == 0 ? Color.white : PhoneColors.zone(live.zone), style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
             if let last = live.route.last {
                 Annotation("", coordinate: last) {
                     Circle().fill(.white).frame(width: 14, height: 14).overlay(Circle().stroke(.blue, lineWidth: 4))

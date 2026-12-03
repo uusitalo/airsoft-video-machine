@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.27.1 – 2026-12-03
+
+- **Routes show up on the satellite map.** The route of a calm game (resting heart-rate zone) was drawn grey and disappeared on the satellite picture. Every route now has a dark edge under it, and the resting part is white; the other zones keep their colours (blue, green, yellow, orange, red). On a game's page and on Live.
+- App build 59.
+
 ## 1.27.0 – 2026-12-03
 
 - **Team games: share your games with your team.** Everyone with the same team code (⋯ › Settings › Team map) can share a finished game and download the others':
