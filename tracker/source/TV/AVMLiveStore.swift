@@ -28,6 +28,7 @@ final class LiveStore: ObservableObject {
         var inRound: Bool?
         var event: String?
         var place: String?
+        var battery: Int?          // (1.28.0) the watch's battery, %
         var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lon) }
         var sharesStats: Bool { hr != nil || shots != nil }
     }
@@ -97,7 +98,8 @@ final class LiveStore: ObservableObject {
                                       shots: num("shots").map { Int($0) }, hits: num("hits").map { Int($0) },
                                       kills: num("kills").map { Int($0) }, round: num("round").map { Int($0) },
                                       inRound: num("inround").map { $0 > 0.5 },
-                                      event: event, place: (rec["place"] as? String).flatMap { $0.isEmpty ? nil : $0 })
+                                      event: event, place: (rec["place"] as? String).flatMap { $0.isEmpty ? nil : $0 },
+                                      battery: num("batt").map { Int($0) })
                     }
                     self.take(list)
                 case .failure(let e):

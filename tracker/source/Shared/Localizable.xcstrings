@@ -5215,6 +5215,17 @@
         }
       }
     },
+    "Watch battery": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kellon akku"
+          }
+        }
+      }
+    },
     "Watch not connected": {
       "extractionState": "manual",
       "localizations": {

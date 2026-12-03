@@ -155,6 +155,11 @@ final class TeamShare: ObservableObject {
             r["event"] = (game?.name ?? "") as CKRecordValue
             r["place"] = (game?.place ?? "") as CKRecordValue
             r["url"] = (game?.url ?? "") as CKRecordValue
+            // (1.28.0) the watch's battery for AVM Live; left out after iCloud refused it (older iCloud setup), tried again next day
+            let noBattUntil = UserDefaults.standard.double(forKey: "teamNoBattUntil")
+            if Date().timeIntervalSince1970 > noBattUntil, fresh, let b = live.watchBattery {
+                r["batt"] = (b * 100).rounded() as CKRecordValue
+            }
         }   // (off: the extra fields are left out altogether, so Team map works even where iCloud does not know them yet)
         checkGame(near: l)
         let op = CKModifyRecordsOperation(recordsToSave: [r], recordIDsToDelete: nil)
@@ -166,7 +171,11 @@ final class TeamShare: ObservableObject {
                 self.saving = false
                 switch result {
                 case .success: self.savedOnce = true
-                case .failure(let e): self.status = Self.describe(e)
+                case .failure(let e):
+                    self.status = Self.describe(e)
+                    if r["batt"] != nil, "\(e)".lowercased().contains("batt") {
+                        UserDefaults.standard.set(Date().timeIntervalSince1970 + 86400, forKey: "teamNoBattUntil")
+                    }
                 }
             }
         }

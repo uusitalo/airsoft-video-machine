@@ -182,7 +182,13 @@ struct PlayerRow: View {
                             Label("\(Int(hr))", systemImage: "heart.fill")
                                 .font(.title3.bold().monospacedDigit())
                                 .foregroundStyle(LiveColors.zone(hr, max: p.maxHR))
-                        } else if p.sharesStats {
+                        }
+                        if let b = p.battery {      // (1.28.0) watch battery
+                            Label("\(b) %", systemImage: b < 20 ? "battery.25percent" : (b < 60 ? "battery.50percent" : "battery.100percent"))
+                                .font(.callout.monospacedDigit())
+                                .foregroundStyle(b < 20 ? .red : .secondary)
+                        }
+                        if p.hr == nil && p.sharesStats {
                             // (1.26.0) the place for heart rate stays, so it is clear what is missing
                             Label("–", systemImage: "heart")
                                 .font(.title3.bold().monospacedDigit())

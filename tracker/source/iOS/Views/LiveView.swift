@@ -119,7 +119,20 @@ struct LiveView: View {
                  live.activity == ActivityKind.indoor.rawValue ? "Indoor (off)" : (live.gpsAccuracy.map { "±\(Int($0)) m" } ?? "No fix"),
                  gpsColor)
             tile("star.fill", "Markers", markerText, .yellow)
+            // (1.28.0) the watch's battery
+            tile(batterySymbol, "Watch battery", live.watchBattery.map { "\(Int(($0 * 100).rounded())) %" + (live.watchCharging ? " ⚡︎" : "") } ?? "–", batteryColor)
         }
+    }
+
+    private var batterySymbol: String {
+        guard let b = live.watchBattery else { return "battery.0percent" }
+        if live.watchCharging { return "battery.100percent.bolt" }
+        switch b { case ..<0.13: return "battery.0percent"; case ..<0.38: return "battery.25percent"
+                   case ..<0.63: return "battery.50percent"; case ..<0.88: return "battery.75percent"; default: return "battery.100percent" }
+    }
+    private var batteryColor: Color {
+        guard let b = live.watchBattery else { return .secondary }
+        return b < 0.2 ? .red : (b < 0.4 ? .yellow : .green)
     }
 
     // (1.26.2) the map follows your position (zoomed to the play area); drag it to look around, Follow brings it back
