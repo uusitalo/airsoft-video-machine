@@ -4,6 +4,12 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.31.0 – 2026-12-03
+
+- **Watch › Settings › Double-tap screen: choose what it does.** It was on/off for Highlight; now pick **Off, Hit, Kill, Highlight, Note** or **Big button** (the same as the big button: GAME ON between rounds, your quick marker in a round, Fish! when fishing). The chosen marker's symbol shows big for a moment. Your old setting carries over (on = Highlight, off = Off). Handy on watches without Double Tap with the fingers (Series 8 and older, SE).
+- In Finnish too.
+- App build 68.
+
 ## 1.30.2 – 2026-12-03
 
 - **AVM Live keeps the Apple TV awake.** With no one touching the remote, the Apple TV went to its screen saver and then to sleep; now it stays on while AVM Live's map is on screen (back to normal when you leave the app).

@@ -154,6 +154,7 @@ struct WatchSettingsView: View {
     @AppStorage(WatchSettings.Keys.castLevel) private var castLevel = 3
     @AppStorage(WatchSettings.Keys.batterySaver) private var batterySaver = false
     @AppStorage(WatchSettings.Keys.screenDoubleTap) private var screenDoubleTap = true
+    @AppStorage(WatchSettings.Keys.screenDoubleTapAction) private var screenTapAction = WatchSettings.screenDoubleTapAction
     @AppStorage(WatchSettings.Keys.liveHeartbeat) private var liveHeartbeat = true
     @AppStorage(WatchSettings.Keys.liveFeed) private var liveFeed = true
     @AppStorage(WatchSettings.Keys.fastMotion) private var fastMotion = true
@@ -214,9 +215,15 @@ struct WatchSettingsView: View {
                 Label { Text("Round timer") } icon: { Image(systemName: "timer").foregroundStyle(.yellow) }
             }
 
-            Toggle(isOn: $screenDoubleTap) {
+            // (1.31.0) what a double tap on the screen does (was on/off for Highlight)
+            Picker(selection: $screenTapAction) {
+                Text("Off").tag("off")
+                ForEach(MarkerType.list(for: .airsoft)) { t in Text(tr(t.title)).tag(t.rawValue) }
+                Text("Big button").tag("big")
+            } label: {
                 Label { Text("Double-tap screen") } icon: { Image(systemName: "hand.tap.fill").foregroundStyle(.yellow) }
             }
+            .onChange(of: screenTapAction) { _, a in screenDoubleTap = a != "off" }
 
             // (1.19.0) Highlight on the watch = HiLight on the GoPro (through the iPhone)
             Toggle(isOn: $cameraHighlight) {

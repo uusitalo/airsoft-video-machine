@@ -474,6 +474,17 @@
         }
       }
     },
+    "Big button": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iso painike"
+          }
+        }
+      }
+    },
     "Bites": {
       "extractionState": "manual",
       "localizations": {

@@ -11,6 +11,7 @@ enum WatchSettings {
         static let fastMotion = "powerFastMotion"         // the 800 Hz wrist sensor (else 100 Hz)
         static let batterySaver = "powerBatterySaver"     // everything below at its thriftiest
         static let screenDoubleTap = "screenDoubleTapHighlight"   // (1.18.1) double-tap the screen = Highlight
+        static let screenDoubleTapAction = "screenDoubleTapAction"  // (1.31.0) what the double tap does: off / a marker / "big"
         static let wristShots = "wristShots"
         static let shotSensitivity = "shotSensitivity"
         static let rodHand = "fishingRodHand"          // (1.15.0) "left" / "right": the hand that holds the rod
@@ -82,6 +83,12 @@ enum WatchSettings {
         return guns.first { $0.id == id }
     }
     static var phoneCompass: Bool { UserDefaults.standard.bool(forKey: Keys.phoneCompass) }
+    /// (1.31.0) What a double tap on the screen does: "off", a MarkerType raw value, or "big" (the same as the big button:
+    /// GAME ON between rounds, your quick marker in a round). Before 1.31.0 it was an on/off switch for Highlight.
+    static var screenDoubleTapAction: String {
+        if let a = UserDefaults.standard.string(forKey: Keys.screenDoubleTapAction) { return a }
+        return UserDefaults.standard.object(forKey: Keys.screenDoubleTap) as? Bool == false ? "off" : MarkerType.highlight.rawValue
+    }
     static var doubleTapMarker: MarkerType {
         MarkerType(rawValue: UserDefaults.standard.string(forKey: Keys.doubleTap) ?? "") ?? .highlight
     }
