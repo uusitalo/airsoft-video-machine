@@ -64,4 +64,25 @@ enum CloudDrop {
         }
         return ok
     }
+
+    /// (1.27.0) A teammate's game: into "Team games" inside the chosen folder (the editors read it from there
+    /// as teammates – never as your own game). Call off the main thread.
+    @discardableResult
+    static func uploadTeamGame(zip: URL) -> Bool {
+        guard let dir = resolve() else { return false }
+        let access = dir.startAccessingSecurityScopedResource()
+        defer { if access { dir.stopAccessingSecurityScopedResource() } }
+        let fm = FileManager.default
+        let team = dir.appendingPathComponent("Team games", isDirectory: true)
+        var ok = false
+        NSFileCoordinator().coordinate(writingItemAt: team, options: [], error: nil) { u in
+            try? fm.createDirectory(at: u, withIntermediateDirectories: true)
+        }
+        let dest = team.appendingPathComponent(zip.lastPathComponent)
+        NSFileCoordinator().coordinate(writingItemAt: dest, options: .forReplacing, error: nil) { u in
+            try? fm.removeItem(at: u)
+            ok = (try? fm.copyItem(at: zip, to: u)) != nil
+        }
+        return ok
+    }
 }

@@ -174,11 +174,17 @@ final class SessionStore: ObservableObject {
                 let result = await KuulaportiService.shared.nameSession(at: dest)
                 self.announce(result)
             }
-            if PhoneSettings.autoExport || PhoneSettings.iCloudDrop {
+            if PhoneSettings.autoExport || PhoneSettings.iCloudDrop || TeamGames.autoShare {
                 self.work.async {
                     guard var s = try? Session.load(from: dest) else { return }
                     if let custom = self.customName(id) { s.header.name = custom }
                     guard let zip = try? self.makeExport(.package, session: s, rawLog: dest) else { return }
+                    // (1.27.0) to the team's list too
+                    if TeamGames.autoShare && TeamGames.shared.hasCode {
+                        TeamGames.shared.share(zip: zip, session: s) { err in
+                            if err == nil { self.banner = "Shared with your team: “\(s.header.name)”" }
+                        }
+                    }
                     // (1.7.0) straight to iCloud Drive, where AVM Swift on the Mac picks it up
                     if PhoneSettings.iCloudDrop {
                         if CloudDrop.upload(zip: zip, sessionID: s.header.id) {

@@ -23,6 +23,7 @@ struct SessionDetailView: View {
     @State private var message: String?
     @State private var renaming = false
     @State private var newName = ""
+    @ObservedObject private var tg = TeamGames.shared       // (1.27.0)
 
     var body: some View {
         List {
@@ -202,6 +203,32 @@ struct SessionDetailView: View {
                     Text("The package has everything: GPX with heart rate, CSV files (heart rate per reading and per second, route, markers, rounds, wrist shots), summary.json, the raw log, and an apple_health_export folder that reads like Health's own export. Copies are also kept in Files › On My iPhone › AVM Tracker › Exports.")
                 }
 
+                // (1.27.0) share this game with everyone on the same team code
+                Section {
+                    if tg.busy.contains(item.id) {
+                        HStack { ProgressView(); Text("Sending to the team…").foregroundStyle(.secondary) }
+                    } else if tg.isShared(item.id) {
+                        Label("Shared with team \(tg.code)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Button(role: .destructive) {
+                            tg.unshare(sessionID: item.id) { err in message = err }
+                        } label: { Label("Take off the team list", systemImage: "xmark.circle") }
+                    } else {
+                        Button { shareWithTeam() } label: {
+                            Label("Share with team", systemImage: "person.3.fill")
+                        }
+                        .disabled(busy != nil || !tg.hasCode)
+                    }
+                    NavigationLink { TeamGamesView() } label: {
+                        Label("Team games", systemImage: "tray.and.arrow.down")
+                    }
+                } header: {
+                    Text("Team")
+                } footer: {
+                    Text(tg.hasCode
+                         ? "Everyone with team code \(tg.code) can download this game's package (route, heart rate, rounds, markers) to their own video editor."
+                         : "Set a team code in ⋯ › Settings › Team map to share games with your team.")
+                }
+
                 Section("Data") {
                     Button {
                         refreshHR()
@@ -285,6 +312,27 @@ struct SessionDetailView: View {
             indoorPath = result.5
         } catch {
             loadError = error.localizedDescription
+        }
+    }
+
+    private func shareWithTeam() {
+        busy = "Packing the game for the team…"
+        let current = store.item(item.id) ?? item
+        let st = store
+        Task {
+            do {
+                let url = try await Task.detached(priority: .userInitiated) {
+                    try st.export(.package, item: current)
+                }.value
+                busy = nil
+                guard let s = session else { return }
+                TeamGames.shared.share(zip: url, session: s) { err in
+                    message = err ?? "Shared with team \(TeamGames.shared.code)."
+                }
+            } catch {
+                busy = nil
+                message = "Packing failed: \(error.localizedDescription)"
+            }
         }
     }
 

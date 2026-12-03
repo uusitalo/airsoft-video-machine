@@ -113,6 +113,7 @@ struct PhoneSettingsView: View {
     @AppStorage(TeamShare.Keys.code) private var teamCode = ""
     @AppStorage(TeamShare.Keys.name) private var teamName = ""
     @AppStorage(TeamShare.Keys.viewers) private var teamViewers = false     // (1.23.0)
+    @AppStorage(TeamGames.Keys.autoShare) private var teamAutoShare = false  // (1.27.0)
     @ObservedObject private var team = TeamShare.shared
     @State private var uploading = false
     @State private var uploadResult: String?
@@ -247,6 +248,7 @@ struct PhoneSettingsView: View {
                         }
                     }
                     Toggle("Show me on AVM Live (Apple TV)", isOn: $teamViewers)      // (1.23.0)
+                    Toggle("Share every game with the team", isOn: $teamAutoShare)   // (1.27.0)
                     LabeledContent("Now", value: team.status)
                     if team.running && !team.mates.isEmpty {
                         Text(team.mates.map(\.name).joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
@@ -254,7 +256,7 @@ struct PhoneSettingsView: View {
                 } header: {
                     Text("Team map")
                 } footer: {
-                    Text("While a game is recording, your position goes to iCloud every few seconds under the team code, and your teammates appear on the watch's Team page (swipe down from the map). Everyone uses the same code. Needs mobile data and iCloud on the iPhone. Your position is taken off when the game ends. Check the game's rules: some games don't allow live positions. Show me on AVM Live: people watching the team code on an Apple TV also see your heart rate, shots, hits, kills, round and the kuulaportti.fi game you are at.")
+                    Text("While a game is recording, your position goes to iCloud every few seconds under the team code, and your teammates appear on the watch's Team page (swipe down from the map). Everyone uses the same code. Needs mobile data and iCloud on the iPhone. Your position is taken off when the game ends. Check the game's rules: some games don't allow live positions. Show me on AVM Live: people watching the team code on an Apple TV also see your heart rate, shots, hits, kills, round and the kuulaportti.fi game you are at. Share every game with the team: each finished game's package goes to the team's list (⋯ › Team games), where teammates can download it for their video editor; you can also share games one by one from the game's page.")
                 }
 
                 Section {
