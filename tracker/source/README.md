@@ -58,6 +58,10 @@ Start screen: **Airsoft** (team colour from Settings), Fishing, Walk. While reco
 
 Ending saves the workout and route to Health and sends the session to the iPhone. **Settings:** team, max HR, GPS (every second / battery saver), iPhone compass on/off, wrist shot detection and sensitivity, quick-button marker.
 
+## Team games (1.27.0)
+
+Share finished games with everyone on the same team code, and download theirs for your video editor: a game's page › **Share with team**, and ⋯ › **Team games** to download (to iCloud Drive › AVM Tracker › Team games, or anywhere with the share sheet). AVM Swift / Windows / Linux 1.7.152 use them as teammates (route, heart rate, dot on the map). Shared games come off after 60 days.
+
 ## Suomeksi / Finnish (1.25.0)
 
 iPhone › ⋯ › Settings › **Language**: System, English or Suomi. The watch follows the iPhone. Restart the app after changing it. The texts live in `Shared/Localizable.xcstrings` and `TV/Localizable.xcstrings` (Xcode's String Catalog editor).

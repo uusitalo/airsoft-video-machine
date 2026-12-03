@@ -1002,6 +1002,39 @@
         }
       }
     },
+    "Download": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lataa"
+          }
+        }
+      }
+    },
+    "Download again": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lataa uudelleen"
+          }
+        }
+      }
+    },
+    "Download puts the game in iCloud Drive › %@ › Team games, where AVM Swift, Windows and Linux use it as a teammate (their route, heart rate and dot on your video's map). Then you can also send it anywhere – AirDrop to a computer, Files, mail.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lataus vie pelin kansioon iCloud Drive › %@ › Team games, josta AVM Swift, Windows ja Linux käyttävät sitä tiimiläisenä (reitti, syke ja piste videosi kartalla). Sen jälkeen voit myös lähettää sen minne vain – AirDropilla tietokoneelle, Tiedostoihin, sähköpostiin."
+          }
+        }
+      }
+    },
     "Draw": {
       "extractionState": "manual",
       "localizations": {
@@ -1196,6 +1229,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Joka sekunti"
+          }
+        }
+      }
+    },
+    "Everyone with team code %@ can download this game's package (route, heart rate, rounds, markers) to their own video editor.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaikki, joilla on tiimikoodi %@, voivat ladata tämän pelin paketin (reitti, syke, erät, merkit) omaan videoeditoriinsa."
           }
         }
       }
@@ -1460,6 +1504,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Löydetty: %lld"
+          }
+        }
+      }
+    },
+    "From teammates · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiimiläisiltä · %@"
           }
         }
       }
@@ -2344,6 +2399,17 @@
         }
       }
     },
+    "Loading…": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladataan…"
+          }
+        }
+      }
+    },
     "Lock": {
       "extractionState": "manual",
       "localizations": {
@@ -2729,6 +2795,17 @@
         }
       }
     },
+    "No games from teammates yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei vielä pelejä tiimiläisiltä."
+          }
+        }
+      }
+    },
     "No games yet": {
       "extractionState": "manual",
       "localizations": {
@@ -2846,6 +2923,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ei vielä tallennuksia"
+          }
+        }
+      }
+    },
+    "No team code": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei tiimikoodia"
           }
         }
       }
@@ -3774,6 +3862,17 @@
         }
       }
     },
+    "Sending to the team…": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lähetetään tiimille…"
+          }
+        }
+      }
+    },
     "Sending…": {
       "extractionState": "manual",
       "localizations": {
@@ -3840,6 +3939,28 @@
         }
       }
     },
+    "Set a team code in ⋯ › Settings › Team map to share games with your team.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aseta tiimikoodi kohdassa ⋯ › Asetukset › Tiimikartta jakaaksesi pelejä tiimillesi."
+          }
+        }
+      }
+    },
+    "Set the same team code as your teammates in ⋯ › Settings › Team map. Then games shared by the team show up here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aseta sama tiimikoodi kuin tiimiläisilläsi kohdassa ⋯ › Asetukset › Tiimikartta. Sitten tiimin jakamat pelit näkyvät tässä."
+          }
+        }
+      }
+    },
     "Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -3847,6 +3968,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asetukset"
+          }
+        }
+      }
+    },
+    "Share every game with the team": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jaa jokainen peli tiimille"
           }
         }
       }
@@ -3869,6 +4001,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jaa tiimilleni"
+          }
+        }
+      }
+    },
+    "Share with team": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jaa tiimille"
+          }
+        }
+      }
+    },
+    "Shared by you": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinun jakamasi"
+          }
+        }
+      }
+    },
+    "Shared with team %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jaettu tiimille %@"
           }
         }
       }
@@ -4390,6 +4555,17 @@
         }
       }
     },
+    "Swipe left to take a game off. Shared games come off by themselves after %lld days. Everyone with the team code can download them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pyyhkäise vasemmalle poistaaksesi pelin. Jaetut pelit poistuvat itsestään %lld päivän jälkeen. Kaikki, joilla on tiimikoodi, voivat ladata ne."
+          }
+        }
+      }
+    },
     "System": {
       "extractionState": "manual",
       "localizations": {
@@ -4397,6 +4573,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Järjestelmä"
+          }
+        }
+      }
+    },
+    "Take off": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poista"
+          }
+        }
+      }
+    },
+    "Take off the team list": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poista tiimin listalta"
           }
         }
       }
@@ -4562,6 +4760,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiimikoodi"
+          }
+        }
+      }
+    },
+    "Team games": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiimin pelit"
           }
         }
       }
@@ -5083,6 +5292,17 @@
         }
       }
     },
+    "While a game is recording, your position goes to iCloud every few seconds under the team code, and your teammates appear on the watch's Team page (swipe down from the map). Everyone uses the same code. Needs mobile data and iCloud on the iPhone. Your position is taken off when the game ends. Check the game's rules: some games don't allow live positions. Show me on AVM Live: people watching the team code on an Apple TV also see your heart rate, shots, hits, kills, round and the kuulaportti.fi game you are at. Share every game with the team: each finished game's package goes to the team's list (⋯ › Team games), where teammates can download it for their video editor; you can also share games one by one from the game's page.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun peli tallentuu, sijaintisi menee iCloudiin muutaman sekunnin välein tiimikoodin alle, ja tiimiläisesi näkyvät kellon Tiimi-sivulla (pyyhkäise kartalta alas). Kaikki käyttävät samaa koodia. Tarvitsee mobiilidatan ja iCloudin iPhonessa. Sijaintisi poistetaan, kun peli päättyy. Tarkista pelin säännöt: kaikki pelit eivät salli livesijainteja. Näytä minut AVM Livessä: tiimikoodia Apple TV:stä seuraavat näkevät myös sykkeesi, laukauksesi, osumasi, tappoisi, eräsi ja kuulaportti.fi-pelin, jossa olet. Jaa jokainen peli tiimille: jokaisen päättyneen pelin paketti menee tiimin listalle (⋯ › Tiimin pelit), josta tiimiläiset voivat ladata sen videoeditoriinsa; voit myös jakaa pelejä yksitellen pelin sivulta."
+          }
+        }
+      }
+    },
     "With the first one on, GAME ON-style starts work for the cameras too: starting a recording on the watch starts the connected cameras, ending it stops them (keep this app open or in the background). DJI cameras get the phone's GPS 10 times a second and put it in the video, as with DJI's own GPS remote.": {
       "extractionState": "manual",
       "localizations": {
@@ -5167,6 +5387,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rannelaukaukset"
+          }
+        }
+      }
+    },
+    "You haven't shared a game yet. Open a game and tap Share with team.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Et ole vielä jakanut peliä. Avaa peli ja napauta Jaa tiimille."
           }
         }
       }

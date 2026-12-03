@@ -4,6 +4,17 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.27.0 – 2026-12-03
+
+- **Team games: share your games with your team.** Everyone with the same team code (⋯ › Settings › Team map) can share a finished game and download the others':
+  - On a game's page › **Share with team** (or Settings › Team map › *Share every game with the team* to share each game by itself when it ends).
+  - ⋯ › **Team games**: the team's shared games, newest first, with who played, when, how long and the size. Tap ⬇︎ to download – it goes to iCloud Drive › AVM Tracker › **Team games** (and Files › On My iPhone › AVM Tracker › Team games), and the share sheet opens so you can AirDrop it to a computer, save it to Files or mail it.
+  - The video editors (AVM Swift 1.7.152, AVM Windows / Linux 1.7.152) use a downloaded teammate's game as a teammate: their route with heart rate and their dot on your video's map – never as your own game.
+  - Your shared games are listed under *Shared by you*: swipe left to take one off. Shared games come off by themselves after 60 days.
+  - Uses the app's iCloud (record type `TeamGame`); the package is the same one you export for the video editor.
+- In Finnish too.
+- App build 58.
+
 ## 1.26.2 – 2026-12-03
 
 - **iPhone › Live: the map follows you.** It used to stay where the game started and zoom out as the route grew; now it keeps your position in the middle, zoomed to about 700 m across. Drag the map to look around and it stops following; tap **Follow** to bring it back.
