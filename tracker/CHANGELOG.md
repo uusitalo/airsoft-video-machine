@@ -4,6 +4,12 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.30.2 – 2026-12-03
+
+- **AVM Live keeps the Apple TV awake.** With no one touching the remote, the Apple TV went to its screen saver and then to sleep; now it stays on while AVM Live's map is on screen (back to normal when you leave the app).
+- **Closer zoom on the team:** about 200 m across at the least (was about 450 m), with less empty room around the players.
+- App build 67.
+
 ## 1.30.1 – 2026-12-03
 
 - AVM Live: the ARM pop-ups are always on – the *Show new products from ARM* switch was taken away (as asked).

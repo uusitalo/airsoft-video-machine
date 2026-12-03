@@ -106,8 +106,14 @@ struct LiveView: View {
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
         }
-        .onAppear { ads.start() }
-        .onDisappear { ads.stop() }
+        .onAppear {
+            ads.start()
+            UIApplication.shared.isIdleTimerDisabled = true     // (1.30.2) no screen saver / sleep while AVM Live is watched
+        }
+        .onDisappear {
+            ads.stop()
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
         .onPlayPauseCommand { askCode = true }
         .onAppear {
             if store.players.isEmpty, let a = UserDefaults.standard.array(forKey: "lastArea") as? [Double], a.count == 4 {
@@ -147,8 +153,9 @@ struct LiveView: View {
         guard !list.isEmpty else { return }
         let lats = list.map(\.lat), lons = list.map(\.lon)
         let c = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2, longitude: (lons.min()! + lons.max()!) / 2)
-        let span = MKCoordinateSpan(latitudeDelta: max(0.004, (lats.max()! - lats.min()!) * 1.6),
-                                    longitudeDelta: max(0.006, (lons.max()! - lons.min()!) * 1.6))
+        // (1.30.2) closer: about 200 m across at the least (was about 450 m), and less room around the team
+        let span = MKCoordinateSpan(latitudeDelta: max(0.0018, (lats.max()! - lats.min()!) * 1.3),
+                                    longitudeDelta: max(0.0028, (lons.max()! - lons.min()!) * 1.3))
         withAnimation(.easeInOut(duration: fitted ? 1.5 : 0)) { camera = .region(MKCoordinateRegion(center: c, span: span)) }
         // (1.28.2) remembered: when no one is sharing, the map opens on the team's last area, not the whole country
         UserDefaults.standard.set([c.latitude, c.longitude, span.latitudeDelta, span.longitudeDelta], forKey: "lastArea")
