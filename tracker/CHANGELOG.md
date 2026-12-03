@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.30.1 – 2026-12-03
+
+- AVM Live: the ARM pop-ups are always on – the *Show new products from ARM* switch was taken away (as asked).
+- App build 66.
+
 ## 1.30.0 – 2026-12-03
 
 - **AVM Live: new products from ARM as a pop-up.** Like AVM Swift's product notification: a glass card slides in at the lower-left corner – the product photo, *NEW AT ARM*, the name and the price – for 8 seconds, one product every 3 minutes (the first a minute after opening), in turns.

@@ -51,7 +51,6 @@ struct CodeView: View {
     @EnvironmentObject private var store: LiveStore
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
-    @AppStorage(ShopAds.enabledKey) private var adsOn = true
 
     var body: some View {
         VStack(spacing: 40) {
@@ -64,10 +63,7 @@ struct CodeView: View {
                 .onSubmit { if !LiveStore.clean(text).isEmpty { store.follow(text); dismiss() } }
             Button("Follow") { store.follow(text); dismiss() }
                 .disabled(LiveStore.clean(text).isEmpty)
-            // (1.30.0)
-            Toggle("Show new products from ARM", isOn: $adsOn)
-                .frame(width: 700)
-                .onChange(of: adsOn) { _, _ in ShopAds.shared.start() }
+
         }
         .padding(80)
     }

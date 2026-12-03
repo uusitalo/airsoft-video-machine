@@ -5,7 +5,7 @@ import SwiftUI
 /// it reads the shop's public product sitemap (the shop's robots.txt allows it) every 6 hours, and every product
 /// it has not seen before is read (name, price, picture) and shown in turns, one every 3 minutes for 8 seconds.
 /// The first look only remembers the list, and shows the few most recently changed products so there is something.
-/// Products stay in the turn for 30 days. Settings: AVM Live › Change › "Show new products from ARM".
+/// Products stay in the turn for 30 days. Always on (1.30.1: the setting was taken away).
 @MainActor
 final class ShopAds: ObservableObject {
     static let shared = ShopAds()
@@ -20,7 +20,7 @@ final class ShopAds: ObservableObject {
     }
 
     static let enabledKey = "shopAdsOn"
-    static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+    static var enabled: Bool { true }     // (1.30.1) always on – no setting
 
     static let site = "https://verkkokauppa.matriarkka.fi"
     static let sitemap = site + "/fi-sitemap-products.xml"
