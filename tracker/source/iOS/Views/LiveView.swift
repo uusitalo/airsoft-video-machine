@@ -122,8 +122,18 @@ struct LiveView: View {
         }
     }
 
+    // (1.26.2) the map follows your position (zoomed to the play area); drag it to look around, Follow brings it back
+    @State private var mapPosition: MapCameraPosition = .automatic
+    @State private var following = true
+
+    private func followLast(animated: Bool = true) {
+        guard following, let last = live.route.last else { return }
+        let cam = MapCameraPosition.camera(MapCamera(centerCoordinate: last, distance: 700))
+        if animated { withAnimation(.easeInOut(duration: 0.8)) { mapPosition = cam } } else { mapPosition = cam }
+    }
+
     private var routeCard: some View {
-        Map {
+        Map(position: $mapPosition) {
             MapPolyline(coordinates: live.route).stroke(PhoneColors.zone(live.zone), lineWidth: 4)
             if let last = live.route.last {
                 Annotation("", coordinate: last) {
@@ -132,6 +142,26 @@ struct LiveView: View {
             }
         }
         .mapStyle(.hybrid(elevation: .flat))
+        .onMapCameraChange(frequency: .onEnd) { _ in
+            if mapPosition.positionedByUser { following = false }
+        }
+        .onChange(of: live.route.count) { _, _ in followLast() }
+        .onAppear { followLast(animated: false) }
+        .overlay(alignment: .topTrailing) {
+            if !following {
+                Button {
+                    following = true
+                    followLast()
+                } label: {
+                    Label("Follow", systemImage: "location.fill")
+                        .font(.footnote.bold())
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(10)
+            }
+        }
         .frame(height: 240)
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }

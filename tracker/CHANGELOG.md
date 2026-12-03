@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.26.2 – 2026-12-03
+
+- **iPhone › Live: the map follows you.** It used to stay where the game started and zoom out as the route grew; now it keeps your position in the middle, zoomed to about 700 m across. Drag the map to look around and it stops following; tap **Follow** to bring it back.
+- App build 57.
+
 ## 1.26.1 – 2026-12-02
 
 - **Upload to TestFlight.command** (in the AVM Tracker folder): double-click, choose iPhone + Watch, AVM Live (Apple TV) or both, press Enter – it builds, signs and uploads to App Store Connect with no clicking in Xcode. Uses the Apple account signed in to Xcode and the team from *Prepare for TestFlight*. If Apple already has that build number, type a bigger one when it asks.
