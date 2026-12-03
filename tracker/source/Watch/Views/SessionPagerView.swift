@@ -214,7 +214,7 @@ struct MainActionButton: View {
     @State private var pressBegan: Date?
     @State private var lastRelease: Date?
     @State private var pressing = false
-    @GestureState private var held = false
+    @State private var held = false
     @State private var count: Int?          // 5…1 while held
 
     private var startsRound: Bool { manager.activity.isAirsoft && !manager.inRound }
@@ -228,15 +228,10 @@ struct MainActionButton: View {
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .frame(maxWidth: .infinity)
         }
-        .buttonBorderShape(.capsule)
-        .quickGlassButton(team: count != nil ? Color.red : (startsRound ? Color.green : teamColor))
+        // (1.28.3) no extra gesture on the button any more: the hold is read from the button's own pressed state,
+        // which the system lets go of as soon as the finger starts a swipe – so the page always scrolls from here
+        .buttonStyle(HoldReportingStyle(tint: count != nil ? Color.red : (startsRound ? Color.green : teamColor), pressed: $held))
         .modifier(PrimaryActionShortcut())
-        // (1.15.2) a long-press that gives way to scrolling: it lets go as soon as the finger moves (before, a
-        // zero-distance drag here swallowed the swipe, so the page could not be scrolled from the button)
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 7, maximumDistance: 10)
-                .updating($held) { value, state, _ in state = value }
-        )
         .onChange(of: held) { _, down in
             if down {
                 pressing = true
@@ -1299,5 +1294,37 @@ struct HUDFrame: Shape {
             p.addLine(to: CGPoint(x: x, y: y + dy * l))
         }
         return p
+    }
+}
+
+
+/// (1.28.3) The big button's look (Liquid Glass capsule on watchOS 26, a tinted capsule before) as a button style that
+/// also tells whether it is held down. Being a plain button style, it adds no gesture, so swipes scroll the page.
+struct HoldReportingStyle: ButtonStyle {
+    let tint: Color?
+    @Binding var pressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.vertical, 12)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .modifier(HoldGlass(tint: tint))
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .contentShape(Capsule())
+            .onChange(of: configuration.isPressed) { _, p in pressed = p }
+    }
+}
+
+private struct HoldGlass: ViewModifier {
+    let tint: Color?
+    func body(content: Content) -> some View {
+        if #available(watchOS 26.0, *) {
+            let glass: Glass = tint.map { Glass.regular.tint($0.opacity(0.8)) } ?? Glass.regular
+            content.glassEffect(glass, in: Capsule())
+        } else {
+            content.background(Capsule().fill((tint ?? Color.gray).opacity(tint == nil ? 0.25 : 0.85)))
+        }
     }
 }

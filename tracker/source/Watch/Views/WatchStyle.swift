@@ -210,7 +210,7 @@ extension View {
     @ViewBuilder
     func glassTile<S: Shape>(_ shape: S, fallback: Color) -> some View {
         if #available(watchOS 26.0, *) {
-            self.glassEffect(.regular.interactive(), in: shape)
+            self.glassEffect(.regular, in: shape)      // (1.28.3) not .interactive(): it could hold on to a swipe
         } else {
             self.background(shape.fill(fallback))
         }
