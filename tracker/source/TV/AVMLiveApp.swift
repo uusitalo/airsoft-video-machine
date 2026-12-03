@@ -78,12 +78,16 @@ struct LiveView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            map
+            // (1.28.1) the map follows the players by itself; it no longer takes the remote's focus,
+            // so the sidebar's buttons are always reachable
+            map.disabled(true)
             sidebar
                 .frame(width: 620)
                 .background(.black.opacity(0.85))
+                .focusSection()
         }
         .ignoresSafeArea()
+        .onPlayPauseCommand { askCode = true }      // (1.28.1) Play/Pause on the remote: change the team code
         .onChange(of: store.players) { _, list in
             // follow the players: zoom to fit everyone when someone joins or leaves, and every 30 s (not on every step)
             if !fitted || list.count != lastCount || Date().timeIntervalSince(lastFit) > 30 { fit(list) }
@@ -130,7 +134,7 @@ struct LiveView: View {
                 Text("LIVE").font(.headline).foregroundStyle(.red)
                 Text("· \(store.code)").font(.headline).foregroundStyle(.secondary)
                 Spacer()
-                Button("Change") { askCode = true }.font(.caption)
+                Button("Change") { askCode = true }.font(.caption).lineLimit(1).fixedSize()
             }
             if let g = store.game {
                 VStack(alignment: .leading, spacing: 6) {
@@ -151,6 +155,7 @@ struct LiveView: View {
                 }
             }
             Button { askCode = true } label: { Label("Change team code", systemImage: "person.3") }
+            Text("Or press ⏯ on the remote.").font(.caption2).foregroundStyle(.secondary)
             Spacer(minLength: 0)
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Text(footer(ctx.date)).font(.caption).foregroundStyle(.secondary)
