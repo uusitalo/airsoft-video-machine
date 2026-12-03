@@ -4,6 +4,11 @@ Every change bumps `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the
 project and gets an entry here. The version shows in both apps (watch: start
 screen and Settings; iPhone: top left of the list and Settings).
 
+## 1.28.2 – 2026-12-03
+
+- **AVM Live (Apple TV) opens on the team's area.** When no one is sharing yet, the map shows where the team last played instead of all of Finland; as soon as players share, it zooms to fit them (and follows them, every 30 s or when someone joins or leaves).
+- App build 62.
+
 ## 1.28.1 – 2026-12-03
 
 - **AVM Live (Apple TV): the team-code buttons are easy to reach.** The map no longer catches the remote (it follows the players by itself), so swiping on the remote moves between the sidebar's buttons: *Change* at the top and *Change team code* at the bottom. **⏯ Play/Pause** on the remote opens the team code straight away. The *Change* button no longer breaks onto two lines.

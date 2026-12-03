@@ -87,7 +87,13 @@ struct LiveView: View {
                 .focusSection()
         }
         .ignoresSafeArea()
-        .onPlayPauseCommand { askCode = true }      // (1.28.1) Play/Pause on the remote: change the team code
+        .onPlayPauseCommand { askCode = true }
+        .onAppear {
+            if store.players.isEmpty, let a = UserDefaults.standard.array(forKey: "lastArea") as? [Double], a.count == 4 {
+                camera = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: a[0], longitude: a[1]),
+                                                    span: MKCoordinateSpan(latitudeDelta: a[2], longitudeDelta: a[3])))
+            }
+        }      // (1.28.1) Play/Pause on the remote: change the team code
         .onChange(of: store.players) { _, list in
             // follow the players: zoom to fit everyone when someone joins or leaves, and every 30 s (not on every step)
             if !fitted || list.count != lastCount || Date().timeIntervalSince(lastFit) > 30 { fit(list) }
@@ -123,6 +129,8 @@ struct LiveView: View {
         let span = MKCoordinateSpan(latitudeDelta: max(0.004, (lats.max()! - lats.min()!) * 1.6),
                                     longitudeDelta: max(0.006, (lons.max()! - lons.min()!) * 1.6))
         withAnimation(.easeInOut(duration: fitted ? 1.5 : 0)) { camera = .region(MKCoordinateRegion(center: c, span: span)) }
+        // (1.28.2) remembered: when no one is sharing, the map opens on the team's last area, not the whole country
+        UserDefaults.standard.set([c.latitude, c.longitude, span.latitudeDelta, span.longitudeDelta], forKey: "lastArea")
         fitted = true
         lastFit = Date()
     }
