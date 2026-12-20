@@ -284,8 +284,8 @@ from Apple Health. Works indoors too (the path comes from your steps).
 
 ## Starting it
 - **Windows:** unzip, double-click `AVM.exe`. "Windows protected your PC" → More info → Run anyway (not signed).
-- **Mac:** unzip, drag *AVM Swift* to Applications, right-click › Open the first time (not signed by Apple).
-  If it says "damaged": `xattr -dr com.apple.quarantine "/Applications/AVM Swift.app"`
+- **Mac:** unzip, drag *AVM Swift* to Applications and open it (signed and checked by Apple since 1.7.214).
+  Older versions: right-click › Open the first time; if it says "damaged": `xattr -dr com.apple.quarantine "/Applications/AVM Swift.app"`
 
 ## Included in the Windows build
 FFmpeg (GPL, gyan.dev builds — licence in the `ffmpeg` folder), a person-finder model from torchvision (BSD 3-Clause),
