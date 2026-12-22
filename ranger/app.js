@@ -218,7 +218,7 @@ function lobby(open){if(window.P2P)return lobbyP2P(open);if(ONLINE){const d=$('l
 let shown='';
 function ui(){const b=$('body'),y=shown==tab?b.scrollTop:0;shown=tab;$('tabs').replaceChildren(...Object.keys(TABS).map(k=>{const x=B(TABS[k][0],()=>{tab=k;ui()});x.setAttribute('role','tab');x.setAttribute('aria-selected',tab==k);return x}));b.replaceChildren();TABS[tab][1](b);b.scrollTop=y;selUI();$('undo').disabled=!hist.length}
 $('views').append(...Object.keys(VIEWS).map(k=>B(k,()=>R&&VIEWS[k]())));$('undo').onclick=undo;$('night').onclick=()=>{change(s=>{s.night=s.night?0:1;if(s.night)s.lights=1});ui()};
-if(window.P2P&&/^#[a-z0-9]{4,8}$/i.test(location.hash))setTimeout(()=>lobby(1),600);
+if(window.P2P&&/^#[a-z0-9]{4,8}$/i.test(location.hash))setTimeout(()=>play&&lobby(1),600);
 window.claude?.hot?.snapshot?.(()=>({S:S0}));
 window.__t={get S(){return S0},set:(f)=>{f(S0);apply(1);ui()},cam:(p,t,f)=>{cam.position.set(...p);orb.target.set(...t);cam.fov=f||36;cam.updateProjectionMatrix();orb.update()},draw:()=>{sight();R.render(scene,cam)},tab:t=>{tab=t;ui()},pick:i=>{sel=i;apply();ui()},get res(){return sightRes},get info(){return R.info.render},get truck(){return truck},view:k=>VIEWS[k]()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
