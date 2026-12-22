@@ -38,6 +38,7 @@ input[type=color]{width:44px;height:44px;padding:3px;border:1px solid var(--line
 .pause table{border-collapse:collapse;font-size:15px;text-align:left}.pause td,.pause th{padding:5px 8px;border-bottom:1px solid var(--line)}.pause td:not(:first-child),.pause th:not(:first-child){text-align:right}
 body.lean #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}body.lean #side,body.lean #views,body.lean #undo{display:none}.playing #plan{display:none}
 @media(min-width:821px){.fps #app{grid-template-columns:minmax(0,1fr) 0}.fps #side{display:none}}
+#note{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--bg);border-radius:8px;padding:8px 14px;font-weight:600;pointer-events:none;white-space:nowrap}#note[hidden]{display:none}.playing #note{bottom:auto;top:62px}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:#10181b;text-align:center;padding:20px}
 #side{display:grid;grid-template-rows:auto auto minmax(0,1fr);border-left:1px solid var(--line)}
 #tabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}
@@ -57,12 +58,12 @@ body.lean #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:
  <main id="stage"><canvas id="cv" tabindex="0" aria-label="3D view of the pickup and field. Drag to turn, scroll to zoom."></canvas>
   <div id="load">Building the truck…</div>
   <div id="top"><div><h1>Ranger airsoft planner</h1><div id="hint">Click a door to open it. Drag players and cover to move them.</div></div><div class="row"><button id="fps">Play FPS</button><button id="online">Play with friends</button><button id="drive">Drive</button><button id="fight">AI game</button><button id="map">Map</button><button id="plan" aria-pressed="false">Planner</button><button id="undo">Undo</button><button id="night" aria-pressed="false">Night</button></div></div>
-  <div id="views"></div><div id="play"></div><div id="lobby" hidden></div></main>
+  <div id="views"></div><div id="play"></div><div id="lobby" hidden></div><div id="note" role="status" hidden></div></main>
  <aside id="side"><div id="tabs" role="tablist"></div><section id="sel" hidden></section><section id="body"></section></aside>
 </div>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script src="lib/RoundedBoxGeometry.js"></script>
 <script src="lib/GLTFExporter.js"></script>
-<script src="truck.js?v=939a90b6"></script><script src="designs.js?v=6fcb9b71"></script><script src="field.js?v=e6171c54"></script><script src="haamaki.js?v=e14eb572"></script><script src="world.js?v=d6cdc594"></script><script src="physics.js?v=3a6f0274"></script><script src="people.js?v=f63ca302"></script><script src="hmlook.js?v=a5873db8"></script><script src="real.js?v=7c709a22"></script><script src="play.js?v=5ddd1fdd"></script><script src="lib/peerjs.min.js"></script><script src="p2p.js?v=acaaa36b"></script><script src="app.js?v=7d844369"></script>
+<script src="truck.js?v=939a90b6"></script><script src="designs.js?v=6fcb9b71"></script><script src="field.js?v=8aa57d4a"></script><script src="haamaki.js?v=e14eb572"></script><script src="world.js?v=d6cdc594"></script><script src="physics.js?v=3a6f0274"></script><script src="people.js?v=f63ca302"></script><script src="hmlook.js?v=03ee1e3e"></script><script src="real.js?v=79e6329a"></script><script src="ultra.js?v=81bedd88"></script><script src="play.js?v=5ddd1fdd"></script><script src="lib/peerjs.min.js"></script><script src="p2p.js?v=acaaa36b"></script><script src="app.js?v=6a63e8ae"></script>
 </body></html>
