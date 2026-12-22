@@ -1,6 +1,6 @@
 // Direct connections between players' browsers. A small free meeting server (PeerJS) only introduces them; game data goes straight between players.
 window.P2P=(()=>{
-const PRE='ranger-airsoft-v1-',ABC='abcdefghjkmnpqrstuvwxyz23456789',opt=()=>window.PEER_OPT||{};
+const PRE='ranger-airsoft-v2-',ABC='abcdefghjkmnpqrstuvwxyz23456789',opt=()=>window.PEER_OPT||{};
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>ABC[b%ABC.length]).join('');
 const mk=id=>new Promise((ok,no)=>{const p=id?new Peer(id,opt()):new Peer(opt());let done=0;const t=setTimeout(()=>{if(!done){done=1;p.destroy();no(new Error('timeout'))}},12000);p.on('open',()=>{if(!done){done=1;clearTimeout(t);ok(p)}});p.on('error',e=>{if(!done){done=1;clearTimeout(t);p.destroy();no(e)}})});
 async function join(code,say){
