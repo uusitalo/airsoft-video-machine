@@ -1,0 +1,2 @@
+three.js r147 and its example files (three.min.js, OrbitControls.js, RoundedBoxGeometry.js, GLTFExporter.js): MIT License, Copyright 2010-2022 three.js authors. https://github.com/mrdoob/three.js/blob/r147/LICENSE
+PeerJS 1.5.4 (peerjs.min.js): MIT License, Copyright 2015 Michelle Bu, Eric Zhang and contributors. https://github.com/peers/peerjs/blob/master/LICENSE
