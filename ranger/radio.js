@@ -21,8 +21,20 @@ const RADIO=(()=>{const TX=[
  /*17 lost them*/['Lost them, last seen {p}.'],
  /*18 back in*/['Back in the game.'],
  /*19 understood*/['Copy.','Understood, moving.'],
- /*20 regrouped*/['Regrouped, going again.']],COOL=[7,3,5,8,9,9,9,12,14,14,12,12,9,8,8,8,16,20,6,2,12],PRIO=[2,2,1,3,1,2,2,3,0,0,2,3,3,3,2,1,0,0,1,3,1];
-const KEY='ranger-radio',R={mode:2,send:null,N:TX.length};try{const v=localStorage.getItem(KEY);if(v!=null&&+v>=0&&+v<3)R.mode=+v}catch{}
+ /*20 regrouped*/['Regrouped, going again.'],
+ /*21 plan: left*/['New plan, everyone goes left.','All together, round the left.'],
+ /*22 plan: right*/['New plan, everyone goes right.','All together, round the right.'],
+ /*23 plan: both sides*/['Split up, both sides.'],
+ /*24 plan: wait*/['We stay here and let them come.'],
+ /*25 plan: middle*/['Straight through the middle, fast.'],
+ /*26 alone*/['I have an idea, going round alone.','I go alone, keep them busy.'],
+ /*27 ambush*/['Waiting for them here, {p}.','Let them come closer.'],
+ /*28 rush*/['I am going in, cover me!'],
+ /*29 with a friend*/['I am with you.']],COOL=[7,3,5,8,9,9,9,12,14,14,12,12,9,8,8,8,16,20,6,2,12,20,20,20,20,20,15,15,12,18],PRIO=[2,2,1,3,1,2,2,3,0,0,2,3,3,3,2,1,0,0,1,3,1,3,3,3,3,3,2,1,2,0];
+// how a man likes to play. Everyone has his own way; the medic stays with the others and the sniper keeps his distance
+const STY={rush:'Always wants forward',fox:'Goes round alone',lurk:'Waits in ambush',pal:'Stays with a friend',care:'Careful, uses cover'},PLN={left:21,right:22,both:23,wait:24,mid:25};
+const style=(kind,med,gi,r)=>med?'pal':kind==1?r<.6?'lurk':'care':gi==5?r<.5?'care':'pal':r<.24?'rush':r<.46?'fox':r<.64?'lurk':r<.80?'pal':'care';
+const KEY='ranger-radio',R={mode:2,send:null,N:TX.length,STY,PLN,style};try{const v=localStorage.getItem(KEY);if(v!=null&&+v>=0&&+v<3)R.mode=+v}catch{}
 const last={a:{},b:{}},lt={a:-9,b:-9};let box=null,q=[],busy=0,ac=null,nb=null;const now=()=>performance.now()/1000;
 const ctx=()=>{try{ac=ac||R.audio?.();return ac&&ac.state=='running'?ac:null}catch{return null}};
 const hiss=(d,v=.05)=>{const a=ctx();if(!a)return;if(!nb){nb=a.createBuffer(1,a.sampleRate,a.sampleRate);const x=nb.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;n.buffer=nb;f.type='bandpass';f.frequency.value=1900;f.Q.value=.9;g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d-.02);g.gain.linearRampToValueAtTime(0,t+d);n.connect(f);f.connect(g);g.connect(a.destination);n.start(t,Math.random()*.4,d+.02)};
