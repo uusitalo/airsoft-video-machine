@@ -5,6 +5,7 @@ const blob=(c,r,x,y,w,h,n=11)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*6.28
 const X=x=>(x+3)*px,Y=y=>PH-y*px; // metres to canvas
 const DESIGNS={
   factory:{name:'Factory paint',note:'One colour, gloss',cols:['#0f55b0'],matte:0,draw(){}},
+  raptor:{name:'Raptor black',note:'U-POL bed liner coating: rough, satin',cols:['#242628'],matte:0,grain:1,draw(){}},
   forest:{name:'Forest',note:'Big soft shapes for summer woods',cols:['#5c6642','#2e3a26','#7b6a48','#15180f'],matte:1,draw(c,C){const r=rng(7);for(const[i,n,w,h]of[[1,60,150,52],[2,42,120,42],[3,46,85,20]]){c.fillStyle=C[i];for(let k=0;k<n;k++)blob(c,r,r()*PW,r()*PH,w*(.6+r()),h*(.6+r()))}}},
   snow:{name:'Snow',note:'White with bare-branch streaks',cols:['#e9ecec','#8d979b','#3a4144'],matte:1,draw(c,C){const r=rng(21);for(const[i,n,l,w]of[[1,60,230,15],[2,70,150,7]]){c.strokeStyle=C[i];for(let k=0;k<n;k++){let x=r()*PW,y=r()*PH,a=-1.57+(r()-.5)*1.1;for(let s=0;s<5;s++){c.lineWidth=w*(1-s/6)*(.5+r());c.lineCap='round';c.beginPath();c.moveTo(x,y);x+=Math.cos(a)*l/5;y+=Math.sin(a)*l/5;c.lineTo(x,y);c.stroke();a+=(r()-.5)*.7}}}}},
   digital:{name:'Digital',note:'Pixel blocks, hides edges far away',cols:['#7f8670','#4c5443','#a9a78f','#23271f'],matte:1,draw(c,C){const r=rng(5),s=16,W=PW/s|0,H=PH/s+1|0;for(const[i,n,m]of[[1,95,46],[2,70,30],[3,85,16]]){c.fillStyle=C[i];for(let k=0;k<n;k++){let x=r()*W|0,y=r()*H|0;for(let j=0;j<m;j++){c.fillRect(x*s,y*s,s*(1+(r()*3|0)),s);x+=(r()*3|0)-1;y+=(r()*2.4|0)-1+(r()<.3?1:0)}}}}},
