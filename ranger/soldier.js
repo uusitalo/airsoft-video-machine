@@ -105,8 +105,9 @@ const ragWave=t=>{if(!rag)return;const p=rag.attributes.position;for(let i=0;i<p
 const cloth=()=>{ragGeo();const o=new THREE.Mesh(rag,ragM);o.castShadow=true;o.userData.skip=1;return o},HT=X3(...R.ha[1]).add(X3(...R.ha[1]).sub(X3(...R.el[1])).normalize().multiplyScalar(.085)),HV=X3(0,0,0);
 // ================= a living one
 const F1=Z(),F2=Z(),GT=Z();
+let BLG=null;
 class Man{constructor(o){this.o=o;this.kind=o.kind;this.B=[];for(let i=0;i<NB;i++)this.B.push({matrixWorld:new THREE.Matrix4()});this.M=this.B.map(q=>q.matrixWorld);const inv=this.B.map(()=>new THREE.Matrix4());this.sk=new THREE.Skeleton(this.B,inv);this.g=new THREE.Group();const m=mat(o.team,o.camo,0,o.opt),I=new THREE.Matrix4();
-  this.L=[0,1].map(l=>{const q=new THREE.SkinnedMesh(geo(o.kind,o.gear,l,o.x),m);q.bindMode='detached';q.bind(this.sk,I);q.castShadow=q.receiveShadow=true;q.visible=!l;q.userData.man=1;this.g.add(q);return q});if(o.face){this.fc=FACE.make(o.face,o.opt);this.g.add(this.fc)}if(REAL.blobM){const q=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),REAL.blobM);q.rotation.x=-Math.PI/2;q.position.y=.012;this.g.add(q);this.bl=q}
+  this.L=[0,1].map(l=>{const q=new THREE.SkinnedMesh(geo(o.kind,o.gear,l,o.x),m);q.bindMode='detached';q.bind(this.sk,I);q.castShadow=q.receiveShadow=true;q.visible=!l;q.userData.man=1;this.g.add(q);return q});if(o.face){this.fc=FACE.make(o.face,o.opt);this.g.add(this.fc)}if(REAL.blobM){const q=new THREE.Mesh(BLG||(BLG=new THREE.PlaneGeometry(.95,.95)),REAL.blobM);q.rotation.x=-Math.PI/2;q.position.y=.012;this.g.add(q);this.bl=q}
   this.w={stand:1,kneel:0,prone:0,hit:0,aid:0,sit:0,mount:0};this.v=Z();this.gw=0;this.sp=0;this.mx=1;this.mz=0;this.ph=Math.random();this.a=0;this.rk=0;this.t=Math.random()*50;this.pit=0;this.turn=0;this.fall=0;this.skip=0;this.first=1;LIVE.add(this)}
  lod(v){this.L[0].visible=!v;this.L[1].visible=!!v;this.far=v}
  dispose(){LIVE.delete(this);this.g.parent?.remove(this.g);this.sk.dispose?.()}

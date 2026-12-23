@@ -21,19 +21,19 @@ const G=[
  {n:'Marui Hi-Capa 5.1',d:'Gas pistol, longer and more accurate',v:89,k:.0138,h:.141,sv:.013,sh:.032,st:.021,cd:.12,mag:31,mags:4,rel:1.25,zero:28,reach:60,hip:.0112,ads:.0031,kick:.0115,mv:1.11,semi:1,side:1,sy:.0405,ai:[72,44,2,1.3]},
  {n:'Gate PTX',d:'HPA pistol with 80 BBs',v:91,k:.0138,h:.140,sv:.010,sh:.030,st:.020,cd:.10,mag:80,mags:3,rel:1.4,zero:28,reach:62,hip:.0112,ads:.0033,kick:.0085,mv:1.10,semi:1,side:1,sy:.0405,ai:[72,44,2,1.3]}];
 // ---- BBs by the book: energy at the muzzle and weight give the speed, the size of the ball gives the air drag.
-// JOULE per gun; USUAL the weight most people put in it; HOP the backspin set so that a level shot rises a little (about half a metre) and then falls.
+// JOULE per gun, inside the limits of the Battlegroup 2026 rules (1.7 J, machine guns 2 J, DMR 2.5 J, bolt action 4 J); USUAL the weight most people put in it; HOP the backspin set so that a level shot rises a little (about half a metre) and then falls.
 // That gives an M4 about 90 m at the very most and a 3 J sniper about 125 m; both drop fast at the end.
-const NG=G.length,BBG=[.25,.28,.36,.43],DRAG=[0.02915,0.02602,0.02024,0.01695],JOULE=[1.7,3,1.7,1.7,1.3,1.7,2.3,1,1,1.7,1.5,1.55,1.7,1,1,1.1],USUAL=[1,3,1,1,0,1,2,0,0,1,1,1,1,0,0,0],HOP=[[0.187,0.1682,0.1915,0.187,0.1955,0.1915,0.1761,0.2007,0.1981,0.187,0.1911,0.1892,0.187,0.1981,0.2007,0.1944],[0.1847,0.1641,0.1888,0.1847,0.1943,0.1888,0.1728,0.2011,0.1987,0.1847,0.1893,0.1874,0.1847,0.1987,0.2011,0.1946],[0.183,0.1585,0.1865,0.183,0.1953,0.1865,0.1689,0.2054,0.2034,0.183,0.1888,0.1866,0.183,0.2034,0.2054,0.1983],[0.1845,0.1571,0.1876,0.1845,0.1986,0.1876,0.1688,0.2111,0.2093,0.1845,0.191,0.1888,0.1845,0.2093,0.2111,0.2034]],EVEN=[1.10,1,.84,.74];
+const NG=G.length,BBG=[.25,.28,.36,.43],DRAG=[0.02915,0.02602,0.02024,0.01695],JOULE=[1.7,3,2,1.7,1.3,2,2.5,1,1,1.7,1.5,1.55,1.7,1,1,1.1],USUAL=[1,3,1,1,0,1,2,0,0,1,1,1,1,0,0,0],HOP=[[0.187,0.1682,0.183,0.187,0.1955,0.183,0.1722,0.2007,0.1981,0.187,0.1911,0.1892,0.187,0.1981,0.2007,0.1944],[0.1847,0.1641,0.1799,0.1847,0.1943,0.1799,0.1688,0.2011,0.1987,0.1847,0.1893,0.1874,0.1847,0.1987,0.2011,0.1946],[0.183,0.1585,0.1768,0.183,0.1953,0.1768,0.1645,0.2054,0.2034,0.183,0.1888,0.1866,0.183,0.2034,0.2054,0.1983],[0.1845,0.1571,0.1772,0.1845,0.1986,0.1772,0.1641,0.2111,0.2093,0.1845,0.191,0.1888,0.1845,0.2093,0.2111,0.2034]],EVEN=[1.10,1,.84,.74];
 const BBS=[['The usual ones'],['0.28 g'],['0.36 g'],['0.43 g']];
 for(let b=1;b<4;b++)for(let i=0;i<NG;i++)G.push({...G[i]});
 G.forEach((g,n)=>{const i=n%NG,b=n>>4,w=b||USUAL[i],s=EVEN[w]/EVEN[USUAL[i]];g.J=JOULE[i];g.bb=BBG[w];g.v=Math.sqrt(2*g.J/(g.bb/1000));g.k=DRAG[w];g.h=HOP[w][i];g.sv*=s;g.sh*=s*.6;g.st*=s});
 const MAIN=[0,3,4,5,6,1,7,9,10,11,12],SIDE=[8,13,14,15,7,4,1];
 // mags: share of the usual magazines, mv speed, stam stamina, vis how easily seen, smoke cans
-const GEAR={std:{n:'Standard vest',d:'Usual magazines, 1 smoke',mags:1,mv:1,stam:1,vis:1,smoke:1},
- light:{n:'Light kit',d:'Faster, tires later, fewer magazines',mags:.6,mv:1.08,stam:1.35,vis:.88,smoke:1},
- heavy:{n:'Heavy vest',d:'Twice the magazines, 3 smokes, slower',mags:2,mv:.92,stam:.8,vis:1.08,smoke:3},
- ghillie:{n:'Ghillie suit',d:'Hard to notice when still, slower',mags:.7,mv:.9,stam:.85,vis:.5,smoke:1},
- medic:{n:'Medic bag',d:'Bandages hit teammates back into the game, 2 smokes',mags:.7,mv:1.02,stam:1.05,vis:1,smoke:2,med:1}};
+const GEAR={std:{n:'Standard vest',d:'Usual magazines, 1 smoke, 2 BB grenades',mags:1,mv:1,stam:1,vis:1,smoke:1,gre:2},
+ light:{n:'Light kit',d:'Faster, tires later, fewer magazines, 1 BB grenade',mags:.6,mv:1.08,stam:1.35,vis:.88,smoke:1,gre:1},
+ heavy:{n:'Heavy vest',d:'Twice the magazines, 3 smokes, 4 BB grenades, slower',mags:2,mv:.92,stam:.8,vis:1.08,smoke:3,gre:4},
+ ghillie:{n:'Ghillie suit',d:'Hard to notice when still, slower, 1 BB grenade',mags:.7,mv:.9,stam:.85,vis:.5,smoke:1,gre:1},
+ medic:{n:'Medic bag',d:'Bandages hit teammates back into the game, 2 smokes, 1 BB grenade',mags:.7,mv:1.02,stam:1.05,vis:1,smoke:2,gre:1,med:1}};
 const CAMO={green:['Green',[1,1,1]],tan:['Tan',[1.75,1.42,1.02]],black:['Black',[.34,.35,.38]],grey:['Grey',[1.5,1.62,1.75]],m05:['Finnish woodland',[.55,.75,.6]],multi:['Dry woodland',[1.35,1.2,.9]],dark:['Dark camo',[.5,.52,.56]]};
 // looks only: no effect on the game
 const HEAD={helmet:'Helmet',cap:'Cap',boonie:'Boonie hat',beanie:'Beanie',warq:'WARQ FIRST helmet'},BACK={none:'Nothing',pack:'Backpack',radio:'Radio'};
@@ -72,7 +72,8 @@ const parts=(i,view)=>{if(i==0||i==1){const r=REAL.gunParts[i](view);return[[r[0
 // ---- smoke: cans that make a cloud for a while. You can neither see nor be seen through it
 const SM=[],LIFE=45,GROW=5;let smI=null,smM=null;
 const smR=s=>s.t<0?0:5.2*Math.min(1,.25+s.t/GROW)*(s.t>LIFE-9?Math.max(0,(LIFE-s.t)/9):1);
-const throwSmoke=(o,d,far=1)=>{SM.push({x:o.x,y:o.y,z:o.z,vx:d.x*13*far,vy:d.y*13*far+3.4,vz:d.z*13*far,t:-1.6,a:Math.random()*6.28});if(SM.length>24)SM.shift()};
+// far: the speed of the throw next to an ordinary one
+const throwSmoke=(o,d,far=1)=>{SM.push({x:o.x,y:o.y,z:o.z,vx:d.x*13*far,vy:d.y*13*far+3.4*Math.min(1,.3+.7*far),vz:d.z*13*far,t:-1.6,a:Math.random()*6.28});if(SM.length>24)SM.shift()};
 // land at a chosen spot
 const lob=(o,x,z)=>{const L=Math.hypot(x-o.x,z-o.z)||.01,T=.7+L*.035,y=ter(x,z)-o.y;SM.push({x:o.x,y:o.y,z:o.z,vx:(x-o.x)/T,vz:(z-o.z)/T,vy:(y+4.905*T*T)/T,t:-T-.3,a:Math.random()*6.28,ex:[x,z]});if(SM.length>24)SM.shift()};
 const smoked=(o,d,t)=>{if(!SM.length)return 0;let n=0;for(const s of SM){const r=smR(s);if(r<1)continue;const x=s.x-o.x,y=s.y+1.1-o.y,z=s.z-o.z,q=clamp(x*d.x+y*d.y+z*d.z,0,t),a=x-d.x*q,b=(y-d.y*q)*1.35,c=z-d.z*q,m=r*r-(a*a+b*b+c*c);if(m>0){n+=2*Math.sqrt(m);if(n>2.2)return 1}}return 0};

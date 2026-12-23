@@ -9,6 +9,8 @@ const learn=(t,e,x,z,sure)=>{const k=B.know[t].get(e);if(k&&!sure&&B.t-k.t<4)ret
 const no=u=>U().filter(q=>q.team==u.team).indexOf(u)+1,radio=(u,c,x,z,sq)=>u&&RADIO.say(u.team,sq&&u.sq?1:0,sq&&u.sq?u.sq.i+1:no(u),c,x,z,u);
 B.down=u=>{if(!B.on)return;if(!radio(u,U().some(q=>q!==u&&q.team==u.team&&q.med&&!q.out)&&R()<.5?13:1,u.x,u.z))0;const k=U().find(q=>q.team!=u.team&&!q.out&&q.f===u);if(k)radio(k,2,u.x,u.z);if(u.sq)u.sq.lost=B.t};
 const fresh=(t,s=20)=>{const L=[];for(const[e,k]of B.know[t])if(!e.out&&B.t-k.t<s)L.push([e,k]);return L};
+// a BB came close: get behind something that stands between, and stay down until it is quiet
+B.duck=(u,e)=>{if(!B.on||u.out||(u.dkT||0)>B.t)return 0;u.dkT=B.t+1.5+R()*1.5;const x=e?.x??u.x+Math.cos(-u.yaw)*20,z=e?.z??u.z+Math.sin(-u.yaw)*20,d=Math.atan2(z-u.z,x-u.x),T=U().filter(q=>q!==u&&!q.out&&hy(q.x-u.x,q.z-u.z)<12).map(q=>[q.go?.[0]??q.x,q.go?.[1]??q.z]),c=nav().cover(u.x,u.z,d,hy(x-u.x,z-u.z)<16?6:11,T);u.dkA=d;u.dkH=B.t+(c?3:1.6)+R()*(u.sty=='care'?5:u.sty=='rush'?1.6:3.2);if(c&&hy(c[0]-u.x,c[1]-u.z)>.6){u.go=[c[0],c[1]];u.cov=null;u.st='dive';u.t=3.5;u.path=null}else{u.st='down';u.path=null;u.hm=c?[c[0],c[1]]:null}return 1};
 B.heard=(u,e)=>{if(e&&B.on)learn(u.team,e,e.x+(R()-.5)*9,e.z+(R()-.5)*9,0)};
 // noticing takes time: distance, posture, movement, shots, and which way you look
 const aware=(u,e,dt)=>{const M=u.nb||(u.nb=new Map()),v=M.get(e)||0,L=u.see(e,u.p=='prone'?.45:1.62,1);if(!L){if(v)M.set(e,Math.max(0,v-dt*.35));return 0}const k=[.8,1.15,1.6][lvl()]*SENSE.rate(u,e,L,B.t),q=Math.min(1.7,v+k*dt);M.set(e,q);if(q>=1){learn(u.team,e,e.x,e.z,1);return L}return 0};
@@ -61,11 +63,13 @@ const turnTo=(u,a,dt,w=3)=>{let d=-a-u.yaw;d=Math.atan2(Math.sin(d),Math.cos(d))
 // returns 1 when he has done something this step, 0 when he is in a fire fight and the old rules for shooting from cover go on
 B.step=(u,dt)=>{const s=u.sq;u.loud=Math.max(0,(u.loud||0)-dt);if((u.eq=(u.eq??R()*.25)-dt)<0){u.eq=.25;const f=look(u,.25);if(f){if(u.f!==f&&B.t-(u.lf??-99)>3)u.cd=Math.max(u.cd,[.55,.35,.2][lvl()]+R()*.4);u.f=f;u.lf=B.t}else if(u.f&&(u.f.out||B.t-(u.lf??-99)>3.2)){u.f=null;if(u.st!='run')u.st='think'}}
  let f=u.f&&!u.f.out?u.f:null;
+ if(u.st=='dive'){const d=u.move(dt,4.7);u.sp=4.7;u.put();if(d<.4||(u.t<0)){u.st='down';u.hm=[u.x,u.z];u.sp=0}return 1}
+ if(u.st=='down'){/* behind it: low while BBs fly, then up to look and shoot */u.sp=0;if(B.t>u.dkH){u.st='think'}else if(f&&B.t-(u.hot??-99)>.9){u.st='peek';u.t=1.2+R()*1.6;u.side=R()<.5?-1:1;u.stay=1+(R()*3|0);return 0}else{turnTo(u,u.dkA,dt,5);u.pose(!u.hm||B.t-(u.hot??-99)<2.4?'prone':'kneel');u.put();return 1}}
  // in ambush: not a sound before they are close or have found him
  if(f&&u.own?.k=='lurk'&&u.kind!=1&&hy(f.x-u.x,f.z-u.z)>30&&B.t-(u.hot??-99)>3)f=null;
  if(f){const D=hy(f.x-u.x,f.z-u.z);
   // on the way round, not seen yet: keep going quietly
-  if(u.st=='think'&&s&&!u.there&&u.seat&&s.job!='base'&&s.job!='guard'&&D>12&&B.t-(u.brk||0)>9&&R()<(s.job=='back'?.8:.22+u.bold*.35)){u.brk=B.t;u.path=null;u.st='move'}
+  if(u.st=='think'&&s&&!u.there&&u.seat&&s.job!='base'&&s.job!='guard'&&D>12&&B.t-(u.brk||0)>9&&B.t-(u.hot??-99)>4&&R()<(s.job=='back'?.8:.22+u.bold*.35)){u.brk=B.t;u.path=null;u.st='move'}
   if(u.st=='move'&&B.t-(u.brk??-99)<3.5&&s){}
   else if(u.st=='move'&&s&&(s.job=='left'||s.job=='right')&&D>30&&!(f.f===u)&&u.bold>.35&&B.t-(u.hot??-99)>4){}
   else if(u.st=='move'||u.st=='watch'||u.st=='think'){/* fight from here: something to hide behind within a few steps */const d=Math.atan2(f.z-u.z,f.x-u.x),c=nav().cover(u.x,u.z,d,D<14?5:8.5,U().filter(q=>q!==u&&!q.out&&hy(q.x-u.x,q.z-u.z)<10).map(q=>[q.go?.[0]??q.x,q.go?.[1]??q.z]));if(c&&hy(c[0]-u.x,c[1]-u.z)>.5){u.go=[c[0],c[1]];u.cov=null;u.st='run';u.t=4}else{u.st='peek';u.t=1+R()*1.6;u.side=R()<.5?-1:1}u.stay=1+(R()*3|0);return 0}
