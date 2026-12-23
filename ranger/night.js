@@ -11,7 +11,7 @@ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),ex=new THREE.Vector3(1,0,0
 const GLOW=[null,[.42,1,.30],[1,.26,.14]];
 // ---- tracers: called for each BB in the air
 NI.t0=()=>{tn=0};
-NI.trace=(p,dir,L,b)=>{if(tn>=TN)return;const day=X.S().night?1:.42,k=(1-Math.min(.7,b.t*.55))*day,g=GLOW[b.tr],D=p.distanceTo(cam.position),r=Math.max(.0055,D*.0011*cam.fov/50);q.setFromUnitVectors(ex,dir);tc.setMatrixAt(tn,m4.compose(p,q,s.set(Math.max(r,L*1.5),r,r)));tc.setColorAt(tn,C.setRGB(g[0]*2.4*k+.5*k,g[1]*2.4*k+.5*k,g[2]*2.4*k+.5*k));const R=Math.max(.16,D*.018*cam.fov/50);tg.setMatrixAt(tn,m4.compose(p,cam.quaternion,s.set(R,R,R)));tg.setColorAt(tn,C.setRGB(g[0]*.75*k,g[1]*.75*k,g[2]*.75*k));tn++};
+NI.trace=(p,dir,L,b)=>{if(tn>=TN)return;const day=[.42,1,.8][X.S().night],k=(1-Math.min(.7,b.t*.55))*day,g=GLOW[b.tr],D=p.distanceTo(cam.position),r=Math.max(.0055,D*.0011*cam.fov/50);q.setFromUnitVectors(ex,dir);tc.setMatrixAt(tn,m4.compose(p,q,s.set(Math.max(r,L*1.5),r,r)));tc.setColorAt(tn,C.setRGB(g[0]*2.4*k+.5*k,g[1]*2.4*k+.5*k,g[2]*2.4*k+.5*k));const R=Math.max(.16,D*.018*cam.fov/50);tg.setMatrixAt(tn,m4.compose(p,cam.quaternion,s.set(R,R,R)));tg.setColorAt(tn,C.setRGB(g[0]*.75*k,g[1]*.75*k,g[2]*.75*k));tn++};
 NI.t1=()=>{for(const I of[tg,tc]){I.count=tn;I.visible=tn>0;if(tn){I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true}}};
 // ---- lamps. L: [{x,y,z,dx,dy,dz,me}]
 NI.step=(on,L,F)=>{on=on&&X.S().night?1:0;NI.on=on;const n=on?NI.n:0;for(let i=0;i<3;i++)if(sp[i].visible!=i<n)sp[i].visible=i<n;NI.L=on?L:[];if(!on){glare.visible=cone.visible=false;return}
@@ -20,6 +20,7 @@ NI.step=(on,L,F)=>{on=on&&X.S().night?1:0;NI.on=on;const n=on?NI.n:0;for(let i=0
  glare.count=k;cone.count=j;glare.visible=k>0;cone.visible=j>0;for(const I of[glare,cone])if(I.count){I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true}};
 // ---- who sees what in the dark: a shape close by, whatever a lamp or the truck's lights hit, and anyone who shows a light
 const inBeam=(x,z,dx,dz,e,R,w)=>{const u=e.x-x,v=e.z-z,l=Math.hypot(u,v);return l<R&&(u*dx+v*dz)>l*w};
-NI.R=15;
-NI.sees=(v,e,L)=>{if(!NI.on||L<NI.R)return 1;if(e.trT>0&&L<85||e.loud>0&&L<28)return 1;if(e.lampOn){const a=-(e.yaw||0),t=((v.x-e.x)*Math.cos(a)+(v.z-e.z)*Math.sin(a))/L;if(L<(t>.2?100:t>-.4?55:24))return 1}if(e.veh||e.gunner)if(X.S().lights&&L<90)return 1;if(v.lampOn&&inBeam(v.x,v.z,Math.cos(v.yaw),-Math.sin(v.yaw),e,46,.90))return 1;if(X.lit()&&inBeam(X.car.x,X.car.z,Math.cos(X.car.yaw),-Math.sin(X.car.yaw),e,42,.88))return 1;for(const l of NI.L)if(inBeam(l.x,l.z,l.dx,l.dz,e,30,.955)&&L<60)return 1;return 0};
+// at dusk a man is seen a good deal further than at night
+NI.far=()=>X.S().night==2?58:15;
+NI.sees=(v,e,L)=>{if(!NI.on||L<NI.far())return 1;if(e.trT>0&&L<85||e.loud>0&&L<28)return 1;if(e.lampOn){const a=-(e.yaw||0),t=((v.x-e.x)*Math.cos(a)+(v.z-e.z)*Math.sin(a))/L;if(L<(t>.2?100:t>-.4?55:24))return 1}if(e.veh||e.gunner)if(X.S().lights&&L<90)return 1;if(v.lampOn&&inBeam(v.x,v.z,Math.cos(v.yaw),-Math.sin(v.yaw),e,46,.90))return 1;if(X.lit()&&inBeam(X.car.x,X.car.z,Math.cos(X.car.yaw),-Math.sin(X.car.yaw),e,42,.88))return 1;for(const l of NI.L)if(inBeam(l.x,l.z,l.dx,l.dz,e,30,.955)&&L<60)return 1;return 0};
 return NI}

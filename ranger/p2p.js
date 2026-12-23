@@ -57,3 +57,17 @@ async function join(code,say){
   addEventListener('pagehide',()=>{for(const[,e]of L)try{e.conn.close()}catch{}door.p?.destroy();me.destroy()});
   return room}
 return{join,newCode,check,verdict}})();
+// ---- games that anyone may join. Each open game takes one of a few well-known names on the meeting server and answers when a menu asks.
+// Question and answer go only through that server: looking at the list makes no connection to anybody's computer.
+P2P.open=(()=>{const PUB='ranger-airsoft-open1-',N=12,opt=()=>window.PEER_OPT||{},rx=/^[a-z0-9]{4,8}$/;
+const peer=id=>new Promise((ok,no)=>{if(typeof Peer=='undefined')return no(new Error('lib'));const p=id?new Peer(id,opt()):new Peer(opt());let d=0;const t=setTimeout(()=>{if(!d){d=1;p.destroy();no(new Error('timeout'))}},12000);p.on('open',()=>{if(!d){d=1;clearTimeout(t);ok(p)}});p.on('error',e=>{if(!d){d=1;clearTimeout(t);p.destroy();no(e)}})});
+const say=(p,to,o)=>{try{if(p.open)p.socket.send({type:'CANDIDATE',dst:to,payload:o})}catch{}},hear=(p,f)=>p.socket.on('message',m=>{if(m?.type=='CANDIDATE'&&typeof m.src=='string'&&m.payload&&typeof m.payload=='object')f(m.src,m.payload)});
+// show a game: get() gives what the list shows, or null when somebody else in the game does it
+const show=get=>{let p=null,off=0,busy=0,n=0,at=0;const take=async()=>{if(busy||p||off||!get())return;busy=1;for(let i=0;i<N&&!off&&!p;i++){try{const q=await peer(PUB+i);if(off){q.destroy();break}p=q;q.on('disconnected',()=>{if(!off&&p===q)try{q.reconnect()}catch{}});q.on('close',()=>{if(p===q)p=null});hear(q,(src,m)=>{if(m.uag!==1)return;const t=Date.now();if(t-at>1000){at=t;n=0}if(++n>40)return;const g=get();if(g)say(q,src,{uag:2,g})})}catch(e){if(e?.type!='unavailable-id')break}}busy=0};
+ const drop=()=>{const q=p;p=null;q?.destroy()},tick=setInterval(()=>{if(get())take();else if(p)drop()},5000);take();addEventListener('pagehide',drop);return()=>{off=1;clearInterval(tick);drop()}};
+// look for games: calls back with the list whenever it changes
+const clean=(g,f)=>{if(!g||typeof g!='object'||typeof g.c!='string'||!rx.test(g.c))return null;const i=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b?v|0:a;return{c:g.c,n:f(g.n),m:String(g.m??'').slice(0,2),t:g.t?1:0,p:i(g.p,1,16),h:i(g.h,0,2),w:g.w?1:0,b:i(g.b,0,30)}};
+const look=(name,cb)=>{let p=null,off=0,busy=0,last='',t=null;const L=new Map(),tell=()=>{const n=Date.now();for(const[k,g]of L)if(n-g.at>16000)L.delete(k);const a=[...L.values()].map(g=>g.g).sort((x,y)=>y.p-x.p||(x.c<y.c?-1:1)),s=JSON.stringify(a);if(s!==last){last=s;cb(a)}};
+ const ask=async()=>{if(off||busy||document.hidden)return;if(!p){busy=1;try{const q=await peer();if(off){q.destroy();return}p=q;q.on('close',()=>{if(p===q)p=null});q.on('disconnected',()=>{if(p===q){p=null;q.destroy()}});hear(q,(src,m)=>{if(m.uag!==2||!src.startsWith(PUB))return;const g=clean(m.g,name);if(g&&L.size<40){L.set(g.c,{g,at:Date.now()});clearTimeout(t);t=setTimeout(tell,250)}})}catch{return}finally{busy=0}}for(let i=0;i<N;i++)say(p,PUB+i,{uag:1});setTimeout(()=>{if(!off)tell()},2500)};
+ const iv=setInterval(ask,12000);ask();return()=>{off=1;clearInterval(iv);clearTimeout(t);p?.destroy()}};
+return{show,look}})();
