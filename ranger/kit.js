@@ -4,7 +4,7 @@ const ARMS=(()=>{
 // rel reload time, zero sight distance, hip/ads spread, kick, mv walking speed, scope [least, most] zoom, min shortest allowed distance, ai [seeing range, shooting range, BBs in a burst, spread]
 const G=[
  {n:'M4',d:'All-round rifle, single shots',v:97,k:.0135,h:.145,sv:.012,sh:.03,st:.020,cd:.11,mag:120,mags:5,rel:1.7,zero:45,reach:90,hip:.013,ads:.0022,kick:.0065,mv:1,semi:1,sy:.0952,ai:[78,72,4,1]},
- {n:'Sniper',d:'Bolt action with a scope',v:112,k:.0100,h:.135,sv:.004,sh:.010,st:.005,cd:1.35,mag:25,mags:4,rel:2.6,zero:80,reach:120,hip:.03,ads:.0008,kick:.022,mv:.95,bolt:1,scope:[3,9],min:20,sy:.088,ai:[118,118,1,1]},
+ {n:'Sniper',d:'Bolt action with a scope, about 2.5 s between shots',v:112,k:.0100,h:.135,sv:.004,sh:.010,st:.005,cd:2.5,mag:25,mags:4,rel:2.6,zero:80,reach:120,hip:.03,ads:.0008,kick:.022,mv:.95,bolt:1,scope:[3,9],min:20,sy:.088,ai:[118,118,1,1]},
  {n:'Mounted gun',v:100,k:.0132,h:.149,sv:.015,sh:.04,st:.028,cd:.07,mag:1e9,mags:0,rel:0,zero:50,reach:90,ai:[92,88,8,1]},
  {n:'AK-47',d:'Bigger magazine, kicks more',v:96,k:.0135,h:.145,sv:.014,sh:.034,st:.024,cd:.12,mag:150,mags:5,rel:2.1,zero:45,reach:88,hip:.014,ads:.0027,kick:.0085,mv:.98,semi:1,sy:.0665,ai:[78,72,4,1.05]},
  {n:'SMG',d:'Short, quick and light',v:88,k:.0135,h:.152,sv:.015,sh:.035,st:.024,cd:.10,mag:130,mags:6,rel:1.4,zero:35,reach:75,hip:.0085,ads:.0030,kick:.005,mv:1.08,semi:1,sy:.0655,ai:[72,56,6,1.1]},
