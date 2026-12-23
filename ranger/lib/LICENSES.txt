@@ -5,5 +5,9 @@ Häämäki map
 Contains data from the National Land Survey of Finland (elevation model 2 m, laser scanning data 2023, orthophoto 2026), licence CC BY 4.0, https://www.maanmittauslaitos.fi/en/opendata-licence-cc40
 Road: © OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/copyright
 
+Kakskerta map
+Contains data from the National Land Survey of Finland (elevation model 2 m, laser scanning data 2025, orthophotos 2025 and 2026), licence CC BY 4.0, https://www.maanmittauslaitos.fi/en/opendata-licence-cc40
+Roads: © OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/copyright
+
 Ultra graphics
 Skies, scanned trees, stones, wood and ground textures: Poly Haven, https://polyhaven.com, CC0 (public domain). Edited: baked, resized and combined.
