@@ -24,8 +24,8 @@ const CAMO={green:['Green',[1,1,1]],tan:['Tan',[1.75,1.42,1.02]],black:['Black',
 const CLASS={rifle:['Rifleman, M4',0,'std'],ak:['Rifleman, AK-47',3,'std'],smg:['Scout, SMG',4,'light'],sup:['Support, M249',5,'heavy'],dmr:['Marksman, DMR',6,'std'],sniper:['Sniper',1,'ghillie'],shot:['Shotgun',7,'std'],medic:['Medic',4,'medic']};
 const classFor=(i,n)=>{if(n>3&&(n>12?i%10==9:i==n-1))return'sniper';if(n>3&&i%10==1)return'medic';if(n>5&&i%10==3)return'sup';if(n>7&&i%10==6)return'dmr';if(n>9&&i%10==8)return'shot';return i%5==4?'smg':i%3==2?'ak':'rifle'};
 // ---- your own kit, kept in this browser
-const KEY='ranger-kit';let mine={a:0,b:8,g:'std',c:'green'};
-const clean=o=>({a:MAIN.includes(o?.a)?o.a:0,b:SIDE.includes(o?.b)&&o.b!==o.a?o.b:8,g:Object.hasOwn(GEAR,o?.g||'')?o.g:'std',c:Object.hasOwn(CAMO,o?.c||'')?o.c:'green'});
+const KEY='ranger-kit';let mine={a:0,b:8,g:'std',c:'green',l:1,t:0};
+const clean=o=>({a:MAIN.includes(o?.a)?o.a:0,b:SIDE.includes(o?.b)&&o.b!==o.a?o.b:8,g:Object.hasOwn(GEAR,o?.g||'')?o.g:'std',c:Object.hasOwn(CAMO,o?.c||'')?o.c:'green',l:o?.l===0?0:1,t:o?.t===1||o?.t===2?o.t:0});
 try{mine=clean(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}};
 // ---- models. Along +x, grip near -0.08, left hand near +0.2. Each returns [geometry, colour name] pairs
@@ -63,5 +63,5 @@ const panel=(host,done)=>{const el=(t,c,x)=>{const e=document.createElement(t);i
  const info=i=>{const g=G[i];return g.d+'. '+g.reach+' m, '+mags(i,mine.g)+' × '+g.mag+' BBs'+(g.min?', at least '+g.min+' m away':'')};
  const sec=(t,L)=>{const d=el('div','kg');d.append(...L);c.append(el('h3','',t),d)};c.append(el('h2','','Guns and gear'));
  sec('Main gun (1)',MAIN.map(i=>opt(G[i].n,info(i),mine.a==i,()=>{mine.a=i;if(mine.b==i)mine.b=8},P[i])));sec('Second gun (2)',SIDE.filter(i=>i!=mine.a).map(i=>opt(G[i].n,info(i),mine.b==i,()=>mine.b=i,P[i])));
- sec('Gear',Object.entries(GEAR).map(([k,g])=>opt(g.n,g.d,mine.g==k,()=>mine.g=k)));sec('Clothing',Object.entries(CAMO).map(([k,g])=>opt(g[0],'',mine.c==k,()=>mine.c=k)));const b=el('button','go','Done');b.type='button';b.onclick=()=>{host.hidden=true;host.replaceChildren();done?.()};c.append(b);host.append(c)};
+ sec('Gear',Object.entries(GEAR).map(([k,g])=>opt(g.n,g.d,mine.g==k,()=>mine.g=k)));sec('Clothing',Object.entries(CAMO).map(([k,g])=>opt(g[0],'',mine.c==k,()=>mine.c=k)));sec('Flashlight on the gun',[opt('Flashlight','L turns it on and off. In the dark you see 45 m, and everyone sees you',mine.l==1,()=>mine.l=1),opt('No flashlight','',mine.l==0,()=>mine.l=0)]);sec('Tracer unit on the barrel',[opt('None','',mine.t==0,()=>mine.t=0),opt('Green','BBs glow in flight. They show your aim, and where you are',mine.t==1,()=>mine.t=1),opt('Red','The same in red',mine.t==2,()=>mine.t=2)]);const b=el('button','go','Done');b.type='button';b.onclick=()=>{host.hidden=true;host.replaceChildren();done?.()};c.append(b);host.append(c)};
 return{G,MAIN,SIDE,GEAR,CAMO,CLASS,classFor,clean,parts,HOLD,MUZ,LENS,mags,panel,SM,smStep,smoked,lob,throwSmoke,LIFE,get mine(){return mine}}})();

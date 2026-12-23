@@ -178,12 +178,12 @@ U.enter=(sun,hemi,k,night)=>{const v=setT[k];if(!v)return false;const K=night?{.
  // hide what the scans replace
  if(!hidden.length)REAL.inner.traverse(o=>{if(o.isInstancedMesh&&!o.userData.stay)hidden.push(o)});hidden.forEach(o=>o.visible=false);REAL.forest.visible=false;for(const n in props.d.near){old[n]=old[n]===undefined?REAL.near[n]||null:old[n];REAL.near[n]=props.d.near[n]}
  scene.background=null;scene.fog=null;scene.environment=envFor(k+(night?'n':''));sun.color.setRGB(...K.sun);sun.intensity=K.I;hemi.intensity=0;sun.shadow.radius=k=='w'?3:2;sun.shadow.bias=-.0005;
- Object.assign(M.f.uniforms,{});U.ev=K.ev;M.f.uniforms.uEv.value=K.ev*(U.ad||1);M.f.uniforms.uFog.value=U.top?K.fog*.12:K.fog;M.f.uniforms.uShade.value.set(...K.shade);R.toneMapping=THREE.NoToneMapping;if(!rt)U.size();farShadow();return true};
+ Object.assign(M.f.uniforms,{});U.nt=night?1:0;U.ev=K.ev*(night&&U.top?5:1);M.f.uniforms.uEv.value=U.ev*(U.ad||1);M.f.uniforms.uFog.value=U.top?K.fog*.12:K.fog;M.f.uniforms.uShade.value.set(...K.shade);R.toneMapping=THREE.NoToneMapping;if(!rt)U.size();farShadow();return true};
 U.leave=()=>{if(!U.on)return;U.on=0;grp.visible=false;hidden.forEach(o=>o.visible=true);REAL.ground.traverse(o=>{if(o.isMesh)o.material=REAL.gm});for(const n in old)if(old[n])REAL.near[n]=old[n];else delete REAL.near[n];old={};R.toneMapping=THREE.ACESFilmicToneMapping};
 // seen from above: no treetops, no grass in the way
 // a bush under the wheels: 62.83 is ten full turns, the picture stays the same and the shader knows
 U.flat=b=>{if(U.bm)for(const[k,i]of b.u||[]){const a=U.bm[k].geometry.attributes.iB,v=a.getY(i);if((v>40)!=!!b.h0){a.setY(i,v+(b.h0?62.83185:-62.83185));a.needsUpdate=true}}};
-U.map=v=>{U.top=v;if(U.disc)U.disc.visible=!!v;for(const m of[mT,mB,mS,mU])if(m)m.visible=!v;grass.forEach(g=>g.visible=!v);if(plants)plants.forEach(p=>p.o.visible=!v)};
+U.map=v=>{U.top=v;if(U.disc)U.disc.material.color.setScalar(U.nt?.16:1);if(U.nt!=null&&U.on)U.ev=(U.nt?LOOK.n.ev:U.ev)*(U.nt&&v?5:1);if(U.disc)U.disc.visible=!!v;for(const m of[mT,mB,mS,mU])if(m)m.visible=!v;grass.forEach(g=>g.visible=!v);if(plants)plants.forEach(p=>p.o.visible=!v)};
 U.size=()=>{if(!R)return;const s=R.getDrawingBufferSize(new THREE.Vector2());if(s.x==W&&s.y==H&&rt)return;W=s.x;H=s.y;targets()};
 U.quality2=q=>{if(plants)plants.forEach((p,i)=>p.o.geometry.instanceCount=Math.round(p.N*([1,.75,.45,.18][q]??.18)))};
 U.quality=q=>{if(q==U.q)return;U.q=q;if(rt)targets();if(grass.length){grass[0].geometry.instanceCount=[11000,8000,4500,2500][q]||2500;grass[1].geometry.instanceCount=[19000,12000,6000,0][q]||0}U.quality2(q)};
