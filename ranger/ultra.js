@@ -173,7 +173,7 @@ const mergeP=L=>{const n=['position','normal','uv'],P=[[],[],[]],X=[];let o=0;fo
 U.init=(r,s,c)=>{R=r;scene=s;cam=c};
 U.load=(k,say)=>{if(!R.capabilities.isWebGL2)return Promise.reject(new Error('webgl2'));if(!grp)build();return season(k,say)};
 U.has=k=>!!setT[k];
-const hidden=[];
+const hidden=[];let small=0,out=null,pp=null,cp=null,fogK=0;
 U.enter=(sun,hemi,k,night)=>{const v=setT[k];if(!v)return false;const K=night?{...LOOK[k],...LOOK.n,sky:LOOK[k].sky,u:LOOK[k].u}:LOOK[k];U.on=1;grp.visible=true;const e=K.el*Math.PI/180;sunDir=V(Math.cos(e)*Math.cos(AZ),Math.sin(e),Math.cos(e)*Math.sin(AZ)).normalize();U.sun=sunDir;G.uSun.value.copy(sunDir);G.tS.value=v.sky;G.uRot.value.set(LOOK[k].u-.5-AZ/6.2831853,0);G.uGnd.value.set(...K.ground);G.uNight.value=night?1:0;G.uSk.value=LOOK[k].sk;M.f.uniforms.tH.value=gr.u.tH.value;M.f.uniforms.uN.value=gr.u.uN.value;G.uSnow.value=k=='w'?1:0;G.uSunC.value.setRGB(...K.sun).multiplyScalar(night?.02:1);
  const set=(m,c,n)=>{m.userData.u.tC.value=c;m.userData.u.tN.value=n};set(mT,v.tree,v.treeN);set(mB,v.birch,v.birchN);set(mS,v.sap,v.sapN);set(mJ,v.jun,v.junN);if(v.bush)set(mU,v.bush,v.bushN);
  for(const[i,I]of trunkI.entries()){const m=I.material;if(i==0){if(!m.map){m.map=v.bark;m.normalMap=v.barkN;v.bark.repeat.set(1,3);v.barkN.repeat.set(1,3)}}else if(!m.map)m.map=REAL.birchBark||null;m.needsUpdate=true}
@@ -182,13 +182,13 @@ U.enter=(sun,hemi,k,night)=>{const v=setT[k];if(!v)return false;const K=night?{.
  // hide what the scans replace
  if(!hidden.length)REAL.inner.traverse(o=>{if(o.isInstancedMesh&&!o.userData.stay)hidden.push(o)});hidden.forEach(o=>o.visible=false);REAL.forest.visible=false;for(const n in props.d.near){old[n]=old[n]===undefined?REAL.near[n]||null:old[n];REAL.near[n]=props.d.near[n]}
  scene.background=null;scene.fog=null;scene.environment=U.noEnv?null:envFor(k+(night?'n':''));sun.color.setRGB(...K.sun);sun.intensity=K.I;hemi.intensity=0;skyLight(k+(night?'n':''),scene.environment,hemi);sun.shadow.radius=k=='w'?3:2;sun.shadow.bias=-.0005;
- Object.assign(M.f.uniforms,{});U.nt=night?1:0;U.ev=K.ev*(night&&U.top?5:1);M.f.uniforms.uEv.value=U.ev*(U.ad||1);M.f.uniforms.uFog.value=U.top?K.fog*.12:K.fog;M.f.uniforms.uShade.value.set(...K.shade);R.toneMapping=THREE.NoToneMapping;if(!rt)U.size();farShadow();return true};
+ Object.assign(M.f.uniforms,{});U.nt=night?1:0;U.ev=K.ev*(night&&U.top?5:1);M.f.uniforms.uEv.value=U.ev*(U.ad||1);fogK=K.fog;M.f.uniforms.uFog.value=U.top?K.fog*.12:K.fog;M.f.uniforms.uShade.value.set(...K.shade);R.toneMapping=THREE.NoToneMapping;if(!rt)U.size();farShadow();return true};
 U.leave=()=>{if(!U.on)return;U.on=0;grp.visible=false;hidden.forEach(o=>o.visible=true);REAL.ground.traverse(o=>{if(o.isMesh)o.material=REAL.gm});for(const n in old)if(old[n])REAL.near[n]=old[n];else delete REAL.near[n];old={};R.toneMapping=THREE.ACESFilmicToneMapping};
 // seen from above: no treetops, no grass in the way
 // a bush under the wheels: 62.83 is ten full turns, the picture stays the same and the shader knows
 U.flat=b=>{if(U.bm)for(const[k,i]of b.u||[]){const a=U.bm[k].geometry.attributes.iB,v=a.getY(i);if((v>40)!=!!b.h0){a.setY(i,v+(b.h0?62.83185:-62.83185));a.needsUpdate=true}}};
 U.map=v=>{U.top=v;if(U.disc)U.disc.material.color.setScalar(U.nt?.16:1);if(U.nt!=null&&U.on)U.ev=(U.nt?LOOK.n.ev:U.ev)*(U.nt&&v?5:1);if(U.disc)U.disc.visible=!!v;for(const m of[mT,mB,mS,mU])if(m)m.visible=!v;grass.forEach(g=>g.visible=!v);if(plants)plants.forEach(p=>p.o.visible=!v)};
-U.size=()=>{if(!R)return;const s=R.getDrawingBufferSize(new THREE.Vector2());if(s.x==W&&s.y==H&&rt)return;W=s.x;H=s.y;targets()};
+U.size=()=>{if(!R||small)return;const s=R.getDrawingBufferSize(new THREE.Vector2());if(s.x==W&&s.y==H&&rt)return;W=s.x;H=s.y;targets()};
 U.quality2=q=>{if(plants)plants.forEach((p,i)=>p.o.geometry.instanceCount=Math.round(p.N*([1,.75,.45,.18][q]??.18)))};
 U.quality=q=>{if(q==U.q)return;U.q=q;if(rt)targets();if(grass.length){grass[0].geometry.instanceCount=[11000,8000,4500,2500][q]||2500;grass[1].geometry.instanceCount=[19000,12000,6000,0][q]||0}U.quality2(q)};
 const vs=V(0,0,0);
@@ -200,5 +200,9 @@ U.render=near=>{U.size();const c=M.c,u=M.f.uniforms;G.uT.value=performance.now()
  let src=rt.texture,w=W,h=H;for(let i=0;i<bl.length;i++){const m=M.dn.uniforms;m.tA.value=src;m.px.value.set(1/w,1/h);m.th.value=i==0?.0001:0;blit(M.dn,bl[i]);src=bl[i].texture;w=bl[i].width;h=bl[i].height}
  const ac=R.autoClear;R.autoClear=false;for(let i=bl.length-1;i>0;i--){const m=M.up.uniforms;m.tA.value=bl[i].texture;m.px.value.set(1/bl[i].width,1/bl[i].height);blit(M.up,bl[i-1])}R.autoClear=ac;
  vs.copy(sunDir).multiplyScalar(500).add(vs.clone().setFromMatrixPosition(cam.matrixWorld)).project(cam);{const f=V(0,0,-1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())).dot(sunDir),k=G.uNight.value?0:clamp((f-.25)*1.6,0,1)*(G.uSnow.value?.40:.12);const m=M.sh.uniforms;m.sp.value.set(vs.x*.5+.5,vs.y*.5+.5);m.k.value=k;if(k>0)blit(M.sh,sh);else{R.setRenderTarget(sh);R.clear()}}
- u.tAO.value=ao2.texture;u.tBl.value=bl[0].texture;u.tSh.value=sh.texture;u.uCam.value.setFromMatrixPosition(cam.matrixWorld);u.uT.value=G.uT.value;if(near)u.uNear.value.set(near[0],near[1],near[2],0);blit(M.f,null)};
+ u.tAO.value=ao2.texture;u.tBl.value=bl[0].texture;u.tSh.value=sh.texture;u.uCam.value.setFromMatrixPosition(cam.matrixWorld);u.uT.value=G.uT.value;if(near)u.uNear.value.set(near[0],near[1],near[2],0);blit(M.f,small?out:null)};
+// a small picture from another camera, with the same finish; it is kept and shown again until the next one
+U.pip=(pc,w,h)=>{if(!rt)U.size();w=Math.max(16,w|0);h=Math.max(16,h|0);const s=[rt,ao,ao2,sh,bl,W,H,cam,U.q,U.ad,U.at,U.ev],fg=M.f.uniforms.uFog.value,au=R.shadowMap.autoUpdate;U.q=3;W=w;H=h;if(!pp||pp.w!=w||pp.h!=h){if(pp){for(const t of[pp.t[0],pp.t[1],pp.t[2],pp.t[3],...pp.t[4],pp.o])t.dispose();pp.t[0].depthTexture?.dispose()}rt=ao=ao2=sh=null;bl=[];targets();pp={w,h,t:[rt,ao,ao2,sh,bl],o:new THREE.WebGLRenderTarget(w,h,{depthBuffer:false}),ad:1,at:performance.now()}}else[rt,ao,ao2,sh,bl]=pp.t;cam=pc;small=1;out=pp.o;U.ad=pp.ad;U.at=pp.at;M.f.uniforms.uFog.value=fogK;R.shadowMap.autoUpdate=false;
+ try{U.render()}finally{pp.ad=U.ad;pp.at=U.at;small=0;[rt,ao,ao2,sh,bl,W,H,cam,U.q,U.ad,U.at,U.ev]=s;M.f.uniforms.uFog.value=fg;R.shadowMap.autoUpdate=au;R.setRenderTarget(null)}};
+U.pipShow=(x,y,w,h)=>{if(!pp)return;cp=cp||pass('uniform sampler2D tA;void main(){gl_FragColor=vec4(texture2D(tA,v).rgb,1.);}',{tA:u1(null)});cp.uniforms.tA.value=pp.o.texture;const z=R.getSize(new THREE.Vector2()),ac=R.autoClear;R.autoClear=false;R.setRenderTarget(null);R.setViewport(x,z.y-y-h,w,h);blit(cp,null);R.setViewport(0,0,z.x,z.y);R.autoClear=ac};
 U.M=M;U.G=G;U.grp=()=>grp;return U})();

@@ -48,7 +48,7 @@ class Unit{constructor(team,x,z,r,extra,kind=0,cls){this.role(cls||(kind?'sniper
  get gy(){return ter(this.x,this.z)}
  eye(){return V(this.x,this.gy+this.h[1],this.z)}
  // detail by how big he looks on the screen
- lod(){const c=A.cam,m=this.man,d=Math.hypot(this.x-c.position.x,this.gy+1-c.position.y,this.z-c.position.z)*c.fov/68,v=d>(this.lo?.86:1)*(ULTRA.q>2?18:ULTRA.q>1?26:40)?1:0;this.lo=v;if(m&&m.far!=v)m.lod(v)}
+ lod(){let c=A.cam,m=this.man,d=Math.hypot(this.x-c.position.x,this.gy+1-c.position.y,this.z-c.position.z)*c.fov/68,v=d>(this.lo?.86:1)*(ULTRA.q>2?18:ULTRA.q>1?26:40)?1:0;this.lo=v;const q=TAC?.pipAt;if(q&&v&&Math.hypot(this.x-q[0],this.z-q[1])<20)v=0;if(m&&m.far!=v)m.lod(v)}
  see(e,hgt,free1){const o=this.eye();o.y=this.gy+(hgt||this.h[1]);const t=V(e.x,e.gy+Math.max(.3,e.h[0]*.78),e.z),d=t.sub(o),L=d.length();d.divideScalar(L);if(L>(GUN[this.gi].ai[0]+4)||blocked(o,d,L-.35))return 0;if(!NI.sees(this,e,L))return 0;if(!free1&&e.human&&(this.nt?.get(e)||0)<1)return 0;if(L>18){let n=0;treesAlong(o,d,L-2,1.5,(b,a)=>{if(a>6)n++});if(L*(1+n*.07)>(GUN[this.gi].ai[0]+4))return 0}for(const b of A.carB)if(rayBox(b,o,d)<L-.35)return 0;if(veil(o,d,L)>.95)return 0;return L}
  notice(e,dt){const M=this.nt||(this.nt=new Map()),v=M.get(e)||0,L=this.see(e,1.62,1);let k=0;if(L){const a=Math.atan2(e.z-this.z,e.x-this.x)+this.yaw,front=Math.cos(a)>.25?1:.28,low=[1,.6,.28][e.crouch||0]*(e.vis??1),mv=e.sp>4?1.7:e.sp>.6?1:.5,sh=e.loud>0?3.2:1;let n=0;if(L>14&&WORLD.real)treesNear(e.x,e.z,4,()=>n++);k=Math.min(6,(e.gunner?1.5:1)*[.8,1.15,1.6][P.opt.level]*front*low*mv*sh*(n?.65:1)*Math.pow(26/Math.max(L,3),1.35))}M.set(e,clamp(v+(L?k*dt:-dt*.12),0,1.6))}
  // a BB just went past: get down

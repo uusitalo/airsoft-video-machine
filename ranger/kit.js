@@ -5,10 +5,10 @@ const ARMS=(()=>{
 const G=[
  {n:'M4',d:'All-round rifle, single shots',v:97,k:.0135,h:.145,sv:.012,sh:.03,st:.020,cd:.11,mag:120,mags:5,rel:1.7,zero:45,reach:90,hip:.013,ads:.0022,kick:.0065,mv:1,semi:1,sy:.0952,ai:[78,72,4,1]},
  {n:'Sniper',d:'Bolt action with a scope',v:112,k:.0100,h:.135,sv:.004,sh:.010,st:.005,cd:1.35,mag:25,mags:4,rel:2.6,zero:80,reach:120,hip:.03,ads:.0008,kick:.022,mv:.95,bolt:1,scope:[3,9],min:20,sy:.088,ai:[118,118,1,1]},
- {n:'Mounted gun',v:97,k:.0135,h:.145,sv:.015,sh:.04,st:.028,cd:.07,mag:1e9,mags:0,rel:0,zero:45,reach:90,ai:[78,75,8,1]},
+ {n:'Mounted gun',v:100,k:.0132,h:.149,sv:.015,sh:.04,st:.028,cd:.07,mag:1e9,mags:0,rel:0,zero:50,reach:90,ai:[92,88,8,1]},
  {n:'AK-47',d:'Bigger magazine, kicks more',v:96,k:.0135,h:.145,sv:.014,sh:.034,st:.024,cd:.12,mag:150,mags:5,rel:2.1,zero:45,reach:88,hip:.014,ads:.0027,kick:.0085,mv:.98,semi:1,sy:.0665,ai:[78,72,4,1.05]},
  {n:'SMG',d:'Short, quick and light',v:88,k:.0135,h:.152,sv:.015,sh:.035,st:.024,cd:.10,mag:130,mags:6,rel:1.4,zero:35,reach:75,hip:.0085,ads:.0030,kick:.005,mv:1.08,semi:1,sy:.0655,ai:[72,56,6,1.1]},
- {n:'M249',d:'The only full auto gun. 900 BBs, slow to carry',v:98,k:.0135,h:.144,sv:.014,sh:.036,st:.026,cd:.056,mag:900,mags:2,rel:5.5,zero:50,reach:90,hip:.024,ads:.0034,kick:.0030,mv:.82,auto:1,heavy:1,sy:.104,ai:[80,76,16,1.3]},
+ {n:'M249',d:'The only full auto gun. 900 BBs, slow to carry',v:100,k:.0132,h:.149,sv:.014,sh:.036,st:.026,cd:.056,mag:900,mags:2,rel:5.5,zero:50,reach:90,hip:.024,ads:.0034,kick:.0030,mv:.82,auto:1,heavy:1,sy:.104,ai:[92,88,16,1.3]},
  {n:'DMR',d:'Single shots, accurate, small scope',v:107,k:.0115,h:.139,sv:.006,sh:.016,st:.009,cd:.24,mag:60,mags:6,rel:2,zero:60,reach:105,hip:.018,ads:.0012,kick:.010,mv:.96,semi:1,scope:[2,4],min:12,sy:.098,ai:[100,96,1,.62]},
  {n:'Shotgun',d:'Three BBs per shot, close range',v:86,k:.0135,h:.150,sv:.03,sh:.07,st:.05,cd:.72,mag:30,mags:6,rel:1.5,zero:25,reach:55,hip:.017,ads:.011,kick:.026,mv:1.02,semi:1,pel:3,pump:1,sy:.046,ai:[72,38,1,2.4]},
  {n:'Pistol',d:'Light sidearm',v:88,k:.0140,h:.140,sv:.02,sh:.045,st:.03,cd:.13,mag:24,mags:4,rel:1.2,zero:25,reach:55,hip:.011,ads:.0042,kick:.012,mv:1.12,semi:1,side:1,sy:.0405,ai:[72,40,2,1.4]},
