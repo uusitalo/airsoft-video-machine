@@ -2,9 +2,9 @@
 window.P2P=(()=>{
 const PRE='ranger-airsoft-v5-',ABC='abcdefghjkmnpqrstuvwxyz23456789',opt=()=>window.PEER_OPT||{};
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>ABC[b%ABC.length]).join('');
-const mk=id=>new Promise((ok,no)=>{const p=id?new Peer(id,opt()):new Peer(opt());let done=0;const t=setTimeout(()=>{if(!done){done=1;p.destroy();no(new Error('timeout'))}},12000);p.on('open',()=>{if(!done){done=1;clearTimeout(t);ok(p)}});p.on('error',e=>{if(!done){done=1;clearTimeout(t);p.destroy();no(e)}})});
+const net=e=>{e.net=1;return e},mk=id=>new Promise((ok,no)=>{const p=id?new Peer(id,opt()):new Peer(opt());let done=0;const t=setTimeout(()=>{if(!done){done=1;p.destroy();no(new Error('timeout'))}},12000);p.on('open',()=>{if(!done){done=1;clearTimeout(t);ok(p)}});p.on('error',e=>{if(!done){done=1;clearTimeout(t);p.destroy();no(e)}})});
 async function join(code,say){
-  say('Contacting the meeting server…');let me;try{me=await mk()}catch{throw new Error('Could not reach the meeting server. Check your connection and try again.')}
+  say('Contacting the meeting server…');let me;try{me=await mk().catch(e=>{if(e.message=='timeout')throw e;say('No answer yet, trying once more…');return new Promise(r=>setTimeout(r,1500)).then(()=>mk())})}catch{/* is it the server, or this network? */let up=0;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);up=(await fetch('https://0.peerjs.com/peerjs/id?ts='+Date.now(),{signal:c.signal})).ok?1:0;clearTimeout(t)}catch{}const e=new Error(up?'The meeting server answers, but this network blocks the live connection that the game needs. That is common on work and school networks. Use your home network or your phone’s connection.':navigator.onLine===false?'You are offline. Connect to the internet and try again.':'This network does not let the game reach the meeting server. That is common on work and school networks. Use your home network or your phone’s connection.');throw net(e)}
   const id=me.id,L=new Map(),H=[],MS=new Map(),MQ=new Map(),MH=[],door={p:null};let mine={},closed=false,snap=null;
   const self=()=>({peer:id,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:mine});
   const fire=()=>{snap=null;for(const h of H)h({peers:room.peers()})};
@@ -32,8 +32,8 @@ async function join(code,say){
   const openDoor=async()=>{if(door.p||closed)return!!door.p;try{const p=await mk(PRE+code);if(closed){p.destroy();return false}door.p=p;p.on('connection',c=>c.on('open',()=>{c.send(JSON.stringify([id,...L.keys()]));setTimeout(()=>c.close(),3000)}));p.on('disconnected',()=>{if(!closed)try{p.reconnect()}catch{}});p.on('close',()=>{door.p=null});return true}catch{return false}};
   const ask=()=>new Promise(ok=>{const c=me.connect(PRE+code,{reliable:true,serialization:'raw'}),end=v=>{clearTimeout(t);me.off('error',er);ok(v)},er=()=>end(null),t=setTimeout(()=>end(null),9000);me.on('error',er);c.on('data',d=>{try{const a=JSON.parse(d);end(Array.isArray(a)?a.filter(x=>typeof x=='string'&&x.length<80&&x!==id).slice(0,15):null)}catch{end(null)}c.close()})});
   say('Looking for the game…');let found=null;for(let i=0;i<3&&!found;i++){if(await openDoor())break;found=await ask()}
-  if(!door.p&&!found){me.destroy();throw new Error('That game did not answer. Try again in a moment, or use another code.')}
-  if(found?.length){say('Joining '+found.length+(found.length==1?' player…':' players…'));const r=await Promise.all(found.map(dial));if(!r.some(Boolean)){me.destroy();throw new Error('Your network blocks direct connections to the other players. Try another network, such as a phone hotspot.')}}
+  if(!door.p&&!found){me.destroy();throw net(new Error('That game did not answer. Try again in a moment, or use another code.'))}
+  if(found?.length){say('Joining '+found.length+(found.length==1?' player…':' players…'));let r=await Promise.all(found.map(dial));if(!r.some(Boolean)){say('Trying the connection once more…');r=await Promise.all(found.map(dial))}if(!r.some(Boolean)){me.destroy();throw net(new Error('This network blocks direct connections to the other players. Use your home network or your phone’s connection.'))}}
   // wait for the first state from each player, so that teams come out even
   for(let i=0;i<25&&[...L.values()].some(e=>!e.presence.r);i++)await new Promise(r=>setTimeout(r,100));
   const room={id,code,voice,send:(o,to)=>{const s=JSON.stringify(o);for(const q of to??L.keys())if(L.has(q))post(q,s)},onMsg:h=>{MH.push(h)},connected:()=>!closed,onPeers:h=>{H.push(h);setTimeout(()=>h({peers:room.peers()}),0);return()=>{}},
