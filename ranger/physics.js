@@ -22,6 +22,17 @@ const surface=(x,z,win)=>{if(WORLD.onRoad(x,z)){if(onA(x,z))return win?{mu:.40,r
  // water gathers in the hollows
  const y=ter(x,z),hol=(ter(x+7,z)+ter(x-7,z)+ter(x,z+7)+ter(x,z-7))/4-y,mud=clamp((hol-.08)*3+patch(x,z)*.45-.12,0,1);
  return{mu:lerp(lerp(.60,.63,F),.40,mud),rr:lerp(lerp(.05,.055,F),.13,mud),C:1.22,kp:.20,soft:lerp(.22,1,mud),am:lerp(lerp(.022,.034,F),.012,mud),n:mud>.45?'mud':F>.5?'forest floor':'grass'}};
+// ---- logs, piles and stones the wheels can climb: height over the ground
+const OG=new Map(),ok2=(i,j)=>i*8192+j;for(const s of WORLD.SOLIDS||[])if(s.drv&&s.drv.k<5){const e=[Math.abs(s.c)*s.hx+Math.abs(s.s)*s.hz+.8,Math.abs(s.s)*s.hx+Math.abs(s.c)*s.hz+.8];for(let i=Math.floor((s.x-e[0])/2);i<=Math.floor((s.x+e[0])/2);i++)for(let j=Math.floor((s.z-e[1])/2);j<=Math.floor((s.z+e[1])/2);j++){const k=ok2(i,j);(OG.get(k)||OG.set(k,[]).get(k)).push(s)}}
+const near=(x,z)=>OG.get(ok2(Math.floor(x/2),Math.floor(z/2)));
+const over=(L,x,z,hard)=>{let m=0;for(const s of L){const dx=x-s.x,dz=z-s.z,X=Math.abs(dx*s.c-dz*s.s),Z=Math.abs(dx*s.s+dz*s.c),d=s.drv;let y=0;
+ if(d.k==1){if(X<s.hx&&Z<d.r)y=d.r*.8+Math.sqrt(d.r*d.r-Z*Z)}
+ else if(d.k==2){const u=Z/(s.hz+.28),e=s.hx+.15-X;if(u<1&&e>0)y=d.h*(1-u*u)*Math.min(1,e/.35)}
+ else if(d.k==3){if(!hard){const q=(X/s.hx)**2+(Z/s.hz/1.1)**2;if(q<1)y=(s.fl?.15:.32)*(1-q)}}
+ else{const q=(X/s.hx)**2+(Z/s.hz)**2;if(q<1)y=d.h*Math.sqrt(1-q)}
+ if(y>m)m=y}return m};
+c.gnd=(x,z)=>{const L=near(x,z);return ter(x,z)+(L?over(L,x,z):0)};
+const KS=[-.36,-.29,-.22,-.15,-.08,0,.08,.15,.22,.29,.36].map(k=>[k,r-Math.sqrt(r*r-k*k)]);
 const bumps=(x,z)=>Math.sin(x*2.1+Math.sin(z*.9)*1.6)*Math.sin(z*2.5+Math.sin(x*.8)*1.3)*.65+Math.sin(x*4.3+z*3.1)*Math.sin(z*4.9-x*1.7)*.35;
 const curve=(s,C)=>s<1e-6?0:Math.sin(C*Math.atan(Math.tan(Math.PI/2/C)*s));
 const angle=w=>{const k=Math.tan(c.st*Math.PI/180);return Math.atan2(3*k,3-w.z*k)};// the inner wheel turns more
@@ -43,15 +54,18 @@ function sub(ctl,win){f.set(0,-m*G,0);t.set(0,0,0);up.set(0,1,0).applyQuaternion
   for(const w of W){rc.set(w.x,.335+.35,w.z).sub(COM).applyQuaternion(c.q);const px=c.p.x+rc.x,py=c.p.y+rc.y,pz=c.p.z+rc.z,An=w.f?angle(w):0;
     // a tyre is round: it touches a step before its middle is there
     let s=w.len+r;const Sf=w.S,am=Sf?Sf.am:0,sink=Sf?Sf.soft*.018+w.dig*.10:0,dx=(a.x*Math.cos(An))*.23,dz=(a.z*Math.cos(An))*.23;for(let i=0;i<2;i++){const X=px-up.x*s,Z=pz-up.z*s;s+=(py-up.y*s-ter(X,Z))/Math.max(.35,up.y)}
-    {const X=px-up.x*s,Z=pz-up.z*s,y=ter(X,Z),e=Math.max(0,ter(X+dx,Z+dz)-a.y*.23-y-.068,ter(X-dx,Z-dz)+a.y*.23-y-.068);s-=(e+am*bumps(X,Z)-sink)/Math.max(.35,up.y);if(!Sf||Math.abs(X-w.sx)+Math.abs(Z-w.sz)>.35||w.win!=win){w.S=surface(X,Z,win);w.sx=X;w.sz=Z;w.win=win}}
+    {const X=px-up.x*s,Z=pz-up.z*s,y=ter(X,Z),L=near(X,Z)||near(X+dx*1.6,Z+dz*1.6)||near(X-dx*1.6,Z-dz*1.6);let e=Math.max(0,ter(X+dx,Z+dz)-a.y*.23-y-.068,ter(X-dx,Z-dz)+a.y*.23-y-.068);w.kb=0;w.ob=0;
+     // something to climb: find where on its rim the wheel touches it
+     if(L){const cx=Math.cos(An),ux=a.x*cx,uz=a.z*cx,up0=a.y*cx;for(const[k,q]of KS){const x1=X+ux*k,z1=Z+uz*k,l=near(x1,z1),o=l?over(l,x1,z1):0;if(o>0){const E=ter(x1,z1)+o-q-y-up0*k;if(E>e){e=E;w.kb=k;w.ob=1}}}}
+     s-=(e+am*bumps(X,Z)-sink)/Math.max(.35,up.y);if(!Sf||Math.abs(X-w.sx)+Math.abs(Z-w.sz)>.35||w.win!=win){w.S=surface(X,Z,win);w.sx=X;w.sz=Z;w.win=win}}
     w.on=0;w.slip*=.985;const Tb0=c.br*m*G*.98*r*(w.f?.31:.19)+ctl.hold*2600+(ctl.hand&&!w.f?4200:0);
     if(s-r>.51||up.y<.2){w.len+=(.50-w.len)*h*12;w.w+=w.T*h/IW;const q=(Tb0+6)*h/IW;w.w-=clamp(w.w,-q,q);w.vx=w.w*r;continue}
-    const S1=w.S;w.len=clamp(s-r,.17,.51);ground++;w.on=1;rc.addScaledVector(up,-s);const X=c.p.x+rc.x,Z=c.p.z+rc.z;n.copy(WORLD.nrm(X,Z,.3));vc.copy(c.w).cross(rc).add(c.v3);const vn=vc.dot(n);
+    const S1=w.S;w.len=clamp(s-r,.17,.51);ground++;w.on=1;rc.addScaledVector(up,-s);const X=c.p.x+rc.x,Z=c.p.z+rc.z;n.copy(WORLD.nrm(X,Z,.3));if(w.kb){/* pushed back by what it climbs */fw.set(Math.cos(An),0,Math.sin(An)).applyQuaternion(c.q);const q=w.kb/r;n.multiplyScalar(Math.sqrt(1-q*q)).addScaledVector(fw,-q).normalize()}vc.copy(c.w).cross(rc).add(c.v3);const vn=vc.dot(n);
     let N0=w.k*(w.L0-w.len)-(vn<0?(w.f?3600:3100):(w.f?6200:5600))*vn;if(w.len<.25)N0+=(.25-w.len)*210000+(vn<0?-vn*4200:0);N0=clamp(N0,0,60000);
     const o=W[W.indexOf(w)^1];N0=Math.max(0,N0+(o.len-w.len)*(w.f?20000:9000));// roll bar, stiff rear axle
     fw.set(Math.cos(An),0,Math.sin(An)).applyQuaternion(c.q);fw.addScaledVector(n,-fw.dot(n)).normalize();sd.copy(fw).cross(n);const vx=vc.dot(fw),vy=vc.dot(sd),me=m/4;w.vx=vx;
     // ---- wheel and tyre
-    const mu=S1.mu*clamp(1.04-.045*(N0-5000)/5000,.8,1.08),Fm=mu*N0,ref=Math.abs(vx)+.8,kc=(w.w*r-vx)/ref;
+    const mu=(w.ob?Math.min(S1.mu,.55):S1.mu)*clamp(1.04-.045*(N0-5000)/5000,.8,1.08),Fm=mu*N0,ref=Math.abs(vx)+.8,kc=(w.w*r-vx)/ref;
     let Tb=Tb0;if(c.br>.05&&kc<-.16&&vx>2.5&&!(ctl.hand&&!w.f))Tb*=.35;// ABS
     Tb+=S1.rr*N0*r;let w1=w.w+w.T*h/IW,left=Tb*h/IW,u=Math.min(Math.abs(w1),left);w1-=Math.sign(w1)*u;left-=u;
     const held=w1===0&&left>0;if(ctl.hold>.05&&held&&spd<.6){w.sk=clamp(w.sk+vx*h,-.06,.06);w.sy=clamp((w.sy||0)+vy*h,-.06,.06)}else w.sk=w.sy=0;
@@ -65,7 +79,7 @@ function sub(ctl,win){f.set(0,-m*G,0);t.set(0,0,0);up.set(0,1,0).applyQuaternion
     F.copy(n).multiplyScalar(N0);force(F,rc);rc.addScaledVector(up,w.f?.10:.24);F.copy(fw).multiplyScalar(fx).addScaledVector(sd,fy);force(F,rc)}
   c.air=ground?0:c.air+h;c.skid=sk;F.copy(c.v3).multiplyScalar(-.85*spd);if(c.drag>0&&spd>.05)F.addScaledVector(c.v3,-Math.min(c.drag/spd,m/h*.2));f.add(F);
   // body touching the ground
-  for(const p of FEET){rc.copy(p).applyQuaternion(c.q);const X=c.p.x+rc.x,Z=c.p.z+rc.z,d=ter(X,Z)-(c.p.y+rc.y);if(d<=0)continue;vc.copy(c.w).cross(rc).add(c.v3);n.copy(WORLD.nrm(X,Z,.3));const vn=vc.dot(n),N0=clamp(d*95000-vn*(vn<0?9000:3000),0,60000);F.copy(n).multiplyScalar(N0);vc.addScaledVector(n,-vn);const l=vc.length();if(l>.02)F.addScaledVector(vc,-Math.min(.5*N0/l,m/8/h*.2));force(F,rc);if(vn<-2.5)c.hitv=Math.max(c.hitv,-vn)}
+  for(const p of FEET){rc.copy(p).applyQuaternion(c.q);const X=c.p.x+rc.x,Z=c.p.z+rc.z,L=near(X,Z),d=ter(X,Z)+(L?over(L,X,Z,1):0)-(c.p.y+rc.y);if(d<=0)continue;vc.copy(c.w).cross(rc).add(c.v3);n.copy(WORLD.nrm(X,Z,.3));const vn=vc.dot(n),N0=clamp(d*95000-vn*(vn<0?9000:3000),0,60000);F.copy(n).multiplyScalar(N0);vc.addScaledVector(n,-vn);const l=vc.length();if(l>.02)F.addScaledVector(vc,-Math.min(.5*N0/l,m/8/h*.2));force(F,rc);if(vn<-2.5)c.hitv=Math.max(c.hitv,-vn)}
   c.v3.addScaledVector(f,h/m);c.p.addScaledVector(c.v3,h);iq.copy(c.q).invert();b.copy(c.w).applyQuaternion(iq);t.applyQuaternion(iq);const wx=b.x,wy=b.y,wz=b.z;b.x+=(t.x-(I[2]-I[1])*wy*wz)/I[0]*h;b.y+=(t.y-(I[0]-I[2])*wx*wz)/I[1]*h;b.z+=(t.z-(I[1]-I[0])*wx*wy)/I[2]*h;b.x*=1-.3*h;b.y*=1-.12*h;b.z*=1-.3*h;c.w.copy(b).applyQuaternion(c.q);const l=c.w.length();if(l>7)c.w.multiplyScalar(7/l);if(l>1e-6){iq.setFromAxisAngle(b.copy(c.w).divideScalar(l),l*h);c.q.premultiply(iq).normalize()}}
 let acc=0;
 // k: gas -1..1, steer -1..1, hand 0/1
