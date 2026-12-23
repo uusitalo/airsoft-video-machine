@@ -23,3 +23,7 @@ Barlow and Barlow Condensed, copyright 2017 The Barlow Project Authors, SIL Open
 
 Equipment shop
 Photo of the shopkeeper and his shop (shop/): ARM-Shop, Airsoft Rental Matriarkka, used with his permission. Not free to reuse. Product and shop names belong to their owners.
+
+Radio voices (voice/): computer-made speech from the LibriTTS-R voice model of the Piper project.
+Training data: LibriTTS-R (http://www.openslr.org/141/), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+No real person says these lines; the clips were cut and levelled for the game.
