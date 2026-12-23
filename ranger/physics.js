@@ -4,7 +4,7 @@ function makeCar(){
 const m=2050,I=[960,3600,3750],COM=V(.10,.66,0),G=9.81,r=.42,h=1/240,Q=THREE.Quaternion,IW=2.4,IE=.28,RPM=9.549;
 const W=[[1.5,-.752,1],[1.5,.752,1],[-1.5,-.752,0],[-1.5,.752,0]].map(([x,z,f])=>({x,z,f,len:.35,k:f?56000:50000,L0:0,slip:0,on:0,w:0,dig:0,S:null,sx:1e9,sz:0,dx:0,sk:0}));{const F=m*G*(1.6/3)/2,B=m*G*(1.4/3)/2;for(const w of W)w.L0=.35+(w.f?F:B)/w.k}
 const GEAR=[0,3.87,2.25,1.46,1,.79],REV=3.6,FD=3.73,LOW=2.48,/* Osku's Ranger: 340 Nm, 144 hp */torque=table([[600,115],[1000,195],[1400,275],[1800,340],[2700,340],[3000,325],[3500,289],[3800,258],[4200,200],[4600,0]]);
-const c={p:V(0,0,0),q:new Q(),v3:V(0,0,0),w:V(0,0,0),x:0,y:0,z:0,yaw:0,v:0,st:0,gear:1,rpm:800,th:0,awd:1,low:0,dist:0,W,air:0,flip:0,hitv:0,tc:0,drag:0,boost:0,br:0,skid:0,pull:0,go:0,surf:'',stuck:0};
+const c={p:V(0,0,0),q:new Q(),v3:V(0,0,0),w:V(0,0,0),x:0,y:0,z:0,yaw:0,v:0,st:0,gear:1,rpm:800,th:0,awd:1,low:0,dist:0,W,air:0,flip:0,hitv:0,tc:0,drag:0,boost:0,br:0,skid:0,pull:0,go:0,surf:'',stuck:0,power:1,toe:0,hitp:null};
 let we=800/RPM;
 const f=V(0,0,0),t=V(0,0,0),up=V(0,0,0),a=V(0,0,0),b=V(0,0,0),n=V(0,0,0),fw=V(0,0,0),sd=V(0,0,0),vc=V(0,0,0),F=V(0,0,0),rc=V(0,0,0),iq=new Q(),e1=new THREE.Euler();
 const FEET=[[2.36,.42,-.7],[2.36,.42,.7],[-2.72,.40,-.7],[-2.72,.40,.7],[0,.36,-.8],[0,.36,.8],[.9,1.05,-.8],[.9,1.05,.8],[.2,1.74,-.6],[.2,1.74,.6],[-1.1,1.76,-.6],[-1.1,1.76,.6],...[-2.1,-.95,-.45,.45,.9,2.05].flatMap(x=>[-.87,.87].map(z=>[x,.52,z])),...[-2.6,-1.5,-.3,.8,1.6,2.3].flatMap(x=>[-.88,.88].map(z=>[x,.95,z])),[-2.7,.8,0],[2.4,.6,0],[1.2,.40,0],[-.8,.42,0],[-2.1,.45,0],[-.45,1.72,-.7],[-.45,1.72,.7]].map(p=>V(...p).sub(COM));
@@ -35,7 +35,7 @@ c.gnd=(x,z)=>{const L=near(x,z);return ter(x,z)+(L?over(L,x,z):0)};
 const KS=[-.36,-.29,-.22,-.15,-.08,0,.08,.15,.22,.29,.36].map(k=>[k,r-Math.sqrt(r*r-k*k)]);
 const bumps=(x,z)=>Math.sin(x*2.1+Math.sin(z*.9)*1.6)*Math.sin(z*2.5+Math.sin(x*.8)*1.3)*.65+Math.sin(x*4.3+z*3.1)*Math.sin(z*4.9-x*1.7)*.35;
 const curve=(s,C)=>s<1e-6?0:Math.sin(C*Math.atan(Math.tan(Math.PI/2/C)*s));
-const angle=w=>{const k=Math.tan(c.st*Math.PI/180);return Math.atan2(3*k,3-w.z*k)};// the inner wheel turns more
+const angle=w=>{const k=Math.tan((c.st+c.toe)*Math.PI/180);return Math.atan2(3*k,3-w.z*k)};// the inner wheel turns more
 const rear=[W[2],W[3]],front=[W[0],W[1]];
 function sub(ctl,win){f.set(0,-m*G,0);t.set(0,0,0);up.set(0,1,0).applyQuaternion(c.q);a.set(1,0,0).applyQuaternion(c.q);const spd=c.v3.length(),vx0=c.v3.dot(a);
   // ---- engine, clutch, gearbox
@@ -43,7 +43,7 @@ function sub(ctl,win){f.set(0,-m*G,0);t.set(0,0,0);up.set(0,1,0).applyQuaternion
   const wg=ws*rat,rv=Math.abs(vx0)/r*A*RPM;c.tc-=h;if(!back&&c.tc<-.35){if(rv>2200+c.th*1450&&c.gear<5){c.gear++;c.tc=.5}else if(rv<1150+c.th*480&&c.gear>1){c.gear--;c.tc=.42}}
   const cut=c.tc>.14;const want=(cut?.08:1)*Math.pow(ctl.gas,.6)*(sl>1?1-.38*(sl-1):1);c.th+=clamp(want-c.th,-6*h,(cut?6:2.8)*h);
   c.rpm=we*RPM;const bt=clamp((c.rpm-950)/750,0,1)*c.th;c.boost+=(bt-c.boost)*h*(bt>c.boost?2.6:5);// the turbo needs a moment
-  let Te=c.th*torque(c.rpm)*(.74+.26*clamp(c.boost/Math.max(c.th,.05),0,1))-(14+c.rpm*.0135)*(1-c.th);if(c.rpm<900)Te+=clamp((840-c.rpm)*.9,0,150);if(c.rpm>4550)Te=Math.min(Te,-60);
+  let Te=c.th*c.power*torque(c.rpm)*(.74+.26*clamp(c.boost/Math.max(c.th,.05),0,1))-(14+c.rpm*.0135)*(1-c.th);if(c.rpm<900)Te+=clamp((840-c.rpm)*.9,0,150);if(c.rpm>4550)Te=Math.min(Te,-60);
   const gs=wg*RPM,cap=cut?0:gs>1000+c.th*560?720:c.th>.03||gs>880?clamp((c.rpm-(c.th>.03?850+c.th*640:700))/620,0,1)*470:0;
   let Tc=(we-wg)/(h*(1/IE+rat*rat/(dw.length*IW)))*.8;Tc=clamp(Tc,-cap,cap);we=clamp(we+(Te-Tc)/IE*h,650/RPM,4900/RPM);
   const Tx=Tc*rat*(Tc*c.th>0?.88:1);c.pull+=(Math.abs(Tx)-c.pull)*h*12;
@@ -79,7 +79,7 @@ function sub(ctl,win){f.set(0,-m*G,0);t.set(0,0,0);up.set(0,1,0).applyQuaternion
     F.copy(n).multiplyScalar(N0);force(F,rc);rc.addScaledVector(up,w.f?.10:.24);F.copy(fw).multiplyScalar(fx).addScaledVector(sd,fy);force(F,rc)}
   c.air=ground?0:c.air+h;c.skid=sk;F.copy(c.v3).multiplyScalar(-.85*spd);if(c.drag>0&&spd>.05)F.addScaledVector(c.v3,-Math.min(c.drag/spd,m/h*.2));f.add(F);
   // body touching the ground
-  for(const p of FEET){rc.copy(p).applyQuaternion(c.q);const X=c.p.x+rc.x,Z=c.p.z+rc.z,L=near(X,Z),d=ter(X,Z)+(L?over(L,X,Z,1):0)-(c.p.y+rc.y);if(d<=0)continue;vc.copy(c.w).cross(rc).add(c.v3);n.copy(WORLD.nrm(X,Z,.3));const vn=vc.dot(n),N0=clamp(d*Math.max(.25,n.y)*70000-vn*(vn<0?6500:1500),0,42000);F.copy(n).multiplyScalar(N0);vc.addScaledVector(n,-vn);const l=vc.length();if(l>.02)F.addScaledVector(vc,-Math.min(.5*N0/l,m/8/h*.2));force(F,rc);if(vn<-2.5)c.hitv=Math.max(c.hitv,-vn)}
+  for(const p of FEET){rc.copy(p).applyQuaternion(c.q);const X=c.p.x+rc.x,Z=c.p.z+rc.z,L=near(X,Z),d=ter(X,Z)+(L?over(L,X,Z,1):0)-(c.p.y+rc.y);if(d<=0)continue;vc.copy(c.w).cross(rc).add(c.v3);n.copy(WORLD.nrm(X,Z,.3));const vn=vc.dot(n),N0=clamp(d*Math.max(.25,n.y)*70000-vn*(vn<0?6500:1500),0,42000);F.copy(n).multiplyScalar(N0);vc.addScaledVector(n,-vn);const l=vc.length();if(l>.02)F.addScaledVector(vc,-Math.min(.5*N0/l,m/8/h*.2));force(F,rc);if(vn<-2.5&&-vn>c.hitv){c.hitv=-vn;c.hitp=p}}
   c.v3.addScaledVector(f,h/m);c.p.addScaledVector(c.v3,h);iq.copy(c.q).invert();b.copy(c.w).applyQuaternion(iq);t.applyQuaternion(iq);const wx=b.x,wy=b.y,wz=b.z;b.x+=(t.x-(I[2]-I[1])*wy*wz)/I[0]*h;b.y+=(t.y-(I[0]-I[2])*wx*wz)/I[1]*h;b.z+=(t.z-(I[1]-I[0])*wx*wy)/I[2]*h;b.x*=1-.3*h;b.y*=1-.12*h;b.z*=1-.3*h;c.w.copy(b).applyQuaternion(c.q);const l=c.w.length();if(l>7)c.w.multiplyScalar(7/l);if(l>1e-6){iq.setFromAxisAngle(b.copy(c.w).divideScalar(l),l*h);c.q.premultiply(iq).normalize()}}
 let acc=0;
 // k: gas -1..1, steer -1..1, hand 0/1
