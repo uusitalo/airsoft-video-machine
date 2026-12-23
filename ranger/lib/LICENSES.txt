@@ -13,3 +13,5 @@ Soldier model and movement: made for this game.
 
 Ultra graphics
 Skies, scanned trees, stones, wood and ground textures: Poly Haven, https://polyhaven.com, CC0 (public domain). Edited: baked, resized and combined.
+
+Bushes: grown and drawn for this game. Where they stand in Haamaki comes from the laser scans of 2021 and 2023, National Land Survey of Finland, CC BY 4.0.
