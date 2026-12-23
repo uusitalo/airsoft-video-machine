@@ -30,7 +30,8 @@ const RADIO=(()=>{const TX=[
  /*26 alone*/['I have an idea, going round alone.','I go alone, keep them busy.'],
  /*27 ambush*/['Waiting for them here, {p}.','Let them come closer.'],
  /*28 rush*/['I am going in, cover me!'],
- /*29 with a friend*/['I am with you.']],COOL=[7,3,5,8,9,9,9,12,14,14,12,12,9,8,8,8,16,20,6,2,12,20,20,20,20,20,15,15,12,18],PRIO=[2,2,1,3,1,2,2,3,0,0,2,3,3,3,2,1,0,0,1,3,1,3,3,3,3,3,2,1,2,0];
+ /*29 with a friend*/['I am with you.'],
+ /*30 heard*/['I hear something, {p}.','Footsteps, {p}.']],COOL=[7,3,5,8,9,9,9,12,14,14,12,12,9,8,8,8,16,20,6,2,12,20,20,20,20,20,15,15,12,18,16],PRIO=[2,2,1,3,1,2,2,3,0,0,2,3,3,3,2,1,0,0,1,3,1,3,3,3,3,3,2,1,2,0,0];
 // how a man likes to play. Everyone has his own way; the medic stays with the others and the sniper keeps his distance
 const STY={rush:'Always wants forward',fox:'Goes round alone',lurk:'Waits in ambush',pal:'Stays with a friend',care:'Careful, uses cover'},PLN={left:21,right:22,both:23,wait:24,mid:25};
 const style=(kind,med,gi,r)=>med?'pal':kind==1?r<.6?'lurk':'care':gi==5?r<.5?'care':'pal':r<.24?'rush':r<.46?'fox':r<.64?'lurk':r<.80?'pal':'care';
