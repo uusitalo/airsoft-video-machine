@@ -2,7 +2,9 @@
 // Which map: Häämäki or Kakskerta (real fields near Turku) or the made-up snow field. Kept in the browser, or given by an invite link ending in -h, -k or -f.
 const MAPS={h:'Häämäki',k:'Kakskerta',f:'Open field'},MAP=(()=>{const m=(location.hash.match(/-([hkf])$/)||[])[1];if(m)return m;try{const s=localStorage.getItem('ranger-map');if(MAPS[s])return s}catch{}return'h'})();
 // a phone or tablet? The choice in Options wins
-const MOB=(()=>{let v='';try{v=localStorage.getItem('ranger-touch')||''}catch{}if(v=='1')return true;if(v=='0')return false;const c=q=>matchMedia(q).matches;return(navigator.maxTouchPoints||0)>0&&(c('(pointer:coarse)')||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))})();if(MOB)document.documentElement.classList.add('mob');
+const MOB=(()=>{let v='';try{v=localStorage.getItem('ranger-touch')||''}catch{}if(v=='1')return true;if(v=='0')return false;const c=q=>matchMedia(q).matches;/* some Android browsers hide how many fingers the screen takes, so several signs count */const ua=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||!!navigator.userAgentData?.mobile,t=(navigator.maxTouchPoints||0)>0||'ontouchstart'in window;let s='';try{s=sessionStorage.getItem('ranger-touched')||''}catch{}return s=='1'||ua||c('(pointer:coarse)')||t&&c('(any-pointer:coarse)')&&!c('(any-pointer:fine)')})();if(MOB)document.documentElement.classList.add('mob');
+// a finger on a screen that looked like a computer: change to the touch controls, unless a mouse is in use
+else addEventListener('pointerdown',function f(e){if(e.pointerType!='touch')return;removeEventListener('pointerdown',f,true);let v='';try{v=localStorage.getItem('ranger-touch')||''}catch{}if(v=='0'||matchMedia('(any-pointer:fine)').matches)return;try{sessionStorage.setItem('ranger-touched','1');if(sessionStorage.getItem('ranger-touched')=='1')location.reload()}catch{}},true);
 const setMap=(m,code)=>{try{localStorage.setItem('ranger-map',m)}catch{}history.replaceState(null,'','#'+(code||'map')+'-'+m);location.reload()};
 const AREA=MAP=='f'?150:330; // radius you can move in, metres
 const fieldWorld=()=>{
