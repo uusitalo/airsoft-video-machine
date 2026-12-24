@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uusitalo Airsoft Game</title>
+<meta name="description" content="An airsoft game on real Finnish fields, with a Ford Ranger. Play free in the browser, alone against bots or with friends.">
+<meta property="og:title" content="Uusitalo Airsoft Game">
+<meta property="og:description" content="Airsoft on real Finnish fields, with a Ford Ranger. Free in the browser, alone or with friends.">
+<meta property="og:image" content="https://uusitalo.github.io/airsoft-video-machine/ranger/about/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#141a1d">
+<link rel="icon" href="../icon192.png">
+<link rel="apple-touch-icon" href="../icon180.png">
+<style>
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fonts/b500.woff2)}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../fonts/b700.woff2)}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/c700.woff2)}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-style:italic;font-display:swap;src:url(../fonts/c800i.woff2)}
+:root{--bg:#141a1d;--ink:#eef0ef;--soft:#aab3b6;--line:#3a4347;--fill:#1b2226;--acc:#f07c12;--on:#1a1003;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.55 Barlow,system-ui,sans-serif}
+a{color:var(--acc)}a:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+img{display:block;width:100%;height:auto}
+.w{max-width:1180px;margin:0 auto;padding:0 22px}
+.hero{position:relative;min-height:min(92vh,860px);display:flex;align-items:flex-end;background:#26302a url(img/hero.webp) 50% 60%/cover}
+@media(min-width:821px) and (min-aspect-ratio:5/4){.hero{background-size:132% auto;background-position:0 72%}}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(16,21,24,.86),rgba(16,21,24,.45) 48%,rgba(16,21,24,0) 75%),linear-gradient(0deg,var(--bg),rgba(20,26,29,0) 34%)}
+.hero .w{position:relative;width:100%;padding-top:120px;padding-bottom:64px}
+.logo{display:flex;align-items:center;gap:18px;margin:0}
+.logo svg{width:clamp(62px,9vw,104px);flex:none}
+h1{font:italic 800 clamp(58px,10.5vw,124px)/.84 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0}
+h1 span{display:block;font:700 clamp(20px,2.9vw,34px)/1.2 "Barlow Condensed",sans-serif;letter-spacing:.24em;color:var(--acc);margin-top:8px}
+.hero p{max-width:33em;font-size:clamp(18px,1.7vw,21px);margin:26px 0 28px}
+.go{display:flex;flex-wrap:wrap;gap:12px}
+.b{font:700 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-decoration:none;padding:17px 30px;background:var(--acc);color:var(--on)}
+.b:hover{background:#ff9130}.b.g{background:rgba(20,26,29,.6);color:var(--ink);box-shadow:inset 0 0 0 2px var(--soft)}.b.g:hover{background:var(--fill)}
+h2{font:italic 800 clamp(38px,5vw,60px)/.95 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 16px;text-wrap:balance}
+h3{font:700 26px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 6px}
+section{padding:72px 0}p{margin:0 0 14px;max-width:64ch}.s{color:var(--soft)}
+.two{display:grid;grid-template-columns:5fr 7fr;gap:48px;align-items:center}.two.r{grid-template-columns:7fr 5fr}.two.r>:first-child{order:0}
+.maps{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-top:28px}
+.maps figure{margin:0;position:relative;overflow:hidden}.maps img{height:100%;object-fit:cover;aspect-ratio:16/10}.maps figure:first-child{grid-row:span 2}
+figcaption{position:absolute;left:0;bottom:0;background:var(--bg);padding:8px 16px 4px 0;font-weight:700;font-size:15px}
+dl{margin:28px 0 0;display:grid;grid-template-columns:repeat(2,1fr);gap:0 48px}
+dl div{border-top:1px solid var(--line);padding:16px 0 18px}dt{font:700 26px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}dd{margin:4px 0 0;color:var(--soft)}
+.band{background:var(--fill)}
+.tw{overflow-x:auto;margin-top:22px}table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:10px 18px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font:700 20px/1.2 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--acc)}td:first-child{font-weight:700}
+.app{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:26px}.app>div{border-top:4px solid var(--acc);padding-top:18px}.app>div+div{border-color:var(--line)}
+ol.log{list-style:none;padding:0;margin:20px 0 0}ol.log li{display:grid;grid-template-columns:120px 1fr;gap:20px;border-top:1px solid var(--line);padding:14px 0}ol.log b{font-variant-numeric:tabular-nums}
+footer{border-top:1px solid var(--line);padding:34px 0 60px;color:var(--soft);font-size:15px}
+@media(max-width:820px){.two,.two.r,.app{grid-template-columns:1fr;gap:26px}.two.r>:first-child{order:2}.maps,dl{grid-template-columns:1fr}section{padding:52px 0}.hero{background-position:49% 60%;min-height:88vh}.hero:before{background:linear-gradient(0deg,var(--bg) 4%,rgba(20,26,29,.72) 55%,rgba(20,26,29,.15))}.hero .w{padding-bottom:40px}ol.log li{grid-template-columns:1fr;gap:2px}.b{flex:1 1 auto;text-align:center}table{min-width:0;font-size:15px}th{font-size:17px}th,td{padding-right:10px}th:nth-child(1),td:nth-child(1){width:30%}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="w">
+<div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 31 32 8l26 23" fill="none" stroke="#f07c12" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 33v23h38V33" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><circle cx="32" cy="41" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M32 28v9M32 45v9M19 41h9M36 41h9" stroke="currentColor" stroke-width="3.5"/></svg>
+<h1>Uusitalo<span>Airsoft game</span></h1></div>
+<p>Airsoft on real Finnish fields, with a blue Ford Ranger called Harrison Ford. Play against bots, plan the attack on a map, or send friends a code and play together.</p>
+<div class="go"><a class="b" href="../">Play in the browser</a><a class="b g" href="#controls">How to play</a></div>
+</div></header>
+<main>
+<section><div class="w">
+<h2>Two real fields</h2>
+<p>Häämäki and Kakskerta are built from laser scans and aerial photos of the real places. The hills, the forest and the power line are where they are in Turku. There is also an open field for quick games.</p>
+<div class="maps">
+<figure><img src="img/hit.webp" width="1500" height="844" loading="lazy" alt="A player who has been hit stands still and holds up an orange cloth in Häämäki"><figcaption>Hit? Stand still and raise the orange cloth</figcaption></figure>
+<figure><img src="img/winter.webp" width="800" height="500" loading="lazy" alt="Häämäki in winter with snow and frosty trees"><figcaption>Winter</figcaption></figure>
+<figure><img src="img/dusk.webp" width="1500" height="844" loading="lazy" alt="Häämäki at dusk with the truck parked in the open"><figcaption>Dusk, or night with flashlights and tracers</figcaption></figure>
+</div>
+</div></section>
+<section class="band"><div class="w two">
+<div><h2>Plays like airsoft</h2>
+<p>BBs drop and slow down. An M4 shoots 1.7 J, the sniper 3 J, and the sniper has to work the bolt between shots. Everyone fires one shot per click. Only the M249 is full auto.</p>
+<p>Bushes stop BBs and hide people. Bots know only what they see, hear or get told on the radio. They take cover, go round and fall back when it gets too hot.</p>
+<p>Medics, smoke, BB grenades, up to 100 players per side.</p></div>
+<img src="img/truck.webp" width="1600" height="900" loading="lazy" alt="A player in camouflage next to the blue Ranger">
+</div></section>
+<section><div class="w two r">
+<img src="img/tactics.webp" width="1200" height="720" loading="lazy" alt="Tactics mode: soldiers on an aerial map, with one soldier's own view in the corner">
+<div><h2>Plan it first</h2>
+<p>In Tactics you draw a route for each soldier or squad, choose the pace and what they do when they meet the enemy, then press start and watch, or step in and play.</p>
+<p>The game can also look for the best plan, test it in new games and tell you why it works.</p></div>
+</div>
+<div class="w"><dl>
+<div><dt>Attack and defend</dt><dd>Take the circle and hold it for 15 seconds.</dd></div>
+<div><dt>Bomb</dt><dd>Plant at A or B and guard it for 60 seconds.</dd></div>
+<div><dt>Three points</dt><dd>Hold the points. First to 250 wins.</dd></div>
+<div><dt>Capture the flag</dt><dd>Bring the enemy flag home twice.</dd></div>
+<div><dt>Escort</dt><dd>Get the VIP to the exit.</dd></div>
+<div><dt>Last team standing</dt><dd>Nobody comes back.</dd></div>
+<div><dt>Team battle</dt><dd>First team to the goal wins.</dd></div>
+</dl></div></section>
+<section class="band"><div class="w two">
+<div><h2>Harrison Ford</h2>
+<p>A 2010 Ranger with 144 hp and 340 Nm. It slips on wet ground, climbs over logs in low 4WD and takes damage when you hit something hard. Paint it, add a roll bar and an M249, and let friends ride along.</p>
+<p>With friends you get names, text and voice chat. Nobody needs an account. The players' devices connect directly to each other, so they can see each other's internet address. Play with people you know.</p></div>
+<img src="img/menu.webp" width="945" height="550" loading="lazy" alt="The main menu with the truck and three players in the forest">
+</div></section>
+<section id="controls"><div class="w">
+<h2>Controls</h2>
+<p>On a phone the game shows its own stick and buttons. On a computer use the keyboard and mouse, or a PlayStation or Xbox controller.</p>
+<div class="tw"><table>
+<tr><th>On foot</th><th>Keyboard and mouse</th><th>Controller</th></tr>
+<tr><td>Move, look</td><td>W A S D, mouse</td><td>Left stick, right stick</td></tr>
+<tr><td>Shoot, aim</td><td>Left button, right button</td><td>RT, LT</td></tr>
+<tr><td>Change gun</td><td>1 and 2</td><td>Y</td></tr>
+<tr><td>Reload</td><td>R</td><td>X</td></tr>
+<tr><td>Smoke, BB grenade</td><td>G, H. Hold for a longer throw</td><td>LB, RB. Hold for a longer throw</td></tr>
+<tr><td>Bandage</td><td>Hold F</td><td>Hold X</td></tr>
+<tr><td>Get in the truck</td><td>E</td><td>D-pad right</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>Driving</th><th>Keyboard and mouse</th><th>Controller</th></tr>
+<tr><td>Drive, steer</td><td>W A S D</td><td>Triggers, left stick</td></tr>
+<tr><td>Handbrake</td><td>Space</td><td>A</td></tr>
+<tr><td>RWD, 4WD, 4WD low</td><td>X</td><td>X</td></tr>
+<tr><td>Stuck? Get pulled out</td><td>R</td><td>LB</td></tr>
+<tr><td>Camera or seat</td><td>C</td><td>Y</td></tr>
+</table></div>
+</div></section>
+<section class="band"><div class="w">
+<h2>Where it runs</h2>
+<div class="app">
+<div><h3>Browser</h3><p>Mac, Windows, Linux, iPhone and Android. Nothing to install. The game tests your device first and picks the graphics to match.</p><p><a href="../">Play now</a></p></div>
+<div><h3>Mac app</h3><p class="s">The same game in its own window, with updates by itself. Needs macOS 14. Built and running, not yet available to download.</p></div>
+<div><h3>Apple TV</h3><p class="s">A version drawn natively for the TV, played with a game controller. In testing: team games against bots on both fields.</p></div>
+</div></div></section>
+<section><div class="w">
+<h2>What's new</h2>
+<ol class="log">
+<li><b>24 Dec 2026</b><span>Controller support. Smarter squads in Bomb, Flag and the other modes. More sounds. First Mac and Apple TV versions.</span></li>
+<li><b>23 Dec 2026</b><span>Kakskerta, dusk and night games, bots that talk on the radio, statistics, BB grenades, equipment shop, your own face on your player, phone controls, crash damage, 100 per side.</span></li>
+<li><b>22 Dec 2026</b><span>First version: Häämäki, the Ranger, Tactics with seven game modes, and playing with friends.</span></li>
+</ol></div></section>
+</main>
+<footer><div class="w">
+<p>Made by Uusitalo. A hobby project, not connected to Ford.</p>
+<p>Maps contain data from the National Land Survey of Finland (CC BY 4.0) and © OpenStreetMap contributors. Textures from Poly Haven. <a href="../lib/LICENSES.txt">All credits and licences</a></p>
+<p>Pictures of Häämäki in summer and at dusk, and of the truck, are from the Apple TV version. The others are from the browser game.</p>
+</div></footer>
+</body></html>
