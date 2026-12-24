@@ -26,6 +26,7 @@ T.poll=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;let g=null;try{for(const 
   if(hit(1)){if(menu)key('Escape');else if(w){if(w.id=='lobby'){(w.querySelector('.back,.x')||[...list(w)].find(b=>/back|close|cancel|ok/i.test(b.textContent)))?.click()}else if(X.shop())key('Escape');else if(w.classList.contains('pause'))X.fn.menu()}}
   if(hit(9)&&w?.classList.contains('pause'))X.fn.menu();
   if(plan){/* the plan itself is drawn with a mouse or a finger, the camera can be moved */hold('w',ly<-.4);hold('s',ly>.4);hold('a',lx<-.4);hold('d',lx>.4)}}
+ else if(P.fol){/* watching: the next or the one before, his eyes or behind him, look round */if(hit(5)||hit(15)||hit(0))P.folNext(1);if(hit(4)||hit(14))P.folNext(-1);if(hit(3))P.folEye();P.fl.off-=rx*2.4*dt;P.fl.pit=Math.max(-1,Math.min(.4,P.fl.pit-ry*1.4*dt))}
  else if(P.on&&(P.fps||P.drive||tac?.pup)){if(lx0){lx0=0;for(let i=0;i<17;i++)if(dn(i))was[i]=1}
   if(hit(9)){free();X.fn.menu()}
   else if(P.drive){m.psx=lx;m.pg=B(7)-B(6);hold(' ',dn(0));hold('fire',dn(5));if(rx||ry)X.look(rx*rx*Math.sign(rx)*900*dt,ry*Math.abs(ry)*600*dt);if(hit(3))X.fn.cam();if(hit(2))X.fn.awd();if(hit(4))X.fn.rescue();if(hit(1))P.fps?X.fn.exit():P.stopDrive()}
